@@ -25,8 +25,7 @@ problem.**
 Report it privately through **GitHub private vulnerability reporting**:
 <https://github.com/LAArino/OACC/security/advisories/new> (*Security* tab →
 *Report a vulnerability*). This is the preferred channel: the report, the
-discussion and the fix stay in a private advisory until it is published. It is
-available once the repository is public.
+discussion and the fix stay in a private advisory until it is published.
 
 If you cannot use it, report by email to **`security@<alliance-domain>`**
 (placeholder, to be replaced before the first production deployment).

@@ -37,7 +37,7 @@ Choose (a) if your university wants an OEAPI endpoint anyway (national registrie
 
 **Who:** partner IT, with the partner admin for data checks.
 
-1. **Use the specification and tooling.** Implement OEAPI **v5.0** from SURF's `open-education-api/specification` repository; the `oeapi-endpoint-quickstart` starter kit of the open-education-api organisation (SURF) implements v5. OACC does not read v6 in 0.11.
+1. **Use the specification and tooling.** Implement OEAPI **v5.0** from SURF's `open-education-api/specification` repository; the `oeapi-endpoint-quickstart` starter kit of the open-education-api organisation (SURF) implements v5. OACC does not read v6 in 0.12.
 2. **Implement the resources OACC reads**, with paging (`pageSize`, `pageNumber`, `hasNextPage`):
 
    | Request | Purpose |

@@ -9,7 +9,7 @@ Open Alliance Course Catalogue (OACC), the open course catalogue for European Un
 |---|---|
 | [spec-v4.1.md](spec-v4.1.md) | **Specification v4.1**, v4.0 synchronised with the implementation; updated through release 0.12.2. Start here. |
 | [architecture.md](architecture.md) | Architecture overview in four Mermaid diagrams: solution context with the three ingestion channels, the Compose deployment, the API modules and queues, the data flow of a course. |
-| [spec-v4.0.md](spec-v4.0.md) | Specification v4.0, the implementation baseline (2026-10-14), superseded by v4.1; cited by ADR-0001 to ADR-0015. |
+| [spec-v4.0.md](spec-v4.0.md) | Specification v4.0, the implementation baseline (2026-10-14), superseded by v4.1; cited by ADR-0001 to ADR-0015 and ADR-0017. |
 | [review/](review/) | Critical reviews of specification v3.0 that led to v4.0, cited as [R00]–[R03]; translated from Spanish on 2026-10-15. |
 | [research/](research/) | Background research, cited as [RP]. |
 | [decisions-log.md](decisions-log.md) | Owner decisions answering the open questions of the reviews, cited as [DL n]; prevails over the reviews. |
@@ -17,6 +17,7 @@ Open Alliance Course Catalogue (OACC), the open course catalogue for European Un
 | [adr/](adr/) | Architecture decision records (MADR). |
 | [backlog.md](backlog.md) | Owner-requested items not yet scheduled, with their trigger. |
 | [RELEASING.md](RELEASING.md) | Versioning, contract and migration policy, release procedure and checklist. |
+| [licence-faq.md](licence-faq.md) | The EUPL-1.2 in practice: questions from adopters (use, hosting, charging for services, modification, source code, compatible licences, warranty, applicable law), each answer tied to an article of the licence; not legal advice. |
 | [api/](api/README.md) | OpenAPI 3.1 documents of the public catalogue API (`/api/public/v1`) and the admin API (`/api/admin/v1`), generated from the Zod contracts; how to regenerate, view and version them. |
 | [data/](data/example-alliance-2026-27/README.md) | A fictional example alliance (seed `apps/api/db/seed/organizations.example.json`) and its ten courses in CSV template 1.3, four universities, to try a deployment with realistic data. Not a maintained dataset; the first alliance's real course data is kept in its private deployment material. |
 | [images/](images/README.md) | Annotated screenshots of the public portal, the administration panel and the operations stack, used by the guides. |
@@ -35,6 +36,8 @@ Guides for alliances and partner universities joining an OACC deployment [DL 17]
 - [onboarding/partner-with-oeapi.md](onboarding/partner-with-oeapi.md) — Guide B: a university with an OEAPI v5 endpoint (direct harvesting).
 - [onboarding/partner-with-integration-capacity.md](onboarding/partner-with-integration-capacity.md) — Guide C: build an OEAPI endpoint or automate the CSV files.
 - [onboarding/partner-manual.md](onboarding/partner-manual.md) — Guide D: web form and hand-made CSV files.
+- [onboarding/eduxchange.md](onboarding/eduxchange.md) — OACC and eduXchange: two readers of the same OEAPI v5 endpoints, the direct and SURFeduhub access modes, what the endpoint does not carry, what is verified.
+- [onboarding/service-provider.md](onboarding/service-provider.md) — evaluating OACC, for service providers and integrators: what is verified and where, known limitations, hosting and support effort, a local trial, extension points, continuity.
 
 ## User manuals
 

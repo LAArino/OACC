@@ -80,7 +80,7 @@ everything specific to an alliance is configuration, not code
    the Keycloak realm, and the alliance's header images and logo, which are
    the deployment's own files in `deploy/compose/branding/` (spec §1, §7.1).
    Colours, theme tokens and further UI languages are not configurable yet:
-   the portal is English-only in 0.6.0.
+   the portal interface is English-only so far.
 4. **Register the identity service provider** in the hosting institution's
    national federation with eduGAIN export and the required entity
    categories, and add one SAML IdP per partner whose IdP is connected;
@@ -91,7 +91,8 @@ everything specific to an alliance is configuration, not code
    or web form for the others (spec §6).
 6. **Comply with the EUPL.** Operating a modified version as a network
    service obliges the operator to publish the source code of that version.
-   Contributing changes upstream avoids maintaining a divergent copy.
+   Contributing changes upstream avoids maintaining a divergent copy. The
+   practical questions are in [docs/licence-faq.md](docs/licence-faq.md).
 
 Adopting alliances are asked to tell the maintainers about their deployment
 so that their needs can inform the roadmap.

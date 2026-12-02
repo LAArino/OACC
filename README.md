@@ -5,7 +5,7 @@
 
 The open course catalogue for European University alliances.
 
-Status: 0.12.2, pre-production (no partner connected yet; the first real course data, the Aurora Virtual Campus 2026-27 courses, tested on the development stack only); specification v4.1 (as built); later changes in the Unreleased section of the [changelog](CHANGELOG.md)
+Status: 0.12.2, pre-production (no partner endpoint harvested yet: the OEAPI channel is verified against the bundled simulated partner only; a pilot instance runs the first real course data, the Aurora Virtual Campus 2026-27 courses, and sign-in through a national identity federation has been tested end to end with one university's identity provider on the federation's test gateway); specification v4.1 (as built); later changes in the Unreleased section of the [changelog](CHANGELOG.md)
 
 OACC is a sovereign, open-source course-catalogue portal for European
 University alliances. It collects the courses that the partner universities of
@@ -19,6 +19,8 @@ The full specification is [docs/spec-v4.1.md](docs/spec-v4.1.md). An index of
 all documentation is in [docs/README.md](docs/README.md).
 
 ![Course list of the public catalogue: the filter sidebar with facet counts by university, type of course, delivery mode and teaching language, and course cards from several universities with ECTS, levels, delivery mode, next offering, application deadline, alliance seats and the alliance tags](docs/images/readme-catalogue.png)
+
+*Screenshots in this README: the fictional example alliance shipped with the repository ([docs/data](docs/data/example-alliance-2026-27/README.md)), on the development stack. They are not a live deployment.*
 
 ## Name
 
@@ -142,7 +144,11 @@ The reference deployment is Docker Compose; the verified first-run path
 `dev` profile with a mail sink, a simulated OEAPI partner and a test SAML
 identity provider) is in [deploy/compose/README.md](deploy/compose/README.md).
 To onboard an alliance or a university, start from
-[docs/onboarding/README.md](docs/onboarding/README.md).
+[docs/onboarding/README.md](docs/onboarding/README.md). A company or team asked
+to assess, host or support OACC for an alliance can start from
+[docs/onboarding/service-provider.md](docs/onboarding/service-provider.md);
+how OACC relates to eduXchange is in
+[docs/onboarding/eduxchange.md](docs/onboarding/eduxchange.md).
 
 ## Contributing
 
@@ -164,4 +170,6 @@ operates a modified version of OACC as a network service must make the source
 code of that version available. Trivial configuration files are dedicated to
 the public domain (CC0-1.0). Licensing information for every file is declared
 in [REUSE.toml](REUSE.toml) following the [REUSE](https://reuse.software)
-specification; the licence texts are in [LICENSES/](LICENSES/).
+specification; the licence texts are in [LICENSES/](LICENSES/). Practical
+questions about using, hosting or modifying OACC under the EUPL are answered,
+with article references, in [docs/licence-faq.md](docs/licence-faq.md).

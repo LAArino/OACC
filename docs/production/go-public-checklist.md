@@ -3,7 +3,7 @@
 
 # Going public: GitHub checklist
 
-The repository `LAArino/OACC` is private. This checklist is what the owner applies **by hand, in the GitHub web UI**, to make it public, in this order. Nothing here is automated: changing the visibility, the features, the security settings and the ruleset is the owner's decision. Tick the boxes in a copy (an issue or a local note), not in this file.
+The repository `LAArino/OACC` has been public since October 2026. This checklist records what the owner applied **by hand, in the GitHub web UI**, to make it public, in this order, and is kept as the reference for a fork or another repository that starts private. Nothing here is automated: changing the visibility, the features, the security settings and the ruleset is the owner's decision. Tick the boxes in a copy (an issue or a local note), not in this file.
 
 ## (a) Before changing the visibility
 

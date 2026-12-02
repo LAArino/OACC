@@ -10,8 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Documentation for adopters:** three new pages. [OACC and eduXchange](docs/onboarding/eduxchange.md) states in one place how the two relate (both read each university's OEAPI v5 endpoint; direct access or through the SURFeduhub gateway; what the endpoint does not carry; what the read API answers to eduXchange; what is and is not verified). [Evaluating OACC](docs/onboarding/service-provider.md) is the entry point for service providers and integrators: what is verified and where, known limitations in one list, hosting and support effort, a local trial, extension points and continuity. [The EUPL-1.2 in practice](docs/licence-faq.md) answers adopters' questions with article references (not legal advice).
+
 ### Changed
 
+- **Documentation (status and stale statements):** the README status line records the pilot instance with the first real course data and the federated sign-in tested end to end, and that no partner endpoint has been harvested yet; its screenshots are captioned as the fictional example alliance. The go-public checklist no longer says the repository is private, `SECURITY.md` drops the "once the repository is public" condition, `GOVERNANCE.md` and Guide C no longer cite old version numbers, and the documentation index counts ADR-0017 among those citing specification v4.0.
 - **Documentation (TLS issued by the institution):** Guide E step 2.4b and the `deploy/compose/tls/` README explain how to generate the CSR and key on the host and what to send; the permissions commands name the files instead of a glob, which the operator's shell cannot expand once the directory is root's; the renewal paragraphs and the runbook no longer assume a one-year certificate (the pilot's GÉANT TCS certificate lasts 198 days); the pilot table records the certificate installed on 2026-11-16.
 - **Documentation:** the specification now gives the real default of `SMTP_STARTTLS` (`true` since 0.11.0; it still said `false`); the runbook rotation table gains the `smtp_password` row; the hosting-operator and alliance guides say that the sender address must be in the hosting institution's domain so that SPF, DKIM and DMARC remain the institution's; the 0.12.2 entry records that the `node-forge` alert 6 was closed by the same lockfile refresh.
 
