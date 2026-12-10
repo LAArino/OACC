@@ -14,12 +14,12 @@
     "test:render": "vitest run --config vitest.render.config.ts"
   },
   "dependencies": {
-    "@nuxtjs/i18n": "10.6.0",
+    "@nuxtjs/i18n": "10.7.0",
     "@oecp/schemas": "workspace:*",
-    "nuxt": "4.6.4",
+    "nuxt": "4.7.0",
     "oidc-client-ts": "3.5.0",
-    "vue": "3.5.44",
-    "vue-router": "5.4.0",
+    "vue": "3.5.46",
+    "vue-router": "5.5.3",
     "zod": "4.6.7"
   },
   "devDependencies": {

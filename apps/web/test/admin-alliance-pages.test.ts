@@ -255,7 +255,11 @@ describe('invitation acceptance with an IdP alias', () => {
     const w = await openLink('');
     expect(callsTo(`POST ${API}/invitations/accept`)[0]!.body).toEqual({ token: TOKEN });
     expect(w.text()).toContain('Invitation accepted');
-    expect(window.sessionStorage.length).toBe(0);
+    // Only the invitation keys: other code may use sessionStorage too (vue-router
+    // 5.5 keeps scroll positions under `vue-router:scroll`).
+    expect(window.sessionStorage.getItem('oecp.admin.pendingInvitation')).toBeNull();
+    expect(window.sessionStorage.getItem('oecp.admin.pendingInvitationIdp')).toBeNull();
+    expect(Object.values(window.sessionStorage).join('\n')).not.toContain(TOKEN);
     expect(auth.restoreSession).not.toHaveBeenCalled();
     // The organization is shown by name and slug, not by its id.
     expect(callsTo(REFERENCE)).toHaveLength(1);
@@ -710,7 +714,9 @@ describe('invitations', () => {
 
 // ---------------------------------------------------------------------------
 
-describe('integration settings', () => {
+// These tests run axe-core over the whole form several times: under a loaded CPU
+// (api and web suites in parallel) they can pass the default 5 s.
+describe('integration settings', { timeout: 15_000 }, () => {
   const saved = (overrides = {}) => fixtures.integration(overrides);
 
   it('creates the first integration from the defaults (basic credential)', async () => {
