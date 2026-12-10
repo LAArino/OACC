@@ -714,9 +714,7 @@ describe('invitations', () => {
 
 // ---------------------------------------------------------------------------
 
-// These tests run axe-core over the whole form several times: under a loaded CPU
-// (api and web suites in parallel) they can pass the default 5 s.
-describe('integration settings', { timeout: 15_000 }, () => {
+describe('integration settings', () => {
   const saved = (overrides = {}) => fixtures.integration(overrides);
 
   it('creates the first integration from the defaults (basic credential)', async () => {

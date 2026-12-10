@@ -11,5 +11,9 @@ export default defineVitestConfig({
     include: ['test/**/*.test.ts'],
     exclude: ['test/**/*.render.test.ts'],
     environment: 'node',
+    // Many page tests mount a whole admin page and run axe-core over it: on a
+    // loaded machine (api and web suites in parallel, other work on the host)
+    // they can pass the default 5 s.
+    testTimeout: 15_000,
   },
 });
