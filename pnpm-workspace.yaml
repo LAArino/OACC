@@ -21,3 +21,6 @@ overrides:
   # still asks for ^7.4.0 but loads tar only in its install, package and
   # testpackage commands, which nft never runs. Drop once node-pre-gyp accepts 8.
   '@mapbox/node-pre-gyp>tar': ^8.1.7
+  # GHSA-3924-r96c-gp9w: @nestjs/cli 12.0.15 (latest; api build only) pins minimatch
+  # 11.0.9 exactly. Same major, fixed in 11.0.10. Drop once @nestjs/cli moves on.
+  '@nestjs/cli>minimatch': ^11.0.12
