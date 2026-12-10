@@ -49,7 +49,7 @@
     "@nestjs/cli": "12.0.15",
     "@nestjs/testing": "12.6.3",
     "@seriousme/openapi-schema-validator": "2.12.0",
-    "@swc/core": "1.16.22",
+    "@swc/core": "1.16.30",
     "@types/node": "22.20.5",
     "@types/pg": "8.23.1",
     "@types/supertest": "7.2.1",
