@@ -17,14 +17,16 @@
 Representatives of a European University alliance asked whether an alliance
 could switch on European competence frameworks (ESCO, DigComp, GreenComp,
 RMComp) so that courses are tagged with the competences they develop and
-visitors filter the public catalogue by them (Discussion #30).
+visitors filter the public catalogue by them (Discussion #30). ResearchComp,
+EntreComp and LifeComp were added to the scope while this ADR was drafted.
 
 The frameworks differ by three orders of magnitude: GreenComp has 12
 competences in 4 areas, DigComp 3.0 has 21 in 5 areas with 4 proficiency
-levels, RMComp has 50 competences in 7 areas with 4 levels, and the ESCO skills pillar has
-about 13,900 hierarchical concepts in 28 languages. Only DigComp and ESCO are
-published as data; GreenComp and RMComp exist as PDF only. All of them change
-by version.
+levels, RMComp has 50 competences in 7 areas with 4 levels, ResearchComp
+39 in 7 areas with 4 levels, EntreComp 15 in 3 areas with 8 levels,
+LifeComp 9 in 3 areas, and the ESCO skills pillar has about 13,900
+hierarchical concepts in 28 languages. Only DigComp and ESCO are published
+as data; the others exist as PDF only. All of them change by version.
 
 Alliance attributes ([ADR-0012](0012-alliance-course-attributes-as-validated-jsonb.md))
 are flat lists of up to 200 options with no hierarchy, no version, no URI
@@ -67,21 +69,38 @@ from files by an explicit command).
 
 ### Frameworks covered
 
-The four frameworks are in scope; they differ only in how they reach the
-database.
+The seven frameworks are in scope; they differ only in how they reach the
+database. Frameworks other than ESCO are small (at most 50 competences) and
+hierarchical (areas, then competences).
 
 | Framework | Source data | Loaded from | Licence |
 |---|---|---|---|
 | DigComp 3.0 (JRC, 2025) | XLSX and JSON-LD | A JSON file generated from the official JSON-LD, in the repository | CC BY 4.0 |
 | GreenComp (JRC, 2022) | PDF only | A JSON file transcribed once from the PDF, in the repository | CC BY 4.0 |
-| RMComp (DG R&I, 2025) | PDF only | A JSON file transcribed once from the PDF, in the repository | To be confirmed |
+| RMComp (DG R&I, 2025) | PDF only | A JSON file transcribed once from the PDF, in the repository | CC BY 4.0 (Commission legal notice) |
+| ResearchComp (DG R&I, 2025) | PDF (also HTML) | A JSON file transcribed once from the PDF, in the repository | CC BY 4.0 (Commission legal notice) |
+| EntreComp (JRC, 2016) | PDF only | A JSON file transcribed once from the PDF, in the repository | Commission reuse policy: reproduction authorised with acknowledgement of the source |
+| LifeComp (JRC, 2020) | PDF only | A JSON file transcribed once from the PDF, in the repository | Commission reuse policy: reproduction authorised with acknowledgement of the source |
 | ESCO skills pillar (DG EMPL, v1.2.1) | CSV, RDF and an API | The official CSV package, downloaded by the operator; not in the repository | Free reuse with a required attribution sentence |
 
 Sources: [DigComp](https://joint-research-centre.ec.europa.eu/digcomp/digcomp-framework_en),
 [GreenComp](https://joint-research-centre.ec.europa.eu/greencomp-european-sustainability-competence-framework_en),
 [RMComp](https://research-and-innovation.ec.europa.eu/jobs-research/rm-comp-european-competence-framework-research-managers_en),
+[ResearchComp](https://research-and-innovation.ec.europa.eu/jobs-research/researchcomp-european-competence-framework-researchers_en),
+[EntreComp](https://publications.jrc.ec.europa.eu/repository/handle/JRC101581),
+[LifeComp](https://publications.jrc.ec.europa.eu/repository/handle/JRC120911),
+the [Commission's legal notice](https://commission.europa.eu/legal-notice_en)
+(EU-owned content on its websites is CC BY 4.0 unless otherwise indicated;
+the RMComp and ResearchComp documents carry "© European Union, 2025" and no
+other licence),
 [ESCO download](https://esco.ec.europa.eu/en/use-esco/download) and
 [ESCO reuse terms](https://esco.ec.europa.eu/en/about-esco/faq).
+
+ESCO overlaps two of them: it contains DigComp's competences as a
+collection, and ResearchComp is aligned with ESCO's research skills
+collection. An alliance that enables both a framework and the matching ESCO
+collection gets two sets of tags for similar competences; the admin page
+warns about it.
 
 ### Data model
 
@@ -92,8 +111,8 @@ ADR-0012). Each framework key has one live version; a new edition replaces
 it in place and its retired terms become obsolete. Two editions that must
 coexist are loaded under different keys.
 
-- `competence_frameworks`: `key` (`digcomp`, `greencomp`, `rmcomp`, `esco`,
-  or an alliance's own key; `^[a-z][a-z0-9_]{1,39}$`), `version`, `title`
+- `competence_frameworks`: `key` (`digcomp`, `greencomp`, `rmcomp`,
+  `researchcomp`, `entrecomp`, `lifecomp`, `esco`, or an alliance's own key; `^[a-z][a-z0-9_]{1,39}$`), `version`, `title`
   jsonb, `source_url`, `licence` (SPDX identifier or `LicenseRef-…`),
   `attribution` jsonb (shown in the portal for every enabled framework),
   `scope` jsonb (for ESCO: the collections and languages loaded),
@@ -122,7 +141,8 @@ coexist are loaded under different keys.
 Tags belong to the course, not to the offering: every offering of a course
 inherits them, as it inherits the course image [DL 27]. No proficiency
 level is stored per link: it would make every tag a second judgement for
-whoever tags. DigComp and RMComp define four levels, GreenComp none; a
+whoever tags. DigComp, RMComp and ResearchComp define four levels and
+EntreComp eight; GreenComp and LifeComp define none; a
 nullable `level` column can be added if an alliance asks for it.
 
 Course tags live in a relation table, not in `courses.attributes`, because
@@ -140,11 +160,15 @@ later carry its provenance.
   versions stay in the git history; the database keeps their retired terms
   as obsolete.
 - The files for public frameworks live in `apps/api/db/frameworks/`
-  (`digcomp.json`, `greencomp.json`, `rmcomp.json`), with a README per
-  framework stating the source, how the file was produced and the languages
-  included. `REUSE.toml` annotates each one with the publisher's copyright
-  and licence (`CC-BY-4.0` for DigComp and GreenComp; RMComp's once
-  confirmed, see *More information*).
+  (`digcomp.json`, `greencomp.json`, `rmcomp.json`, `researchcomp.json`,
+  `entrecomp.json`, `lifecomp.json`), with a README per framework stating
+  the source, how the file was produced and the languages included.
+  `REUSE.toml` annotates each one with the publisher's copyright and
+  licence: `CC-BY-4.0` for DigComp, GreenComp, RMComp and ResearchComp;
+  `LicenseRef-EC-reuse` for EntreComp and LifeComp, whose publications use
+  the Commission's earlier reuse wording rather than an explicit CC BY 4.0,
+  with the text of Commission Decision 2011/833/EU in
+  `LICENSES/LicenseRef-EC-reuse.txt`.
 - **Content.** Each term carries its label and a short description (the
   official definition, one or two sentences), used as help for whoever
   tags. Long descriptors, examples and proficiency levels are not
@@ -156,14 +180,14 @@ later carry its provenance.
   falls back to English.
 - **Provenance.** DigComp is generated from the official JSON-LD by a
   script in `tools/frameworks/`, so a new version is regenerated, not edited
-  by hand. GreenComp and RMComp are transcribed once from the official PDF;
+  by hand. The other frameworks are transcribed once from the official PDF;
   their README records the PDF's URL, SHA-256 and the transcription date,
   and the transcription is reviewed in its pull request.
 - **Attribution in the portal.** Every enabled framework's attribution is
   shown next to the competence filters (or on a page about them that the
-  filters link to): source, licence with its link, and for GreenComp and
-  RMComp the note that OACC transcribed the labels from the official PDF,
-  as CC BY 4.0 requires. ESCO's required sentence is shown the same way.
+  filters link to): source, licence with its link, and for transcribed
+  frameworks the note that OACC transcribed the labels from the official
+  PDF, as CC BY 4.0 and the Commission's reuse policy require. ESCO's required sentence is shown the same way.
 - An alliance's own framework is a file in its private deployment material,
   never in the repository, loaded with the same command.
 - **ESCO is not stored in the repository.** The operator downloads the
@@ -272,8 +296,8 @@ administrator's, in the admin panel.
 ### Reading
 
 - `GET /api/public/v1/reference` lists the enabled frameworks with their
-  attribution and, for frameworks of at most 200 terms (DigComp, GreenComp,
-  RMComp), all their terms; ESCO's are never listed whole.
+  attribution and, for frameworks of at most 200 terms (all but ESCO), all
+  their terms; ESCO's are never listed whole.
 - `GET /api/public/v1/competences?framework=&q=&lang=` searches the terms
   of enabled frameworks within the loaded scope, under the public API's
   rate limit; the portal's ESCO filter and the admin form both use it.
@@ -340,8 +364,8 @@ documentation explains the difference.
   CSV template version, form widgets (grouped checkboxes for small
   frameworks, a search box for ESCO), an admin page with its endpoints and
   new public API parameters.
-- Bad, because the GreenComp and RMComp files are transcriptions that the
-  project maintains until their publishers release data.
+- Bad, because the files of every framework but DigComp are transcriptions
+  that the project maintains until their publishers release data.
 - Bad, because tagging remains manual work at the partners; this ADR makes
   it possible, not cheap. A filter with few tagged courses misleads.
 - Bad, because the specification (§5 to §9, Appendices A and C), the
@@ -394,7 +418,8 @@ form; an ESCO import test on a small fixture of the official CSV layout; `reuse 
 
 - Good, because ESCO is always current.
 - Bad, because catalogue availability would depend on an external API,
-  facets cannot be computed, and GreenComp and RMComp have no service.
+  facets cannot be computed, and the frameworks other than ESCO have no
+  service.
 
 ## More information
 
@@ -403,9 +428,10 @@ Settled during the review of this draft (2026-12-10):
 1. **First framework: GreenComp.** It is the smallest (12 competences),
    so phase 1 mainly tests whether partners tag; it fits themes the
    catalogue already uses (sustainability hub, SDGs) and does not overlap
-   ESCO. DigComp 3.0 follows and exercises the generation script; RMComp
-   when courses for research staff justify it and its reuse terms are
-   confirmed.
+   ESCO. DigComp 3.0 follows and exercises the generation script.
+   ResearchComp, RMComp, EntreComp and LifeComp follow when an alliance
+   asks for them or its courses justify them (ResearchComp and RMComp
+   mostly concern training for researchers and research staff).
 2. **No automatic coverage threshold.** The admin page shows each
    framework's coverage (tagged published courses out of all published
    courses, and the percentage) next to its switches, and the alliance
@@ -445,16 +471,15 @@ Still to verify:
 - Before phase 2: the file layout of the ESCO v1.2.1 CSV package and how
   it is obtained, whether a concept can have several broader concepts, and
   which DigComp version the ESCO DigComp collection follows.
-- Before RMComp is loaded: its reuse terms and whether a machine-readable
-  release exists. On 2026-12-10 the Commission's RMComp page offered two
-  PDF documents only (a presentation and a two-page summary from the
-  CARDEA project, which states 50 competences in 7 areas and 4 levels),
-  neither with a licence statement found; the long version of the
-  framework is hosted by a university of that project, not by the
-  Publications Office, so its terms may be the project's rather than the
-  Commission's usual CC BY 4.0. Nothing about RMComp is transcribed until
-  they are confirmed.
+- Before each of ResearchComp, RMComp, EntreComp and LifeComp is
+  loaded: its official languages, and whether a machine-readable release
+  has appeared. Checked on 2026-12-10: none of them has one. The RMComp
+  and ResearchComp pages of the Commission offer the full framework as a
+  PDF ("© European Union, 2025"; ResearchComp also as HTML); the official
+  ResearchComp page gives both 38 and 39 competences, and the 2025 PDF
+  lists 39, so the count is taken from the PDF; LifeComp's absence of
+  proficiency levels is to be confirmed in its report.
 
 Revisit if a framework publisher offers a maintained machine-readable
-release with URIs (GreenComp, RMComp), or if alliances ask for frameworks
+release with URIs, or if alliances ask for frameworks
 whose size or structure this model does not fit.
