@@ -21,7 +21,7 @@ visitors filter the public catalogue by them (Discussion #30).
 
 The frameworks differ by three orders of magnitude: GreenComp has 12
 competences in 4 areas, DigComp 3.0 has 21 in 5 areas with 4 proficiency
-levels, RMComp has 7 areas with 4 levels, and the ESCO skills pillar has
+levels, RMComp has 50 competences in 7 areas with 4 levels, and the ESCO skills pillar has
 about 13,900 hierarchical concepts in 28 languages. Only DigComp and ESCO are
 published as data; GreenComp and RMComp exist as PDF only. All of them change
 by version.
@@ -74,7 +74,7 @@ database.
 |---|---|---|---|
 | DigComp 3.0 (JRC, 2025) | XLSX and JSON-LD | A JSON file generated from the official JSON-LD, in the repository | CC BY 4.0 |
 | GreenComp (JRC, 2022) | PDF only | A JSON file transcribed once from the PDF, in the repository | CC BY 4.0 |
-| RMComp (DG R&I, 2025) | PDF only | A JSON file transcribed once from the PDF, in the repository | CC BY 4.0 |
+| RMComp (DG R&I, 2025) | PDF only | A JSON file transcribed once from the PDF, in the repository | To be confirmed |
 | ESCO skills pillar (DG EMPL, v1.2.1) | CSV, RDF and an API | The official CSV package, downloaded by the operator; not in the repository | Free reuse with a required attribution sentence |
 
 Sources: [DigComp](https://joint-research-centre.ec.europa.eu/digcomp/digcomp-framework_en),
@@ -143,7 +143,8 @@ later carry its provenance.
   (`digcomp.json`, `greencomp.json`, `rmcomp.json`), with a README per
   framework stating the source, how the file was produced and the languages
   included. `REUSE.toml` annotates each one with the publisher's copyright
-  and licence (`CC-BY-4.0` for DigComp, GreenComp and RMComp).
+  and licence (`CC-BY-4.0` for DigComp and GreenComp; RMComp's once
+  confirmed, see *More information*).
 - **Content.** Each term carries its label and a short description (the
   official definition, one or two sentences), used as help for whoever
   tags. Long descriptors, examples and proficiency levels are not
@@ -403,7 +404,8 @@ Settled during the review of this draft (2026-12-10):
    so phase 1 mainly tests whether partners tag; it fits themes the
    catalogue already uses (sustainability hub, SDGs) and does not overlap
    ESCO. DigComp 3.0 follows and exercises the generation script; RMComp
-   when courses for research staff justify it.
+   when courses for research staff justify it and its reuse terms are
+   confirmed.
 2. **No automatic coverage threshold.** The admin page shows each
    framework's coverage (tagged published courses out of all published
    courses, and the percentage) next to its switches, and the alliance
@@ -443,7 +445,15 @@ Still to verify:
 - Before phase 2: the file layout of the ESCO v1.2.1 CSV package and how
   it is obtained, whether a concept can have several broader concepts, and
   which DigComp version the ESCO DigComp collection follows.
-- When RMComp is loaded: whether a machine-readable release exists.
+- Before RMComp is loaded: its reuse terms and whether a machine-readable
+  release exists. On 2026-12-10 the Commission's RMComp page offered two
+  PDF documents only (a presentation and a two-page summary from the
+  CARDEA project, which states 50 competences in 7 areas and 4 levels),
+  neither with a licence statement found; the long version of the
+  framework is hosted by a university of that project, not by the
+  Publications Office, so its terms may be the project's rather than the
+  Commission's usual CC BY 4.0. Nothing about RMComp is transcribed until
+  they are confirmed.
 
 Revisit if a framework publisher offers a maintained machine-readable
 release with URIs (GreenComp, RMComp), or if alliances ask for frameworks
