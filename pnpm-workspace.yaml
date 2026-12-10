@@ -9,3 +9,8 @@ allowBuilds:
   # Prebuilt libvips binaries (@img/sharp-*); sharp 0.35 dropped its install script (it only
   # built from source): kept denied should one come back.
   sharp: false
+overrides:
+  # GHSA-qxr8-q827-836c: glob 13 has no fixed release. js-beautify (through
+  # @vue/test-utils, tests only) still asks for ^13 and only uses globSync and
+  # hasMagic in its CLI, which glob 14 keeps. Drop once js-beautify accepts 14.
+  'js-beautify>glob': ^14.0.7
