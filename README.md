@@ -15,6 +15,8 @@ read API. Everything is open source under the EUPL-1.2 and runs on open
 components only, so an alliance can host it itself without licence costs or
 dependence on an external managed platform.
 
+**New to OACC?** The [platform overview](docs/overview/oacc-overview.pdf) (PDF, 11 pages, release 0.12) shows in slides why it exists, the three ways courses come in, what students, the alliance office, a partner university and the hosting operator each get, what is verified and what is not yet, and how to take part.
+
 The full specification is [docs/spec-v4.1.md](docs/spec-v4.1.md). An index of
 all documentation is in [docs/README.md](docs/README.md).
 

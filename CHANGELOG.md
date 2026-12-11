@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Platform overview:** [docs/overview/oacc-overview.pdf](docs/overview/oacc-overview.pdf), an 11-page overview in slides for readers deciding whether OACC deserves a closer look (why it exists and why the EUPL-1.2, the three channels, what students, the alliance office, a partner university and the hosting operator each get, what is verified and what is not, the relation to eduXchange, QualityLink and Europass, how to take part). Linked from the README, the documentation index and the onboarding index; the release checklist gains a line to keep it current.
 - **Documentation for adopters:** three new pages. [OACC and eduXchange](docs/onboarding/eduxchange.md) states in one place how the two relate (both read each university's OEAPI v5 endpoint; direct access or through the SURFeduhub gateway; what the endpoint does not carry; what the read API answers to eduXchange; what is and is not verified). [Evaluating OACC](docs/onboarding/service-provider.md) is the entry point for service providers and integrators: what is verified and where, known limitations in one list, hosting and support effort, a local trial, extension points and continuity. [The EUPL-1.2 in practice](docs/licence-faq.md) answers adopters' questions with article references (not legal advice).
 
 ### Changed

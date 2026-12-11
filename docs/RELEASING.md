@@ -248,6 +248,7 @@ Copy this list into the release pull request or issue.
 - [ ] `BREAKING:` items and new environment variables or secrets documented
 - [ ] CHANGELOG: `Unreleased` moved to `[X.Y.Z] - YYYY-MM-DD`, new empty `Unreleased`, links updated
 - [ ] Specification, ADR index and `docs/README.md` in sync with the code
+- [ ] Platform overview (`docs/overview/oacc-overview.pdf`) regenerated if the status or a feature it describes changed; edition updated in `docs/overview/README.md`, the README and `docs/README.md`
 - [ ] SECURITY.md supported versions updated
 - [ ] Versions bumped: every `package.json`, `publiccode.yml` (`softwareVersion`, `releaseDate`)
 - [ ] Release commit signed off (`git commit -s`)

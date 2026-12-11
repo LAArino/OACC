@@ -8,6 +8,7 @@ Open Alliance Course Catalogue (OACC), the open course catalogue for European Un
 | Document | Description |
 |---|---|
 | [spec-v4.1.md](spec-v4.1.md) | **Specification v4.1**, v4.0 synchronised with the implementation; updated through release 0.12.2. Start here. |
+| [overview/](overview/README.md) | **Platform overview** in slides (PDF, 11 pages, release 0.12), for readers deciding whether OACC deserves a closer look: why it exists, the three channels, what each role gets, what is verified and what is not, how it relates to eduXchange, QualityLink and Europass, how to take part. |
 | [architecture.md](architecture.md) | Architecture overview in four Mermaid diagrams: solution context with the three ingestion channels, the Compose deployment, the API modules and queues, the data flow of a course. |
 | [spec-v4.0.md](spec-v4.0.md) | Specification v4.0, the implementation baseline (2026-10-14), superseded by v4.1; cited by ADR-0001 to ADR-0015 and ADR-0017. |
 | [review/](review/) | Critical reviews of specification v3.0 that led to v4.0, cited as [R00]–[R03]; translated from Spanish on 2026-10-15. |

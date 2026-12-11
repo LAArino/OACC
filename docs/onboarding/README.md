@@ -5,6 +5,8 @@
 
 These guides take an alliance and its universities from "we want a shared course catalogue" to "our courses are published and stay current". They describe **release 0.12** as it is. Where something is planned but not built, they say so ("not yet available in 0.12"). The as-built specification is [spec v4.1](../spec-v4.1.md); the decisions behind these guides are rows 2, 3, 4, 12, 13, 14, 15, 17, 22, 24 and 25 of the [decisions log](../decisions-log.md).
 
+If you are still deciding whether OACC deserves a closer look, read the [platform overview](../overview/oacc-overview.pdf) first (PDF, 11 pages, about ten minutes).
+
 > **Before you start**
 >
 > - Know your role: alliance (Foundation or secretariat), hosting operator, partner admin (the person responsible for a university's course data) or partner IT.
