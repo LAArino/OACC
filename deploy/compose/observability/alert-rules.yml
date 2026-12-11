@@ -116,27 +116,27 @@ groups:
   - name: oecp-maintenance
     rules:
       - alert: OecpMaintenanceJobFailed
-        expr: increase(oecp_maintenance_runs_total{status="failed", job!="idp-metadata-refresh"}[1h]) > 0
+        expr: increase(oecp_maintenance_runs_total{status="failed", maintenance_job!="idp-metadata-refresh"}[1h]) > 0
         labels:
           severity: warning
           component: worker
         annotations:
-          summary: "Maintenance job {{ $labels.job }} failed"
-          description: "A run of {{ $labels.job }} failed in the last hour. Admin panel: Maintenance, runs table (error and details)."
+          summary: "Maintenance job {{ $labels.maintenance_job }} failed"
+          description: "A run of {{ $labels.maintenance_job }} failed in the last hour. Admin panel: Maintenance, runs table (error and details)."
       - alert: OecpMaintenanceJobStale
         expr: |
-          time() - oecp_maintenance_run_last_success_timestamp_seconds{job!="idp-metadata-refresh"} > 26 * 3600
+          time() - oecp_maintenance_run_last_success_timestamp_seconds{maintenance_job!="idp-metadata-refresh"} > 26 * 3600
           and
-          oecp_maintenance_run_last_success_timestamp_seconds{job!="idp-metadata-refresh"} > 0
+          oecp_maintenance_run_last_success_timestamp_seconds{maintenance_job!="idp-metadata-refresh"} > 0
         for: 10m
         labels:
           severity: warning
           component: worker
         annotations:
-          summary: "Maintenance job {{ $labels.job }} has not succeeded for {{ $value | humanizeDuration }}"
-          description: "The daily job {{ $labels.job }} last succeeded {{ $value | humanizeDuration }} ago. Check its runs on the Maintenance page and the worker's /health (schedules)."
+          summary: "Maintenance job {{ $labels.maintenance_job }} has not succeeded for {{ $value | humanizeDuration }}"
+          description: "The daily job {{ $labels.maintenance_job }} last succeeded {{ $value | humanizeDuration }} ago. Check its runs on the Maintenance page and the worker's /health (schedules)."
       - alert: OecpIdpMetadataRefreshFailed
-        expr: increase(oecp_maintenance_runs_total{job="idp-metadata-refresh", status="failed"}[1h]) > 0
+        expr: increase(oecp_maintenance_runs_total{maintenance_job="idp-metadata-refresh", status="failed"}[1h]) > 0
         labels:
           severity: warning
           component: worker

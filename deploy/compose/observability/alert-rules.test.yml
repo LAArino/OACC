@@ -79,6 +79,57 @@ tests:
               summary: "IdP metadata not refreshed for more than 26 hours"
               description: "The last successful IdP metadata refresh was 1d 6h 0m 0s ago (daily at 04:15 UTC). Certificates of partner IdPs may go stale."
 
+  # Maintenance jobs: the alerts name the job through the `maintenance_job`
+  # label (`job` is the scrape job, worker) and leave idp-metadata-refresh to
+  # its own rules. A job that last succeeded at t=1h is stale from 27 h on; one
+  # that keeps succeeding is not.
+  - interval: 1m
+    input_series:
+      - series: 'oecp_maintenance_run_last_success_timestamp_seconds{job="worker",component="worker",instance="worker:3001",maintenance_job="retention"}'
+        values: '3600x2000'
+      - series: 'oecp_maintenance_run_last_success_timestamp_seconds{job="worker",component="worker",instance="worker:3001",maintenance_job="dormancy"}'
+        values: '3600+60x2000'
+      - series: 'oecp_maintenance_run_last_success_timestamp_seconds{job="worker",component="worker",instance="worker:3001",maintenance_job="idp-metadata-refresh"}'
+        values: '3600x2000'
+    alert_rule_test:
+      - eval_time: 26h
+        alertname: OecpMaintenanceJobStale
+        exp_alerts: []
+      - eval_time: 28h
+        alertname: OecpMaintenanceJobStale
+        exp_alerts:
+          - exp_labels: {severity: warning, component: worker, job: worker, instance: "worker:3001", maintenance_job: retention}
+            exp_annotations:
+              summary: "Maintenance job retention has not succeeded for 1d 3h 0m 0s"
+              description: "The daily job retention last succeeded 1d 3h 0m 0s ago. Check its runs on the Maintenance page and the worker's /health (schedules)."
+
+  # A failed run alerts under the job's own name; a failed idp-metadata-refresh
+  # fires its dedicated alert and not the general one.
+  - interval: 1m
+    input_series:
+      - series: 'oecp_maintenance_runs_total{job="worker",component="worker",instance="worker:3001",maintenance_job="retention",status="failed"}'
+        values: '0x10 1x60'
+      - series: 'oecp_maintenance_runs_total{job="worker",component="worker",instance="worker:3001",maintenance_job="idp-metadata-refresh",status="failed"}'
+        values: '0x10 1x60'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: OecpMaintenanceJobFailed
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: OecpMaintenanceJobFailed
+        exp_alerts:
+          - exp_labels: {severity: warning, component: worker, job: worker, instance: "worker:3001", maintenance_job: retention, status: failed}
+            exp_annotations:
+              summary: "Maintenance job retention failed"
+              description: "A run of retention failed in the last hour. Admin panel: Maintenance, runs table (error and details)."
+      - eval_time: 15m
+        alertname: OecpIdpMetadataRefreshFailed
+        exp_alerts:
+          - exp_labels: {severity: warning, component: worker, job: worker, instance: "worker:3001", maintenance_job: idp-metadata-refresh, status: failed}
+            exp_annotations:
+              summary: "IdP metadata refresh failed"
+              description: "A run of idp-metadata-refresh failed in the last hour (download, signature, validUntil or one IdP). Brokered sign-in keeps the previous certificates; see the run's details on the Maintenance page."
+
   # 5xx ratio: 2 % of 1 req/s for 15 minutes fires; 0.5 % does not.
   - interval: 1m
     input_series:

@@ -183,7 +183,7 @@ describe.runIf(describeWithDatabase === 'run')('Run metrics from the database (P
     expect(
       await value(
         registry,
-        'oecp_maintenance_runs_total{job="history-partitions",status="succeeded"}',
+        'oecp_maintenance_runs_total{maintenance_job="history-partitions",status="succeeded"}',
       ),
     ).toBe(1);
     const recorded = await tdb.db
@@ -195,7 +195,7 @@ describe.runIf(describeWithDatabase === 'run')('Run metrics from the database (P
     expect(
       await value(
         registry,
-        'oecp_maintenance_run_last_success_timestamp_seconds{job="history-partitions"}',
+        'oecp_maintenance_run_last_success_timestamp_seconds{maintenance_job="history-partitions"}',
       ),
     ).toBe(new Date(recorded.finished_at!).getTime() / 1000);
   });

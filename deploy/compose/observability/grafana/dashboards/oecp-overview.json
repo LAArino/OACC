@@ -1143,7 +1143,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "time() - max by (job) (oecp_maintenance_run_last_success_timestamp_seconds > 0)",
+          "expr": "time() - max by (maintenance_job) (oecp_maintenance_run_last_success_timestamp_seconds > 0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -1159,7 +1159,7 @@
               "Time": true
             },
             "renameByName": {
-              "job": "Job",
+              "maintenance_job": "Job",
               "Value": "Since last success"
             }
           }
@@ -1244,8 +1244,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (job, status) (increase(oecp_maintenance_runs_total[1d]))",
-          "legendFormat": "{{job}} {{status}}",
+          "expr": "sum by (maintenance_job, status) (increase(oecp_maintenance_runs_total[1d]))",
+          "legendFormat": "{{maintenance_job}} {{status}}",
           "refId": "A"
         }
       ],

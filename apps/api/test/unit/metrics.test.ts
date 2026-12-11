@@ -163,12 +163,12 @@ describe('run metrics', () => {
     m.maintenanceRunFinished('retention', 'failed', at('2026-10-16T04:45:10Z'));
     m.maintenanceRunFinished('dormancy', 'skipped', at('2026-10-15T05:00:00Z'));
     expect(await samples(registry, 'oecp_maintenance_runs_total')).toEqual([
-      'oecp_maintenance_runs_total{job="retention",status="succeeded"} 1',
-      'oecp_maintenance_runs_total{job="retention",status="failed"} 1',
-      'oecp_maintenance_runs_total{job="dormancy",status="skipped"} 1',
+      'oecp_maintenance_runs_total{maintenance_job="retention",status="succeeded"} 1',
+      'oecp_maintenance_runs_total{maintenance_job="retention",status="failed"} 1',
+      'oecp_maintenance_runs_total{maintenance_job="dormancy",status="skipped"} 1',
     ]);
     expect(await samples(registry, 'oecp_maintenance_run_last_success_timestamp_seconds')).toEqual([
-      `oecp_maintenance_run_last_success_timestamp_seconds{job="retention"} ${Date.parse('2026-10-15T04:45:10Z') / 1000}`,
+      `oecp_maintenance_run_last_success_timestamp_seconds{maintenance_job="retention"} ${Date.parse('2026-10-15T04:45:10Z') / 1000}`,
     ]);
 
     expect(await samples(registry, 'oecp_harvest_in_progress')).toEqual([
@@ -241,7 +241,7 @@ describe('RunMetricsService', () => {
       'oecp_sync_runs_consecutive_failures{organization_slug="uibk"} 2',
     ]);
     expect(await samples(registry, 'oecp_maintenance_run_last_success_timestamp_seconds')).toEqual([
-      `oecp_maintenance_run_last_success_timestamp_seconds{job="dormancy"} ${Date.parse('2026-10-15T05:00:01Z') / 1000}`,
+      `oecp_maintenance_run_last_success_timestamp_seconds{maintenance_job="dormancy"} ${Date.parse('2026-10-15T05:00:01Z') / 1000}`,
     ]);
     expect(
       await samples(registry, 'oecp_idp_metadata_refresh_last_success_timestamp_seconds'),
@@ -319,19 +319,19 @@ describe('MaintenanceRunner hook', () => {
       }),
     ).rejects.toThrow('partly done');
     expect(await samples(registry, 'oecp_maintenance_runs_total')).toEqual([
-      'oecp_maintenance_runs_total{job="retention",status="succeeded"} 1',
-      'oecp_maintenance_runs_total{job="dormancy",status="failed"} 1',
+      'oecp_maintenance_runs_total{maintenance_job="retention",status="succeeded"} 1',
+      'oecp_maintenance_runs_total{maintenance_job="dormancy",status="failed"} 1',
     ]);
     const last = await samples(registry, 'oecp_maintenance_run_last_success_timestamp_seconds');
     expect(last).toHaveLength(1);
     expect(last[0]).toMatch(
-      /^oecp_maintenance_run_last_success_timestamp_seconds\{job="retention"\} \d/,
+      /^oecp_maintenance_run_last_success_timestamp_seconds\{maintenance_job="retention"\} \d/,
     );
 
     const skipped = runnerWith(false);
     await skipped.runner.run('retention', 'schedule', undefined, async () => ({ counters: {} }));
     expect(await samples(skipped.registry, 'oecp_maintenance_runs_total')).toEqual([
-      'oecp_maintenance_runs_total{job="retention",status="skipped"} 1',
+      'oecp_maintenance_runs_total{maintenance_job="retention",status="skipped"} 1',
     ]);
   });
 });

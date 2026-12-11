@@ -45,8 +45,8 @@ export class RunMetrics {
   readonly syncLastSuccess: Gauge<'organization_slug' | 'channel'>;
   readonly syncConsecutiveFailures: Gauge<'organization_slug'>;
   readonly harvestInProgress: Gauge;
-  readonly maintenanceRuns: Counter<'job' | 'status'>;
-  readonly maintenanceLastSuccess: Gauge<'job'>;
+  readonly maintenanceRuns: Counter<'maintenance_job' | 'status'>;
+  readonly maintenanceLastSuccess: Gauge<'maintenance_job'>;
   readonly idpLastSuccess: Gauge;
   readonly idpCertificateExpiry: Gauge<'alias' | 'enabled'>;
   readonly idpCertificateCheckLastSuccess: Gauge;
@@ -78,16 +78,19 @@ export class RunMetrics {
       help: 'Harvest runs in progress in this worker.',
       registers,
     });
+    // The label is `maintenance_job`, not `job`: Prometheus sets its own `job`
+    // label on every scraped series (the scrape job, `worker`) and would rename
+    // a colliding one to `exported_job`, which no rule or dashboard looks at.
     this.maintenanceRuns = new Counter({
       name: 'oecp_maintenance_runs_total',
-      help: 'Maintenance runs finished by this worker, by job and status (succeeded, failed, skipped).',
-      labelNames: ['job', 'status'] as const,
+      help: 'Maintenance runs finished by this worker, by maintenance job and status (succeeded, failed, skipped).',
+      labelNames: ['maintenance_job', 'status'] as const,
       registers,
     });
     this.maintenanceLastSuccess = new Gauge({
       name: 'oecp_maintenance_run_last_success_timestamp_seconds',
       help: 'Unix time at which the last succeeded run of the maintenance job finished (from maintenance_runs).',
-      labelNames: ['job'] as const,
+      labelNames: ['maintenance_job'] as const,
       registers,
     });
     this.idpLastSuccess = new Gauge({
@@ -119,8 +122,10 @@ export class RunMetrics {
   }
 
   maintenanceRunFinished(job: string, status: string, finishedAt: Date): void {
-    this.maintenanceRuns.inc({ job, status });
-    if (status === 'succeeded') this.maintenanceLastSuccess.set({ job }, seconds(finishedAt));
+    this.maintenanceRuns.inc({ maintenance_job: job, status });
+    if (status === 'succeeded') {
+      this.maintenanceLastSuccess.set({ maintenance_job: job }, seconds(finishedAt));
+    }
   }
 
   idpRefreshSucceeded(at: Date): void {
@@ -162,7 +167,7 @@ export class RunMetrics {
     }
     this.maintenanceLastSuccess.reset();
     for (const m of snapshot.maintenanceLastSuccess) {
-      this.maintenanceLastSuccess.set({ job: m.job }, seconds(m.finishedAt));
+      this.maintenanceLastSuccess.set({ maintenance_job: m.job }, seconds(m.finishedAt));
     }
     // The refresh reports success before MaintenanceRunner records the run.
     const idp = snapshot.idpLastSuccess ? seconds(snapshot.idpLastSuccess) : 0;
