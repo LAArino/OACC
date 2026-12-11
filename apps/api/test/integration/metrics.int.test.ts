@@ -144,8 +144,10 @@ describe.runIf(describeWithDatabase === 'run')('Run metrics from the database (P
     expect(await registry.metrics()).not.toContain('organization_slug="aurora"');
 
     const maintenance = 'oecp_maintenance_run_last_success_timestamp_seconds';
-    expect(await value(registry, `${maintenance}{job="retention"}`)).toBe(s(t('04:45')));
-    expect(await value(registry, `${maintenance}{job="dormancy"}`)).toBeUndefined();
+    expect(await value(registry, `${maintenance}{maintenance_job="retention"}`)).toBe(
+      s(t('04:45')),
+    );
+    expect(await value(registry, `${maintenance}{maintenance_job="dormancy"}`)).toBeUndefined();
     expect(await value(registry, 'oecp_idp_metadata_refresh_last_success_timestamp_seconds')).toBe(
       s(t('04:15')),
     );
