@@ -5,7 +5,7 @@
 
 The open course catalogue for European University alliances.
 
-Status: 0.12.2, pre-production (no partner endpoint harvested yet: the OEAPI channel is verified against the bundled simulated partner only; a pilot instance runs the first real course data, the Aurora Virtual Campus 2026-27 courses, and sign-in through a national identity federation has been tested end to end with one university's identity provider on the federation's test gateway); specification v4.1 (as built); later changes in the Unreleased section of the [changelog](CHANGELOG.md)
+Status: 0.12.3, pre-production (no partner endpoint harvested yet: the OEAPI channel is verified against the bundled simulated partner only; a pilot instance runs the first real course data, the Aurora Virtual Campus 2026-27 courses, and sign-in through a national identity federation has been tested end to end with one university's identity provider on the federation's test gateway); specification v4.1 (as built); later changes in the Unreleased section of the [changelog](CHANGELOG.md)
 
 OACC is a sovereign, open-source course-catalogue portal for European
 University alliances. It collects the courses that the partner universities of

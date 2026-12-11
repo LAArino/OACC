@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.3] - 2026-12-11
+
 ### Added
 
 - **Competence frameworks (design only, nothing built yet):** [ADR-0019](docs/adr/0019-competence-frameworks-as-versioned-vocabularies.md) (Proposed) and decision 32 of the [decisions log](docs/decisions-log.md) set out how the public catalogue could be filtered by European competence frameworks, following [Discussion #30](https://github.com/LAArino/OACC/discussions/30): DigComp, GreenComp, RMComp, ResearchComp, EntreComp, LifeComp and the ESCO skills pillar by collections, kept as versioned vocabularies in PostgreSQL and loaded from files that carry their licence and attribution; the alliance administrator switches each framework on or off; courses are tagged through every channel. The [backlog](docs/backlog.md) gains two phases (GreenComp first, once the ADR is accepted; ESCO on request).
@@ -21,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Dependencies:** in `apps/api`, `@nestjs/common`, `@nestjs/core` and `@nestjs/platform-express` 12.3.3 to 12.6.3, `@nestjs/bullmq` 12.0.0 to 12.0.2, `@nestjs/config` 12.1.0 to 12.1.1, `bullmq` 6.7.1 to 6.7.10, `nodemailer` 10.3.1 to 10.6.1, `jose` 6.2.15 to 6.2.18, `kysely` 0.29.8 to 0.29.9, `ioredis` 6.0.0 to 6.1.0, `nestjs-pino` 5.3.1 to 5.3.2, `node-pg-migrate` 9.0.0 to 9.0.1 and `commander` 15.0.0 to 15.1.0; in `apps/web`, `nuxt` 4.6.4 to 4.7.0, `vue` 3.5.44 to 3.5.46, `vue-router` 5.4.0 to 5.5.3 and `@nuxtjs/i18n` 10.6.0 to 10.7.0. Development tooling: `eslint` 10.12.0 to 10.16.0, `prettier` 3.9.10 to 3.10.2, `typescript-eslint` 8.71.2 to 8.74.0, `vitest` 5.0.5 to 5.1.2, `vue-tsc` 3.3.13 to 3.4.1, `@nestjs/cli` 12.0.11 to 12.0.15, `@nestjs/testing` 12.3.3 to 12.6.3, `@nuxt/test-utils` 4.3.3 to 4.4.0, `@vue/test-utils` 2.5.1 to 2.6.0 and smaller updates (`@swc/core`, `supertest`, `axe-core`, `@seriousme/openapi-schema-validator`, `eslint-plugin-vue`, `eslint-config-prettier`, `globals`, `vue-eslint-parser`). Formatting, lint and type check are unchanged.
 - **Tests (web):** every unit test of `apps/web` gets a 15-second timeout, because the page tests mount whole administration pages and run axe-core over them and could pass the default 5 seconds on a busy machine. The invitation acceptance test checks its own storage keys, and that the token is stored nowhere, instead of an empty storage: `vue-router` 5.5 keeps scroll positions in `sessionStorage`.
 - **CI:** `actions/setup-node` 7.1.0 to 7.2.0.
+- **Documentation (upgrades):** the runbook says to restart Prometheus after an upgrade, because it mounts the alert rules as a single file and keeps the previous one otherwise.
 - **Documentation (status and stale statements):** the README status line records the pilot instance with the first real course data and the federated sign-in tested end to end, and that no partner endpoint has been harvested yet; its screenshots are captioned as the fictional example alliance. The go-public checklist no longer says the repository is private, `SECURITY.md` drops the "once the repository is public" condition, `GOVERNANCE.md` and Guide C no longer cite old version numbers, and the documentation index counts ADR-0017 among those citing specification v4.0.
 - **Documentation (TLS issued by the institution):** Guide E step 2.4b and the `deploy/compose/tls/` README explain how to generate the CSR and key on the host and what to send; the permissions commands name the files instead of a glob, which the operator's shell cannot expand once the directory is root's; the renewal paragraphs and the runbook no longer assume a one-year certificate (the pilot's GÉANT TCS certificate lasts 198 days); the pilot table records the certificate installed on 2026-11-16.
 - **Documentation:** the specification now gives the real default of `SMTP_STARTTLS` (`true` since 0.11.0; it still said `false`); the runbook rotation table gains the `smtp_password` row; the hosting-operator and alliance guides say that the sender address must be in the hosting institution's domain so that SPF, DKIM and DMARC remain the institution's; the 0.12.2 entry records that the `node-forge` alert 6 was closed by the same lockfile refresh.
@@ -42,6 +45,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `minimatch` 11.0.9 to 11.0.12 for `@nestjs/cli` (alert 68): used only to build the `api`.
 - **First `overrides`:** three of these fixes need an entry under `overrides` in `pnpm-workspace.yaml`, because the dependent has no release that accepts the fixed version: `js-beautify>glob` (tests only), `@mapbox/node-pre-gyp>tar` and `@nestjs/cli>minimatch`. Each carries a comment saying why it is safe and when to drop it; `tar@8.1.7` is also exempt from the minimum release age.
 - **Still open:** `minimatch` 10.2.6 (alerts 28 and 51): the fix is the major release 11, which its remaining dependents do not accept yet; it is left in the lint tooling and the Nuxt build only, at development or build time. The `api` image now resolves `minimatch` 11.0.12.
+
+### Upgrade notes
+
+- **No new migration, no `BREAKING` change, no new environment variable or secret.** The database schema is unchanged since 0010 (0.9.0); `db:migrate` has nothing to run and the `worker` need not be stopped.
+- **Rebuild and restart.** There are no published images yet. From `deploy/compose`: set `OECP_IMAGE_TAG=0.12.3` in `.env`, `docker compose build` (all images), then `docker compose up -d --wait`. The content of the `api`, `worker` and `web` images changes.
+- **Restart Prometheus after the checkout.** The alert rules must match the new `worker`: the maintenance alerts of 0.12.2 do not match the label of 0.12.3, nor the reverse. Prometheus mounts `observability/alert-rules.yml` as a single file and keeps reading the old one after `git checkout` replaces it, and `docker compose up -d` does not recreate a container whose definition is unchanged, so run `docker compose restart prometheus` once the new images are up. Grafana re-reads the dashboard directory by itself within a minute. Queries of your own on `oecp_maintenance_runs_total` or `oecp_maintenance_run_last_success_timestamp_seconds` change from `exported_job` to `maintenance_job`.
+- **A protected `deploy/compose/tls/` directory blocks the checkout.** This release changes `deploy/compose/tls/README.md`. Where the directory belongs to root with mode 700, as Guide E step 2.4b leaves it, `git checkout v0.12.3` fails with "Permission denied" on that file. From `deploy/compose`, hand the directory to the operator account for the checkout and return it at once: `sudo chown -R "$(id -un)" tls && git checkout v0.12.3 && sudo chown -R root:root tls`. The modes do not change; check with `sudo ls -l tls` that the directory is still 700 and the key files 600.
+- **Clones older than mid-November 2026** need `git fetch --tags --force origin` before the checkout: the tags `v0.10.0` to `v0.12.2` were re-created then, and a plain `git fetch --tags` keeps the old ones.
 
 ## [0.12.2] - 2026-11-09
 
@@ -1596,7 +1607,8 @@ First pre-production release: identity (Keycloak, eduGAIN-ready, MFA, invitation
 - web: `NUXT_PUBLIC_API_BASE` is the origin (the app appends `/api/...`);
   `NUXT_PUBLIC_I18N_BASE_URL` set for absolute hreflang links.
 
-[Unreleased]: https://github.com/LAArino/OACC/compare/v0.12.2...main
+[Unreleased]: https://github.com/LAArino/OACC/compare/v0.12.3...main
+[0.12.3]: https://github.com/LAArino/OACC/releases/tag/v0.12.3
 [0.12.2]: https://github.com/LAArino/OACC/releases/tag/v0.12.2
 [0.12.1]: https://github.com/LAArino/OACC/releases/tag/v0.12.1
 [0.12.0]: https://github.com/LAArino/OACC/releases/tag/v0.12.0

@@ -100,7 +100,7 @@ OECP_IMAGE_TAG=X.Y.Z docker compose run --rm api pnpm db:migrate
 OECP_IMAGE_TAG=X.Y.Z docker compose up -d --wait
 ```
 
-Back up = `docker compose exec backup oecp-backup backup full` (or `diff`), and note the time: rollback = restore the backup taken before the upgrade (down migrations are a development aid). Only the latest minor is supported. After the upgrade check worker health, `maintenance_runs` and the next harvest.
+Back up = `docker compose exec backup oecp-backup backup full` (or `diff`), and note the time: rollback = restore the backup taken before the upgrade (down migrations are a development aid). Only the latest minor is supported. After the upgrade check worker health, `maintenance_runs` and the next harvest. With the `observability` profile, also `docker compose restart prometheus`: it mounts `alert-rules.yml` as a single file and does not see the one the checkout wrote until it restarts (Grafana re-reads its dashboards within a minute).
 
 ## 6. Identity operations
 
