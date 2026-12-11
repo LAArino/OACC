@@ -30,6 +30,7 @@ architecture these decisions add up to, see [architecture.md](../architecture.md
 | [0015](0015-withdrawal-by-absence-with-mass-absence-guard.md) | Withdrawal by absence after N complete harvests, with a mass-absence guard | Accepted | 2026-10-14 |
 | [0016](0016-handbook-publish-rule-with-warn-and-enforce.md) | Handbook publish rule with `warn` and `enforce` modes | Accepted | 2026-10-14 |
 | [0017](0017-idp-metadata-refresh-from-pinned-signature-aggregate.md) | IdP metadata refresh from a pinned-signature aggregate | Accepted | 2026-10-14 |
+| [0019](0019-competence-frameworks-as-versioned-vocabularies.md) | Competence frameworks as versioned vocabularies in PostgreSQL, loaded from files | Proposed | 2026-12-10 |
 
 ## When to write an ADR
 
