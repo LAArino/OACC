@@ -19,6 +19,7 @@ Competence frameworks, phase 1 ([ADR-0019](docs/adr/0019-competence-frameworks-a
 - **Nothing is loaded automatically.** A deployment that wants competence frameworks loads each one once, for example `docker compose run --rm -T api node dist/cli.js import-competence-framework --file db/frameworks/greencomp.json` (try it first with `--dry-run`); the framework is then switched off until the alliance administrator enables it in *Competence frameworks*. A deployment that loads none behaves as before: no new filter, form step or CSV column is offered.
 - **CSV template 1.4** is current (1.0 to 1.3 still accepted); the admin console offers the 1.4 schema, and `oecp-csv-1.3.schema.json` is now frozen. Uploads record `csv-1.4` as their schema version.
 - **Content hashes do not change**: a source that sends no `competences` produces the same hash as before, so the first harvest or upload after the upgrade does not report every course as `updated`.
+- **Compose network names follow the project name.** Nothing changes for the default project (`name: oecp`: `oecp-edge`, `oecp-backend`, `oecp-egress`, `oecp-docker-api`). A deployment started with another project name (`COMPOSE_PROJECT_NAME` or `-p`) gets networks named after it at the next `docker compose up -d`, which recreates the containers on them; the old `oecp-*` networks can then be removed with `docker network rm`.
 - No `BREAKING` change, no new environment variable or secret.
 
 ### Added
@@ -42,6 +43,11 @@ Competence frameworks, phase 1 ([ADR-0019](docs/adr/0019-competence-frameworks-a
 - **CI:** the tool-script tests also run `tools/frameworks/**/*.test.mjs` (the DigComp generator).
 - **End-to-end suite:** a fifth specification, `05-competence-frameworks`, loads GreenComp, switches it on in the admin page, tags a course in the form and checks the filter, the tags and the attribution as a visitor; it leaves the switches as it found them.
 - **Documentation:** the specification (§5 to §9, Appendices A and C), the CSV and web form guides, the partner and alliance administrator manuals, the alliance and hosting operator guides, the runbook and `RELEASING.md` (current template 1.4) describe competence frameworks, and explain how they differ from the alliance attribute `competence_framework` of the default seed.
+
+### Fixed
+
+- **Two Compose projects on one Docker host no longer share networks.** `compose.yaml` named its networks `oecp-edge`, `oecp-backend`, `oecp-egress` and `oecp-docker-api` whatever the project, so a second project (a staging copy, the throwaway stack of the end-to-end suite) joined the networks of the first and the service names `postgres`, `valkey` or `api` resolved to the containers of both. The names now carry the project name (unchanged for the default project `oecp`), and Traefik's Docker provider is limited to the containers of its own project and to its own `edge` network. `scripts/restore-drill.sh` already expected `<project>-egress`.
+- **End-to-end suite, stale alliance admin credentials:** the suite took `deploy/compose/secrets/dev_alliance_admin_{password,totp}` (or the credentials of a previous bootstrap in its state directory) as usable whenever the files existed, so on a stack with other volumes it refused to bootstrap, or tried to sign in to an account that was not there. Stored credentials are now used only when their account exists in the realm; when an alliance admin exists and none of them is its own, the error names the files found and their e-mail.
 
 ## [0.12.3] - 2026-12-11
 
