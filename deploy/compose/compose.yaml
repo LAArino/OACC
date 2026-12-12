@@ -157,7 +157,10 @@ services:
       # Providers: Docker labels for routers, a file for shared middlewares and TLS options.
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
-      - --providers.docker.network=oecp-edge
+      # Only this Compose project's containers and its own `edge` network, so that
+      # another project on the same Docker host is neither routed nor reached.
+      - --providers.docker.constraints=Label(`com.docker.compose.project`,`${COMPOSE_PROJECT_NAME:-oecp}`)
+      - --providers.docker.network=${COMPOSE_PROJECT_NAME:-oecp}-edge
       - --providers.file.directory=/etc/traefik/dynamic
       - --providers.file.watch=true
       # Entry points: HTTP only redirects to HTTPS.
@@ -1075,21 +1078,25 @@ services:
       - edge
     logging: *default-logging
 
+# Network names carry the Compose project name (`name: oecp` above, or
+# COMPOSE_PROJECT_NAME / -p): `oecp-edge`, `oecp-backend`… for the default
+# project. Two projects on one Docker host therefore never share a network,
+# where the service names (`postgres`, `valkey`, `api`…) would resolve to both.
 networks:
   # Traefik and the services it routes to. Not internal: also gives api and
   # keycloak outbound access (SMTP, federation endpoints).
   edge:
-    name: oecp-edge
+    name: ${COMPOSE_PROJECT_NAME:-oecp}-edge
   # Data stores and internal traffic only; no outbound access.
   backend:
-    name: oecp-backend
+    name: ${COMPOSE_PROJECT_NAME:-oecp}-backend
     internal: true
   # Outbound access for the harvester (worker).
   egress:
-    name: oecp-egress
+    name: ${COMPOSE_PROJECT_NAME:-oecp}-egress
   # Alloy -> docker-socket-proxy only (observability profile).
   docker-api:
-    name: oecp-docker-api
+    name: ${COMPOSE_PROJECT_NAME:-oecp}-docker-api
     internal: true
 
 volumes:

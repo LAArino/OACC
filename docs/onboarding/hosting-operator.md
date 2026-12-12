@@ -535,7 +535,7 @@ The values below are those the sources and the decisions log give for the Aurora
 
 ## 6. What is not covered
 
-- **Two OACC instances on one host.** `compose.yaml` names its networks `oecp-edge`, `oecp-backend`, `oecp-egress` and `oecp-docker-api` regardless of the Compose project name, so a second instance (another alliance, or a staging copy) needs its own host or edited network names.
+- **Two OACC instances on one host.** Not a supported production set-up. The networks carry the Compose project name (`oecp-edge`, `oecp-backend`, `oecp-egress`, `oecp-docker-api` for the default project `oecp`) and Traefik routes only the containers of its own project, so a second project (a staging copy, or the throwaway stack of the end-to-end suite) shares no network with the first and cannot reach its database. A second instance still needs everything else of its own: a project name (`COMPOSE_PROJECT_NAME`), a checkout with its own `.env` and `secrets/`, host names, and published ports that do not collide (80, 443 and the ports bound to 127.0.0.1). Only short-lived local stacks have been run this way.
 - **Helm and Kubernetes.** The chart is a v1 deliverable, not available ([deploy/helm/README.md](../../deploy/helm/README.md)).
 - **Off-host availability probe.** Not built; the in-host monitoring cannot report its own host down (backlog, runbook §7 "Still manual").
 - **Multi-host deployments.** The sources describe one Compose project on one host (runbook §1); separate database hosts, replicas and load-balanced application nodes are not documented.

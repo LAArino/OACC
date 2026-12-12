@@ -21,7 +21,7 @@
 #   --set LABEL        backup set to restore (default: the newest)
 #   --repo N           repository to restore from (default: pgBackRest's choice, repo1 first)
 #   --env-file FILE    PGBACKREST_* variables for --repo 2 (container gets network
-#                      `oecp-egress` and the files secrets/pgbackrest_* and secrets/pgbackrest-*)
+#                      `<project>-egress` and the files secrets/pgbackrest_* and secrets/pgbackrest-*)
 #   --keep             keep the scratch container and volume (removed on the next run)
 #   --no-compare       do not query the live `postgres` service for comparison
 #   --timeout SECONDS  maximum wait for recovery (default 900)
