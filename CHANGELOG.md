@@ -10,12 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-12
+
 Competence frameworks, phase 1 ([ADR-0019](docs/adr/0019-competence-frameworks-as-versioned-vocabularies.md), accepted on 2026-12-12; decision 32): the public catalogue can be filtered by European competence frameworks, with GreenComp and DigComp 3.0 shipped as loadable files, a new admin page for the alliance, tagging in the course form and in CSV template 1.4, and new members in the public API and in `/oeapi/v5`.
 
 ### Upgrade notes
 
 - **Migration 0011** (`0011_competence_frameworks.sql`): four new tables (`competence_frameworks`, `competence_terms`, `competence_term_broader`, `course_competences`) and their indexes; nothing changes in the existing tables, so it is fast and takes only a brief lock on `courses` for the new foreign key. Reversible with its Down section, **with data loss**: the Down drops the loaded frameworks and every course tag, and removes `competences` overrides. Run `docker compose run --rm api pnpm db:migrate` after pulling the images.
-- **Images must be rebuilt** (`docker compose up -d --build --wait`): the framework files ship inside the `api` image, in `db/frameworks/`.
+- **Images must be rebuilt** (set `OECP_IMAGE_TAG=0.13.0` in `.env`, then `docker compose up -d --build --wait`; there are no published images yet): the framework files ship inside the `api` image, in `db/frameworks/`.
 - **Nothing is loaded automatically.** A deployment that wants competence frameworks loads each one once, for example `docker compose run --rm -T api node dist/cli.js import-competence-framework --file db/frameworks/greencomp.json` (try it first with `--dry-run`); the framework is then switched off until the alliance administrator enables it in *Competence frameworks*. A deployment that loads none behaves as before: no new filter, form step or CSV column is offered.
 - **CSV template 1.4** is current (1.0 to 1.3 still accepted); the admin console offers the 1.4 schema, and `oecp-csv-1.3.schema.json` is now frozen. Uploads record `csv-1.4` as their schema version.
 - **Content hashes do not change**: a source that sends no `competences` produces the same hash as before, so the first harvest or upload after the upgrade does not report every course as `updated`.
@@ -38,7 +40,7 @@ Competence frameworks, phase 1 ([ADR-0019](docs/adr/0019-competence-frameworks-a
 
 ### Changed
 
-- **ADR-0019 accepted** (2026-12-12), with decision 32 and the backlog updated. Phase 2 (the ESCO skills pillar, `import-esco` and the term search endpoint) stays in the backlog.
+- **ADR-0019 accepted** (2026-12-12), with decision 32 and the backlog updated. Phase 2 (the ESCO skills pillar, `import-esco` and the term search endpoint) stays in the backlog. Decision 32 (i) records what the owner confirmed on the same day: the points where phase 1 completes or reads the ADR (the stored `replaced_by` of a term, a term retired in the file, the exit status of `--dry-run`, removing the `competences` override), the acceptance without the seven-day comment period, the review of the GreenComp transcription against the official PDF, and the release without a further measurement of the facet queries.
 - **`oecp.csv.invalid_template_version`:** its message now lists template 1.4 and the `competences` column; the code and its meaning are unchanged.
 - **CI:** the tool-script tests also run `tools/frameworks/**/*.test.mjs` (the DigComp generator).
 - **End-to-end suite:** a fifth specification, `05-competence-frameworks`, loads GreenComp, switches it on in the admin page, tags a course in the form and checks the filter, the tags and the attribution as a visitor; it leaves the switches as it found them.
@@ -1646,7 +1648,8 @@ First pre-production release: identity (Keycloak, eduGAIN-ready, MFA, invitation
 - web: `NUXT_PUBLIC_API_BASE` is the origin (the app appends `/api/...`);
   `NUXT_PUBLIC_I18N_BASE_URL` set for absolute hreflang links.
 
-[Unreleased]: https://github.com/LAArino/OACC/compare/v0.12.3...main
+[Unreleased]: https://github.com/LAArino/OACC/compare/v0.13.0...main
+[0.13.0]: https://github.com/LAArino/OACC/releases/tag/v0.13.0
 [0.12.3]: https://github.com/LAArino/OACC/releases/tag/v0.12.3
 [0.12.2]: https://github.com/LAArino/OACC/releases/tag/v0.12.2
 [0.12.1]: https://github.com/LAArino/OACC/releases/tag/v0.12.1

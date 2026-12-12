@@ -48,6 +48,12 @@ action, 4.3 Individual initiative) follows Table 1 and the headings 4.4.1 to
 without numbers, so it does not settle the order; the JRC web page lists them
 in the same order as the table.
 
+## Review
+
+Reviewed by the maintainer on 2026-12-12 against Table 1 of the PDF with the
+checksum above: the 4 area names, the 12 competence names, their numbers and
+the 12 descriptors match, with no difference.
+
 ## Languages
 
 English only. The report has official translations; a language is added from

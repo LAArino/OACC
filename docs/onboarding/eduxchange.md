@@ -58,7 +58,7 @@ Details of the direct route, step by step: [Guide B](partner-with-oeapi.md). Req
 **Direct mode, what the university does.**
 
 - Publishes the endpoint over `https` on port 443 at a public address.
-- Gives the alliance the base URL and a read-only credential, and allows the outbound address of the OACC worker. OACC publishes no fixed address list in 0.12; the hosting operator supplies it.
+- Gives the alliance the base URL and a read-only credential, and allows the outbound address of the OACC worker. OACC publishes no fixed address list in 0.13; the hosting operator supplies it.
 - Signs a bilateral access agreement that includes **consent to republish** the data it tags for eduXchange in the public catalogue and through OACC's read API (spec §10; guide B, step 2).
 
 **Through SURFeduhub, what the alliance needs from SURF.** The research describes one Basic credential for the gateway, an `X-Route: endpoint=<id>` header to choose the institution, and per-institution authorisation in SURFeduhub's registry. The sources do not say who requests that authorisation or what SURF requires of a new consumer. Reuse of data tagged for eduXchange needs partner and SURF consent (research file).
@@ -91,7 +91,7 @@ The reason: eduXchange already harvests the partners, so it could ingest the sam
 
 ## Versions
 
-- OACC reads and publishes **OEAPI v5.0 only** (`oeapi_version` accepts only `5`). v6 is not supported in 0.12 [Guide B](partner-with-oeapi.md).
+- OACC reads and publishes **OEAPI v5.0 only** (`oeapi_version` accepts only `5`). v6 is not supported in 0.13 [Guide B](partner-with-oeapi.md).
 - The spec marks v6 as deferred to v1, for harvesting and for the read API (`/oeapi/v6`) (spec §6.2.3, §9). The sources give no date.
 - The research reads v6 as unsettled and notes renames that affect field mapping (for example `consumers` becomes `consumer`).
 
