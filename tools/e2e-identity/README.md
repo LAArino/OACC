@@ -45,6 +45,10 @@ The suite signs in as an alliance admin to create and revoke invitations:
   standing dev admin: `deploy/compose/secrets/dev_alliance_admin_password` and
   `dev_alliance_admin_totp` (git-ignored; e-mail `admin@aurora-universities.eu`,
   or `OECP_E2E_ALLIANCE_EMAIL`). The bootstrap test is then skipped.
+  Credentials whose account is not in the realm (files left from other volumes
+  or another Compose project) are ignored; if an alliance admin exists and none
+  of the stored credentials is its own, the suite stops and says which files it
+  found and for which e-mail.
 - On a stack without one (fresh volumes, CI), it bootstraps
   `ci.alliance@e2e.example` and keeps its password and TOTP seed in the state
   directory.

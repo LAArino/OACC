@@ -19,7 +19,7 @@ import {
   SECRETS,
   STATE_DIR,
 } from './config';
-import { completeSetupLink, localLogin, usersWithRole } from './keycloak';
+import { completeSetupLink, findUserByEmail, localLogin, usersWithRole } from './keycloak';
 import { setupLinkFromMail } from './mailpit';
 import {
   type AccessTokenClaims,
@@ -144,19 +144,36 @@ export async function apiCli(
 
 const ALLIANCE_STATE = path.join(STATE_DIR, 'alliance-admin.json');
 
-/**
- * Credentials of a usable alliance admin: the standing dev admin
- * (deploy/compose/secrets/dev_alliance_admin_{password,totp}), else the one a
- * previous bootstrap in this state directory created.
- */
-export function knownAllianceCredentials(): LocalCredentials | undefined {
+/** Alliance admin credentials on disk, whether or not their account exists in this realm. */
+function storedAllianceCredentials(): { where: string; creds: LocalCredentials }[] {
+  const stored: { where: string; creds: LocalCredentials }[] = [];
   const devPassword = path.join(SECRETS, 'dev_alliance_admin_password');
   const devTotp = path.join(SECRETS, 'dev_alliance_admin_totp');
   if (fs.existsSync(devPassword) && fs.existsSync(devTotp)) {
-    return { email: DEV_ALLIANCE_EMAIL, password: readSecret(devPassword), totpFile: devTotp };
+    stored.push({
+      where: `${SECRETS}/dev_alliance_admin_{password,totp}`,
+      creds: { email: DEV_ALLIANCE_EMAIL, password: readSecret(devPassword), totpFile: devTotp },
+    });
   }
   if (fs.existsSync(ALLIANCE_STATE)) {
-    return JSON.parse(fs.readFileSync(ALLIANCE_STATE, 'utf8')) as LocalCredentials;
+    stored.push({
+      where: ALLIANCE_STATE,
+      creds: JSON.parse(fs.readFileSync(ALLIANCE_STATE, 'utf8')) as LocalCredentials,
+    });
+  }
+  return stored;
+}
+
+/**
+ * Credentials of a usable alliance admin: the standing dev admin
+ * (deploy/compose/secrets/dev_alliance_admin_{password,totp}), else the one a
+ * previous bootstrap in this state directory created. Credentials whose account
+ * is not in the realm are ignored: they are left over from another stack (other
+ * volumes, another Compose project), and the files outlive it.
+ */
+export async function knownAllianceCredentials(): Promise<LocalCredentials | undefined> {
+  for (const { creds } of storedAllianceCredentials()) {
+    if (await findUserByEmail(creds.email)) return creds;
   }
   return undefined;
 }
@@ -195,12 +212,19 @@ export async function bootstrapAllianceAdmin(
 
 /** The alliance admin's credentials, bootstrapping one on an empty stack. */
 export async function allianceCredentials(browser: Browser): Promise<LocalCredentials> {
-  const known = knownAllianceCredentials();
+  const known = await knownAllianceCredentials();
   if (known) return known;
   if ((await usersWithRole('alliance_admin')) > 0) {
+    const stale = storedAllianceCredentials()
+      .map(
+        ({ where, creds }) =>
+          `${where} is for ${creds.email}, which is not an account of this realm`,
+      )
+      .join('; ');
     throw new Error(
-      'An alliance admin exists but its credentials are unknown: put them in ' +
-        'deploy/compose/secrets/dev_alliance_admin_{password,totp} (README.md)',
+      'An alliance admin exists but its credentials are unknown: put its password and TOTP seed in ' +
+        'deploy/compose/secrets/dev_alliance_admin_{password,totp} and its e-mail in ' +
+        `OECP_E2E_ALLIANCE_EMAIL (README.md)${stale ? `. Found: ${stale}` : ''}`,
     );
   }
   const result = await bootstrapAllianceAdmin(browser);

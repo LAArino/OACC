@@ -41,8 +41,8 @@ test('bootstrap of the first alliance admin, set-up e-mail, accept, sign in agai
     `${holders} alliance admin(s) exist: bootstrap-alliance-admin is not run (it would refuse)`,
   );
   expect(
-    knownAllianceCredentials(),
-    'stale alliance admin credentials in the state directory',
+    await knownAllianceCredentials(),
+    'credentials of an account that exists although nobody holds alliance_admin',
   ).toBeUndefined();
 
   const aurora = await organization('aurora');
