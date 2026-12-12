@@ -33,6 +33,7 @@ Competence frameworks, phase 1 ([ADR-0019](docs/adr/0019-competence-frameworks-a
 - **Public API (additive):** `GET /api/public/v1/reference` lists the enabled frameworks with their attribution and terms (`competence_frameworks`); `GET /api/public/v1/courses` accepts `competence=<framework>:<code>` (repeatable; values OR-ed within a framework, frameworks AND-ed; a term matches the courses tagged with it or with any of its descendants) and returns `facets.competences`; course cards and course detail carry `competences`. `/oeapi/v5` adds `ext.oecp.competences` to courses, with the framework version.
 - **Admin API:** `competences` in the course payloads and in `AdminCourse` (absent leaves the tags untouched), `competences` as an override key, and `competence_frameworks` in the two reference endpoints.
 - **Error codes:** `oecp.content.unknown_competence`, `oecp.content.competence_not_assignable`, `oecp.content.obsolete_competence` and `oecp.content.competence_framework_disabled` (148 in all). OpenAPI documents regenerated.
+- **Guide [Loading a competence framework](docs/guides/competence-frameworks.md)** for the alliance office and the hosting operator: the whole path with two worked examples, GreenComp (shipped) and a framework of the alliance's own, with the output of each step, later corrections and new versions, and what each refusal means. Linked from the documentation index, the guides index, the alliance and hosting operator guides, the alliance administrator manual and the README of the framework files.
 
 ### Changed
 

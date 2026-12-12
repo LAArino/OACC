@@ -23,7 +23,9 @@ English is the only language for now.
 
 ## Loading a framework
 
-The files ship inside the api image, so on a deployment:
+The step-by-step guide, with GreenComp and an alliance's own framework as worked
+examples, is [Loading a competence framework](../../../../docs/guides/competence-frameworks.md).
+In short, the files ship inside the api image, so on a deployment:
 
 ```sh
 docker compose run --rm -T api node dist/cli.js import-competence-framework \

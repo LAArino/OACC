@@ -51,10 +51,11 @@ Task-oriented manuals for the person at the keyboard, with screenshots of the ad
 
 Technical reference for whoever supplies course data, accurate to release 0.12; the onboarding guides above cover process and roles.
 
-- [guides/README.md](guides/README.md) — overview of the three guides and the data-quality rules shared by every channel (English title, ISCED-F, ECTS, dates, language tags, delivery modes, status lifecycle).
+- [guides/README.md](guides/README.md) — overview of the guides and the data-quality rules shared by every channel (English title, ISCED-F, ECTS, dates, language tags, delivery modes, status lifecycle).
 - [guides/api-integration.md](guides/api-integration.md) — for partner IT: the OEAPI v5 requests OACC sends, authentication, network requirements, the full v5 → OACC mapping, harvester codes, withdrawal by absence, testing and the mock partner.
-- [guides/csv-authoring.md](guides/csv-authoring.md) — template 1.3 column reference for `courses.csv` and `offerings.csv`, the handbook publication rule, limits, processing, browser validation, the `oecp.csv.*`/`oecp.content.*` code table and a worked example.
+- [guides/csv-authoring.md](guides/csv-authoring.md) — template 1.4 column reference for `courses.csv` and `offerings.csv`, the handbook publication rule, limits, processing, browser validation, the `oecp.csv.*`/`oecp.content.*` code table and a worked example.
 - [guides/web-form.md](guides/web-form.md) — the course wizard, offerings, status actions, overrides on harvested records, history and the admin API equivalents.
+- [guides/competence-frameworks.md](guides/competence-frameworks.md) — for the alliance office and the hosting operator: loading a competence framework from start to finish, with two worked examples (GreenComp, shipped with OACC, and a framework of the alliance's own), new versions and refusals (unreleased).
 
 ## Production
 
