@@ -43,6 +43,14 @@ export interface SeedAttributeDefinitionsOptions {
   dryRun: boolean;
 }
 
+export interface ImportCompetenceFrameworkOptions {
+  /** Absolute path of a framework file. */
+  file: string;
+  dryRun: boolean;
+  /** Allow terms that courses are tagged with to become obsolete. */
+  confirmObsolete: boolean;
+}
+
 export interface ImportCourseImagesOptions {
   /** Slug of the organization whose courses get the images. */
   org: string;
@@ -74,6 +82,7 @@ export interface IdpMetadataRefreshCliOptions {
 export interface CliHandlers {
   seedOrganizations(options: SeedOrganizationsOptions): Promise<ExitCode>;
   seedAttributeDefinitions(options: SeedAttributeDefinitionsOptions): Promise<ExitCode>;
+  importCompetenceFramework(options: ImportCompetenceFrameworkOptions): Promise<ExitCode>;
   importCourseImages(options: ImportCourseImagesOptions): Promise<ExitCode>;
   bootstrapAllianceAdmin(options: BootstrapAllianceAdminOptions): Promise<ExitCode>;
   storeSecret(options: StoreSecretOptions): Promise<ExitCode>;
@@ -156,6 +165,37 @@ export function buildProgram(
     .action(async (opts: { file: string; dryRun: boolean }) => {
       onResult(
         await handlers.seedAttributeDefinitions({ file: resolve(opts.file), dryRun: opts.dryRun }),
+      );
+    });
+
+  program
+    .command('import-competence-framework')
+    .description(
+      'Load a competence framework (or a new version of one) from a JSON file in one ' +
+        'transaction: new terms are created, terms the file no longer has become obsolete ' +
+        '(never deleted); a real import is refused when a term courses are tagged with would ' +
+        'become obsolete, unless --confirm-obsolete is given (read the --dry-run report first)',
+    )
+    .requiredOption('--file <path>', 'framework file, e.g. db/frameworks/greencomp.json')
+    .option(
+      '--dry-run',
+      'validate the file and print the full report without writing; terms in use that would ' +
+        'become obsolete are reported, not refused',
+      false,
+    )
+    .option(
+      '--confirm-obsolete',
+      'accept that terms courses are tagged with become obsolete (run with --dry-run first to ' +
+        'see which terms and courses)',
+      false,
+    )
+    .action(async (opts: { file: string; dryRun: boolean; confirmObsolete: boolean }) => {
+      onResult(
+        await handlers.importCompetenceFramework({
+          file: resolve(opts.file),
+          dryRun: opts.dryRun,
+          confirmObsolete: opts.confirmObsolete,
+        }),
       );
     });
 

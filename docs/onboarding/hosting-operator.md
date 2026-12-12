@@ -222,6 +222,24 @@ docker compose run --rm api pnpm db:migrate
 
 Then the organizations and the attribute definitions. Their content belongs to the alliance (Guide A [step 4](alliance.md#4-seed-the-organizations) and [step 5](alliance.md#5-define-the-course-attributes)): get the reviewed files from it and run the commands of those steps, `--dry-run` first. For Aurora, copy `apps/api/db/seed/organizations.aurora.json` to `deploy/compose/organizations.alliance.json`; the Aurora file sets `keycloak_idp_alias` to the slug for the partners, so in your copy set it to `null` for every university whose IdP is not connected yet (Guide A step 3), or invitations to its administrators are refused. The default attribute file is the Aurora list; any other alliance passes its own with `--file`.
 
+**Competence frameworks (optional).** The release ships two framework files, `greencomp.json` and `digcomp.json`, in `apps/api/db/frameworks/` inside the api image ([README of the files](../../apps/api/db/frameworks/README.md)). **Nothing is loaded by the migration, at start-up or by an upgrade**: the alliance decides which frameworks it wants (Guide A [step 5a](alliance.md#5a-choose-the-competence-frameworks)) and you load them, a trial run first (it validates the file, writes nothing and prints what would change):
+
+```sh
+docker compose run --rm -T api node dist/cli.js import-competence-framework \
+  --file db/frameworks/greencomp.json --dry-run
+docker compose run --rm -T api node dist/cli.js import-competence-framework \
+  --file db/frameworks/greencomp.json
+```
+
+After the first import the framework exists but is switched off; an alliance administrator enables it in the *Competence frameworks* page, not you. Importing the same file again changes no term and no tag, and the command runs in one transaction. A **file of the alliance's own** is private material, never in the repository: keep it next to the other seed files in `deploy/compose` and mount it read-only, as for the organizations and the images, giving the path inside the container:
+
+```sh
+docker compose run --rm -T -v "$PWD/framework.alliance.json:/seed/framework.json:ro" \
+  api node dist/cli.js import-competence-framework --file /seed/framework.json --dry-run
+```
+
+Exit codes: `0` loaded, or a trial run (`--dry-run`) of a file that could be loaded; `1` the file cannot be read or is not a valid framework file, or a database error; `2` refused, with nothing written and every reason printed; `64` invalid command line. The command refuses when a term URI already belongs to another term that stays in the database (of another framework, or one of this framework that the file no longer has), when a file with the **same `version`** as the one loaded differs in more than labels, descriptions and order (use a new version string whenever terms are added, removed or moved), and when terms that courses are tagged with would become **obsolete**. For the last case run the trial run first: it is not refused, it lists each such term with the number of courses, the first of them and the replacements the file names, and it says that the import will need `--confirm-obsolete`. Pass the report to the alliance, and repeat without `--dry-run` and with `--confirm-obsolete` only when the alliance agrees. Terms nobody uses become obsolete without it, and a term is never deleted.
+
 A deployment for demonstration or testing can seed the fictional `apps/api/db/seed/organizations.example.json` (with the default attribute file) and upload the CSV pairs of [docs/data/example-alliance-2026-27](../data/example-alliance-2026-27/README.md).
 
 **Course images (optional).** Once the courses exist (uploaded through the CSV console), a folder of images can be loaded in one go, for the example alliance or for a real alliance's own material, without the web form and without a public URL. Put the files and an `images.csv` in one folder (UTF-8; `course_code` and `file` are required, `file` is relative to the folder; `alt_en` is required unless `decorative` is `true`; `decorative` defaults to `false`; `credit` is optional; each text at most 300 characters):
@@ -246,6 +264,7 @@ Check:
 - `docker compose run --rm api pnpm db:migrate` run a second time prints only `Migrations complete!` (no migration name: nothing was pending).
 - The dry runs list exactly the organizations and attributes the alliance approved; the real runs exit 0.
 - `curl -s https://<portal host>/api/public/v1/reference | jq '.organizations[].slug'` lists the seeded slugs.
+- After a framework is loaded **and** an alliance administrator has enabled it, `curl -s https://<portal host>/api/public/v1/reference | jq '.competence_frameworks[].key'` lists its key (the public reference changes within five minutes of the switch).
 
 ### 2.7 The first alliance admin
 
@@ -465,6 +484,7 @@ Security incidents: runbook [§8](../production/runbook.md#8-incident-response).
 ### 4.3 Upgrades and secrets
 
 - **Upgrades:** runbook [§5](../production/runbook.md#5-upgrades) and [RELEASING.md, Migrations](../RELEASING.md#migrations). Only the latest minor is supported: upgrade to each new minor. Read the CHANGELOG entry first (`BREAKING` items, new variables, migration notes); take a backup and note its time (the rollback is a restore of it); stop the worker; build, migrate with the new image, start. The runbook passes `OECP_IMAGE_TAG=X.Y.Z` on the command line; since you set `OECP_IMAGE_TAG` in `.env` (step 2.2), change it there too, or later plain `docker compose` commands go back to the old images.
+- **Competence frameworks after an upgrade.** A release can ship an updated framework file, but never applies it. When the CHANGELOG announces a new version of a framework the alliance uses, the *Competence frameworks* page shows *Version … available* to the alliance administrators; import it only when they ask, after a trial run (`--dry-run`) whose report of obsolete terms and affected courses they have seen; add `--confirm-obsolete` only when they agree (step 2.6). This release has a migration (`0011`, four new tables, nothing changed in the existing ones) that the usual `docker compose run --rm api pnpm db:migrate` applies.
 - **Secrets rotation:** runbook [§2](../production/runbook.md#2-secrets-inventory-and-rotation) and [secrets/README.md, Rotation](../../deploy/compose/secrets/README.md#rotation). Never replace `oecp_master_key` or `pgbackrest_repo2_cipher_pass` in place.
 
 ### 4.4 What to fill in the runbook before go-live

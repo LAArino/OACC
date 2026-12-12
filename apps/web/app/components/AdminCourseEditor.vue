@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: EUPL-1.2 -->
 <script setup lang="ts">
 // Course wizard (spec §6.4, §8.1): 1 Basics → 2 Texts (English required) →
-// 3 Attributes → 4 Review and status. New courses are filled in order; existing
+// 3 Attributes → [Competences, only when a competence framework is enabled,
+// ADR-0019] → Review and status. New courses are filled in order; existing
 // ones can jump to any step and save from it. Each step is validated in the
 // browser before moving on; server validation errors (`json_pointer`) are mapped
 // back to their fields. In overrides mode (organization harvested through OEAPI)
@@ -11,6 +12,7 @@
 // the course's completeness against the publication rule as last saved, and the
 // course image card [DL 27] (saved by its own buttons, once the course exists).
 import type { AdminAttributeValue, AdminCourse, AdminCourseReference } from '~/types/admin';
+import type { CourseStep } from '~/utils/adminCourseForm';
 
 const props = defineProps<{
   orgId: string;
@@ -29,6 +31,11 @@ const coursesApi = useAdminCoursesApi();
 const PREFIX = 'course';
 const creating = computed(() => props.course === null);
 const overridesMode = computed(() => !creating.value && props.reference.form_mode === 'overrides');
+/** The wizard's steps: Competences only with an enabled competence framework. */
+const steps = computed(() => courseSteps(props.reference));
+const lastStep = computed(() => steps.value.length - 1);
+const stepName = computed<CourseStep>(() => steps.value[step.value] ?? 'basics');
+const frameworks = computed(() => enabledCompetenceFrameworks(props.reference));
 
 const form = ref<CourseForm>(emptyCourseForm());
 /** Form as loaded, to tell changed overrides from untouched ones. */
@@ -55,7 +62,9 @@ function load() {
   const keys = course ? Object.keys(course.overrides) : [];
   stored.value = new Set(keys);
   on.value = Object.fromEntries(keys.map((k) => [k, true]));
-  reachable.value = creating.value ? Math.max(0, Math.min(reachable.value, step.value)) : 3;
+  reachable.value = creating.value
+    ? Math.max(0, Math.min(reachable.value, step.value))
+    : lastStep.value;
   if (!form.value.texts[activeLang.value]) activeLang.value = 'en';
   moreOpen.value = new Set(
     Object.keys(form.value.texts).filter((lang) =>
@@ -92,7 +101,15 @@ function onImageChanged(course: AdminCourse) {
 // ---------------------------------------------------------------------------
 // Labels and options
 
-const stepNames = computed(() => COURSE_STEPS.map((s) => t(`admin.wizard.steps.${s}`)));
+const stepNames = computed(() => steps.value.map((s) => t(`admin.wizard.steps.${s}`)));
+const headingOf = (name: CourseStep) => {
+  const index = Math.max(0, steps.value.indexOf(name));
+  return t('admin.wizard.stepHeading', {
+    n: index + 1,
+    total: steps.value.length,
+    name: stepNames.value[index],
+  });
+};
 const kindOptions = computed(() =>
   props.reference.kinds.map((k) => ({
     value: k.code,
@@ -132,6 +149,12 @@ function fieldLabel(pointer: string): string {
   if (head === 'isced_codes') {
     return t('admin.courses.iscedCode', { n: Number(parts[1] ?? 0) + 1 });
   }
+  if (head === 'competences') {
+    const framework = frameworks.value.find((f) => f.key === parts[1]);
+    return framework
+      ? `${t('admin.courses.fields.competences')} (${adminLabel(framework.title, locale.value)})`
+      : t('admin.courses.fields.competences');
+  }
   if (head === 'attributes') {
     const definition = definitions.value.find((d) => d.key === parts[1]);
     return definition
@@ -148,8 +171,8 @@ const fid = (pointer: string) => adminFieldDomId(PREFIX, pointer);
 
 function messageOf(issue: FormIssue): string {
   const key = formIssueMessageKey(issue);
-  if (key && te(key)) return t(key);
-  return issue.message ?? t('admin.validation.invalid');
+  const text = key && te(key) ? t(key) : (issue.message ?? t('admin.validation.invalid'));
+  return issue.subject ? `${issue.subject}: ${text}` : text;
 }
 
 function err(pointer: string): string | null {
@@ -164,8 +187,17 @@ const summary = computed(() =>
   })),
 );
 const invalidSteps = computed(() => [
-  ...new Set(issues.value.map((issue) => courseFieldStep(issue.field))),
+  ...new Set(issues.value.map((issue) => courseFieldStep(issue.field, steps.value))),
 ]);
+/** Messages of the competence issues per framework key (the ones about the step as a whole apart). */
+const competenceErrors = computed(() => {
+  const byFramework: Record<string, string[]> = {};
+  for (const issue of issues.value) {
+    const key = /^\/competences\/([^/]+)$/.exec(issue.field)?.[1];
+    if (key) (byFramework[key] ??= []).push(messageOf(issue));
+  }
+  return byFramework;
+});
 const invalidLanguages = computed(() => [
   ...new Set(
     issues.value
@@ -189,7 +221,7 @@ function showIssues(list: FormIssue[]) {
 async function focusField(id: string) {
   const issue = issues.value.find((i) => fid(i.field) === id);
   if (issue) {
-    step.value = courseFieldStep(issue.field);
+    step.value = courseFieldStep(issue.field, steps.value);
     const lang = issue.field.startsWith('/texts/') ? issue.field.split('/')[2] : undefined;
     if (lang) activeLang.value = lang;
   }
@@ -218,6 +250,8 @@ function knownFields(): Set<string> {
     '/attributes',
     '/status',
   ]);
+  known.add('/competences');
+  for (const f of frameworks.value) known.add(`/competences/${f.key}`);
   form.value.isced.forEach((_, i) => known.add(`/isced_codes/${i}/code`));
   for (const lang of Object.keys(form.value.texts)) {
     for (const field of COURSE_TEXT_FIELDS) known.add(`/texts/${lang}/${field}`);
@@ -231,7 +265,21 @@ function mapServerIssues(error: AdminApiError): { mapped: FormIssue[]; unmapped:
   const mapped: FormIssue[] = [];
   let unmapped = false;
   const list = serverFormIssues(error.problem);
+  // `/competences/<i>` points into the list that was sent: show it on its framework's group.
+  const sent = competencesValue(form.value, props.reference);
   for (const issue of list) {
+    const index = /^\/competences\/(\d+)$/.exec(issue.field)?.[1];
+    if (index !== undefined) {
+      const ref = sent[Number(index)] ?? '';
+      const framework = frameworks.value.find((f) => ref.startsWith(`${f.key}:`));
+      const term = framework?.terms.find((x) => `${framework.key}:${x.code}` === ref);
+      mapped.push({
+        ...issue,
+        field: framework ? `/competences/${framework.key}` : '/competences',
+        ...(ref ? { subject: term ? adminLabel(term.label, locale.value) : ref } : {}),
+      });
+      continue;
+    }
     let field = resolveIssueField(issue.field, known);
     if (!field && /^\/texts\/[a-z]{2,3}$/.test(issue.field)) field = `${issue.field}/title`;
     if (
@@ -274,8 +322,8 @@ const pendingPatch = computed(() =>
     courseOverrideKeys(form.value),
     on.value,
     stored.value,
-    (key) => courseFormValue(form.value, key),
-    (key) => courseFormValue(initial, key),
+    (key) => courseFormValue(form.value, key, props.reference),
+    (key) => courseFormValue(initial, key, props.reference),
   ),
 );
 
@@ -402,6 +450,7 @@ function validate(stepIndex?: number): FormIssue[] {
   return validateCourseForm(form.value, {
     reference: props.reference,
     creating: creating.value,
+    steps: steps.value,
     ...(stepIndex === undefined ? {} : { step: stepIndex }),
     ...(overridesMode.value ? { only: onlyToggled } : {}),
   });
@@ -414,11 +463,11 @@ async function next() {
     return;
   }
   issues.value = [];
-  await goTo(Math.min(step.value + 1, COURSE_STEPS.length - 1));
+  await goTo(Math.min(step.value + 1, lastStep.value));
 }
 
 async function back() {
-  issues.value = issues.value.filter((i) => courseFieldStep(i.field) !== step.value);
+  issues.value = issues.value.filter((i) => courseFieldStep(i.field, steps.value) !== step.value);
   await goTo(Math.max(0, step.value - 1));
 }
 
@@ -427,7 +476,7 @@ async function selectStep(index: number) {
 }
 
 function onSubmit() {
-  if (creating.value && step.value < COURSE_STEPS.length - 1) void next();
+  if (creating.value && step.value < lastStep.value) void next();
   else void save();
 }
 
@@ -451,14 +500,20 @@ async function save() {
   saving.value = true;
   try {
     if (!course) {
-      const created = await coursesApi.create(props.orgId, courseInputFromForm(form.value));
+      const created = await coursesApi.create(
+        props.orgId,
+        courseInputFromForm(form.value, props.reference),
+      );
       emit('saved', created, 'created');
     } else if (overridesMode.value) {
       const updated = await coursesApi.patchOverrides(course.id, pendingPatch.value);
       announce(t('admin.courses.overridesSaved'));
       emit('saved', updated, 'overridden');
     } else {
-      const updated = await coursesApi.update(course.id, courseInputFromForm(form.value));
+      const updated = await coursesApi.update(
+        course.id,
+        courseInputFromForm(form.value, props.reference),
+      );
       announce(t('admin.courses.saved'));
       emit('saved', updated, 'updated');
     }
@@ -484,7 +539,7 @@ const failureMessageKey = computed(() =>
 );
 
 // Review
-const reviewInput = computed(() => courseInputFromForm(form.value));
+const reviewInput = computed(() => courseInputFromForm(form.value, props.reference));
 const reviewTitles = computed(() =>
   Object.entries(reviewInput.value.texts).map(([lang, text]) => ({
     lang,
@@ -554,9 +609,9 @@ const missingLabel = (key: string) =>
       @submit.prevent="onSubmit"
     >
       <!-- Step 1: Basics -->
-      <section v-if="step === 0" aria-labelledby="course-step-heading">
+      <section v-if="stepName === 'basics'" aria-labelledby="course-step-heading">
         <h2 id="course-step-heading" ref="stepHeading" tabindex="-1">
-          {{ t('admin.wizard.stepHeading', { n: 1, total: 4, name: stepNames[0] }) }}
+          {{ headingOf('basics') }}
         </h2>
 
         <AdminInputField
@@ -833,9 +888,9 @@ const missingLabel = (key: string) =>
       </section>
 
       <!-- Step 2: Texts -->
-      <section v-else-if="step === 1" aria-labelledby="course-step-heading">
+      <section v-else-if="stepName === 'texts'" aria-labelledby="course-step-heading">
         <h2 id="course-step-heading" ref="stepHeading" tabindex="-1">
-          {{ t('admin.wizard.stepHeading', { n: 2, total: 4, name: stepNames[1] }) }}
+          {{ headingOf('texts') }}
         </h2>
         <p class="admin-hint">
           {{ t('admin.courses.hints.texts') }}
@@ -920,9 +975,9 @@ const missingLabel = (key: string) =>
       </section>
 
       <!-- Step 3: Attributes -->
-      <section v-else-if="step === 2" aria-labelledby="course-step-heading">
+      <section v-else-if="stepName === 'attributes'" aria-labelledby="course-step-heading">
         <h2 id="course-step-heading" ref="stepHeading" tabindex="-1">
-          {{ t('admin.wizard.stepHeading', { n: 3, total: 4, name: stepNames[2] }) }}
+          {{ headingOf('attributes') }}
         </h2>
         <p v-if="!definitions.length">
           {{ t('admin.courses.noAttributes') }}
@@ -1037,10 +1092,39 @@ const missingLabel = (key: string) =>
         </AdminOverrideField>
       </section>
 
-      <!-- Step 4: Review and status -->
+      <!-- Competences (only with an enabled framework) -->
+      <section v-else-if="stepName === 'competences'" aria-labelledby="course-step-heading">
+        <h2 id="course-step-heading" ref="stepHeading" tabindex="-1">
+          {{ headingOf('competences') }}
+        </h2>
+        <p>{{ t('admin.courses.competences.intro') }}</p>
+        <AdminOverrideField
+          v-slot="{ disabled, describedBy }"
+          :model-value="isOn('competences')"
+          :enabled="overridesMode"
+          :field-id="fid('/competences')"
+          :label="t('admin.wizard.steps.competences')"
+          :source="sourceText('competences')"
+          :stored="stored.has('competences')"
+          @update:model-value="setOverride('competences', $event)"
+        >
+          <AdminCompetencePicker
+            :id="fid('/competences')"
+            v-model="form.competences"
+            :frameworks="frameworks"
+            :existing="initial.competences"
+            :errors="competenceErrors"
+            :error="err('/competences')"
+            :disabled="disabled"
+            :described-by="describedBy"
+          />
+        </AdminOverrideField>
+      </section>
+
+      <!-- Review and status -->
       <section v-else aria-labelledby="course-step-heading">
         <h2 id="course-step-heading" ref="stepHeading" tabindex="-1">
-          {{ t('admin.wizard.stepHeading', { n: 4, total: 4, name: stepNames[3] }) }}
+          {{ headingOf('review') }}
         </h2>
         <section
           v-if="completeness"
@@ -1171,6 +1255,10 @@ const missingLabel = (key: string) =>
             </template>
             <dt>{{ t('admin.wizard.steps.attributes') }}</dt>
             <dd>{{ attributesText(reviewInput.attributes, props.reference, t, locale) }}</dd>
+            <template v-if="frameworks.length">
+              <dt>{{ t('admin.courses.fields.competences') }}</dt>
+              <dd>{{ competencesText(reviewInput.competences, props.reference, t, locale) }}</dd>
+            </template>
           </dl>
           <fieldset
             :id="fid('/status')"
@@ -1218,7 +1306,7 @@ const missingLabel = (key: string) =>
           {{ t('admin.wizard.back') }}
         </button>
         <button
-          v-if="step < 3"
+          v-if="step < lastStep"
           type="button"
           class="button"
           :class="{ 'button--secondary': !creating }"
@@ -1227,7 +1315,7 @@ const missingLabel = (key: string) =>
           {{ t('admin.wizard.next') }}
         </button>
         <button
-          v-if="!creating || step === 3"
+          v-if="!creating || step === lastStep"
           type="button"
           class="button"
           :disabled="saving"

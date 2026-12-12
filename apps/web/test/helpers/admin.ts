@@ -108,6 +108,7 @@ export const fixtures = {
       isced_broad_fields: reference.isced_broad_fields.map((f) => f.code).sort(),
       teaching_unit_codes: ['URV-ETSE'],
       course_codes: ['TEST-101'],
+      competence_frameworks: [],
       ...overrides,
     };
   },

@@ -67,6 +67,10 @@
       "description": "Health of the data supply of every organization (spec §8.4)."
     },
     {
+      "name": "Competence frameworks",
+      "description": "Loaded competence frameworks and switching them on and off (ADR-0019)."
+    },
+    {
       "name": "Maintenance",
       "description": "Runs of the worker maintenance jobs and on-demand runs (spec §10)."
     },
@@ -76,6 +80,96 @@
     }
   ],
   "paths": {
+    "/api/admin/v1/competence-frameworks": {
+      "get": {
+        "operationId": "adminListCompetenceFrameworks",
+        "tags": [
+          "Competence frameworks"
+        ],
+        "summary": "List the competence frameworks",
+        "description": "Every loaded framework, enabled or not, by `sort_order` then key, with term counts, coverage of the published courses, the version the release ships, the last import report and the obsolete terms courses still use.",
+        "responses": {
+          "200": {
+            "description": "Frameworks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCompetenceFrameworkList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-oecp-roles": [
+          "alliance_admin"
+        ]
+      }
+    },
+    "/api/admin/v1/competence-frameworks/{key}": {
+      "patch": {
+        "operationId": "adminUpdateCompetenceFramework",
+        "tags": [
+          "Competence frameworks"
+        ],
+        "summary": "Switch a competence framework on or off",
+        "description": "Turning `filterable` or `show_as_tag` on turns `enabled` on; turning `enabled` off turns both off. Audited `competence_framework.update` (only when something changes).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CompetenceFrameworkKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompetenceFrameworkPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The framework.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCompetenceFramework"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Unknown or malformed framework key: `oecp.request.not_found`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "x-oecp-roles": [
+          "alliance_admin"
+        ]
+      }
+    },
     "/api/admin/v1/courses/{id}": {
       "get": {
         "operationId": "adminGetCourse",
@@ -799,7 +893,7 @@
           "CSV uploads"
         ],
         "summary": "Download the courses CSV template",
-        "description": "Template 1.3 header row (`instructors`, the IT Handbook texts and the image columns `image_url`, `image_alt_en`, `image_credit`) with one `attr_<key>` column per alliance attribute definition.",
+        "description": "Template 1.4 header row (`instructors`, the IT Handbook texts, the image columns `image_url`, `image_alt_en`, `image_credit` and, when a competence framework is enabled, `competences`) with one `attr_<key>` column per alliance attribute definition.",
         "responses": {
           "200": {
             "description": "Header row, UTF-8.",
@@ -878,7 +972,7 @@
           "CSV uploads"
         ],
         "summary": "Download the CSV JSON Schema",
-        "description": "The generated JSON Schema 2020-12 of template 1.3 (`urn:oecp:schema:csv:1.3`), which also accepts 1.0, 1.1 and 1.2 files; `attr_<key>` cells are checked by the validator against the definitions, not by the schema.",
+        "description": "The generated JSON Schema 2020-12 of template 1.4 (`urn:oecp:schema:csv:1.4`), which also accepts 1.0 to 1.3 files; `attr_<key>` cells are checked by the validator against the definitions, not by the schema.",
         "responses": {
           "200": {
             "description": "JSON Schema document.",
@@ -3214,7 +3308,7 @@
           "CSV uploads"
         ],
         "summary": "Upload CSV files",
-        "description": "`multipart/form-data` with the file parts `courses` and/or `offerings` (template 1.3; 1.0, 1.1 and 1.2 accepted; `image_url` cells are fetched asynchronously after a successful run, failures are warnings `oecp.media.fetch_failed` added to the run), at most 5 MB each; no other parts. All or nothing (ADR-0011): uploads with at most 500 data rows are processed in the request (201, or 422 when validation fails and nothing is written), larger ones are queued (202). `Location: /api/admin/v1/sync-runs/{id}` is set on every response that has a run (201, 202, 422, 503).",
+        "description": "`multipart/form-data` with the file parts `courses` and/or `offerings` (template 1.4; 1.0 to 1.3 accepted; `image_url` cells are fetched asynchronously after a successful run, failures are warnings `oecp.media.fetch_failed` added to the run), at most 5 MB each; no other parts. All or nothing (ADR-0011): uploads with at most 500 data rows are processed in the request (201, or 422 when validation fails and nothing is written), larger ones are queued (202). `Location: /api/admin/v1/sync-runs/{id}` is set on every response that has a run (201, 202, 422, 503).",
         "parameters": [
           {
             "$ref": "#/components/parameters/OrgId"
@@ -3222,7 +3316,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "At least one of the file parts `courses` and `offerings` (one file each, UTF-8 CSV, template 1.3; 1.0, 1.1 and 1.2 accepted). No other parts.",
+          "description": "At least one of the file parts `courses` and `offerings` (one file each, UTF-8 CSV, template 1.4; 1.0 to 1.3 accepted). No other parts.",
           "content": {
             "multipart/form-data": {
               "schema": {
@@ -3578,6 +3672,328 @@
         ],
         "additionalProperties": false
       },
+      "AdminCompetenceFramework": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalizedLabel"
+          },
+          "source_url": {
+            "type": "string"
+          },
+          "licence": {
+            "type": "string"
+          },
+          "attribution": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "$ref": "#/components/schemas/LocalizedLabel"
+              },
+              "licence_url": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 2048,
+                    "pattern": "^https:\\/\\/[^\\s/?#]+[^\\s]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "changes": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/LocalizedLabel"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "licence_url",
+              "changes"
+            ],
+            "additionalProperties": false
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "filterable": {
+            "type": "boolean"
+          },
+          "show_as_tag": {
+            "type": "boolean"
+          },
+          "sort_order": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "imported_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "terms": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "assignable": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "obsolete": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "active",
+              "assignable",
+              "obsolete"
+            ],
+            "additionalProperties": false
+          },
+          "coverage": {
+            "type": "object",
+            "properties": {
+              "tagged_courses": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "published_courses": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "tagged_courses",
+              "published_courses"
+            ],
+            "additionalProperties": false
+          },
+          "shipped_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_import_report": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "previous_version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "created": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "updated": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "unchanged": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "obsoleted": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "$ref": "#/components/schemas/LocalizedLabel"
+                        },
+                        "replaced_by": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "courses": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "label",
+                        "replaced_by",
+                        "courses"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "reactivated": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "key",
+                  "version",
+                  "previous_version",
+                  "created",
+                  "updated",
+                  "unchanged",
+                  "obsoleted",
+                  "reactivated"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "obsolete_in_use": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "label": {
+                  "$ref": "#/components/schemas/LocalizedLabel"
+                },
+                "replaced_by": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "course_count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "courses": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "ext_id": {
+                        "type": "string"
+                      },
+                      "organization_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "organization_slug": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "ext_id",
+                      "organization_id",
+                      "organization_slug",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "code",
+                "label",
+                "replaced_by",
+                "course_count",
+                "courses"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "key",
+          "version",
+          "title",
+          "source_url",
+          "licence",
+          "attribution",
+          "enabled",
+          "filterable",
+          "show_as_tag",
+          "sort_order",
+          "imported_at",
+          "terms",
+          "coverage",
+          "shipped_version",
+          "last_import_report",
+          "obsolete_in_use"
+        ],
+        "additionalProperties": false
+      },
+      "AdminCompetenceFrameworkList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCompetenceFramework"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
       "AdminCourse": {
         "type": "object",
         "properties": {
@@ -3728,6 +4144,12 @@
                   "type": "boolean"
                 }
               ]
+            }
+          },
+          "competences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCompetence"
             }
           },
           "texts": {
@@ -3934,6 +4356,7 @@
           "isced_codes",
           "instructors",
           "attributes",
+          "competences",
           "texts",
           "image",
           "completeness",
@@ -4135,6 +4558,107 @@
             "items": {
               "type": "string"
             }
+          },
+          "competence_frameworks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "title": {
+                  "$ref": "#/components/schemas/LocalizedLabel"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "sort_order": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "terms": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "area",
+                          "competence",
+                          "skill",
+                          "knowledge",
+                          "group"
+                        ]
+                      },
+                      "assignable": {
+                        "type": "boolean"
+                      },
+                      "parents": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "uri": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "label": {
+                        "$ref": "#/components/schemas/LocalizedLabel"
+                      },
+                      "description": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/LocalizedLabel"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "active",
+                          "obsolete"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "kind",
+                      "assignable",
+                      "parents",
+                      "uri",
+                      "label",
+                      "description",
+                      "status"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "version",
+                "title",
+                "enabled",
+                "sort_order",
+                "terms"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -4143,7 +4667,8 @@
           "delivery_modes",
           "isced_broad_fields",
           "teaching_unit_codes",
-          "course_codes"
+          "course_codes",
+          "competence_frameworks"
         ],
         "additionalProperties": false,
         "description": "The lists the server validates a CSV upload of the organization against, for the browser validator (`csvReferenceDataFromAdminCsvReference` of `@oecp/schemas`)."
@@ -4983,6 +5508,107 @@
               "write",
               "overrides"
             ]
+          },
+          "competence_frameworks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "title": {
+                  "$ref": "#/components/schemas/LocalizedLabel"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "sort_order": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "terms": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "area",
+                          "competence",
+                          "skill",
+                          "knowledge",
+                          "group"
+                        ]
+                      },
+                      "assignable": {
+                        "type": "boolean"
+                      },
+                      "parents": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "uri": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "label": {
+                        "$ref": "#/components/schemas/LocalizedLabel"
+                      },
+                      "description": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/LocalizedLabel"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "active",
+                          "obsolete"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "kind",
+                      "assignable",
+                      "parents",
+                      "uri",
+                      "label",
+                      "description",
+                      "status"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "version",
+                "title",
+                "enabled",
+                "sort_order",
+                "terms"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -4997,7 +5623,8 @@
           "academic_sessions",
           "teaching_units",
           "authoritative_channel",
-          "form_mode"
+          "form_mode",
+          "competence_frameworks"
         ],
         "additionalProperties": false
       },
@@ -5097,6 +5724,26 @@
           "boolean",
           "text"
         ]
+      },
+      "CompetenceFrameworkPatch": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "filterable": {
+            "type": "boolean"
+          },
+          "show_as_tag": {
+            "type": "boolean"
+          },
+          "sort_order": {
+            "type": "integer",
+            "minimum": -32768,
+            "maximum": 32767
+          }
+        },
+        "additionalProperties": false
       },
       "CourseCompleteness": {
         "type": "object",
@@ -5380,6 +6027,15 @@
               ]
             }
           },
+          "competences": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
           "texts": {
             "type": "object",
             "propertyNames": {
@@ -5551,7 +6207,7 @@
         "description": "Study cycle (`levels[0]` is the primary one)."
       },
       "CourseOverridesPatch": {
-        "description": "`set` stores overrides, `clear` removes them (restoring the harvested value). Keys: `status`, `kind`, `levels`, `ects`, `teaching_hours`, `info_url`, `contact_email`, `attributes`, `isced_codes`, `instructors`, and `texts.<lang>.<field>` with field `title`, `abstract`, `description`, `learning_outcomes`, `prerequisites`, `assessment`, `mode_of_repetition`, `methods`, `literature`, `privacy_notice`, `remarks`, `keywords` (a new language needs its `title`). Values have the shape of the same member of the create body; at least one change, at most 100 keys in each of `set` and `clear`, no key in both.",
+        "description": "`set` stores overrides, `clear` removes them (restoring the harvested value). Keys: `status`, `kind`, `levels`, `ects`, `teaching_hours`, `info_url`, `contact_email`, `attributes`, `isced_codes`, `instructors`, `competences`, and `texts.<lang>.<field>` with field `title`, `abstract`, `description`, `learning_outcomes`, `prerequisites`, `assessment`, `mode_of_repetition`, `methods`, `literature`, `privacy_notice`, `remarks`, `keywords` (a new language needs its `title`). Values have the shape of the same member of the create body; at least one change, at most 100 keys in each of `set` and `clear`, no key in both.",
         "type": "object",
         "properties": {
           "set": {
@@ -5768,6 +6424,10 @@
           "oecp.content.unknown_attribute",
           "oecp.content.invalid_attribute_value",
           "oecp.content.unknown_attribute_option",
+          "oecp.content.unknown_competence",
+          "oecp.content.competence_not_assignable",
+          "oecp.content.obsolete_competence",
+          "oecp.content.competence_framework_disabled",
           "oecp.content.invalid_code",
           "oecp.content.unsupported_language",
           "oecp.content.duplicate_ext_id",
@@ -5879,7 +6539,7 @@
           "oecp.media.fetch_failed",
           "oecp.media.not_found"
         ],
-        "description": "Stable error code (spec §6.6, Appendix A; `packages/schemas/errors.json`). Codes are never renamed, reused or repurposed; new codes may be added in any release, so clients must tolerate unknown values.\n\n**Request** (`oecp.request.*`, 3)\n\n- `oecp.request.validation_failed`: Request validation failed\n- `oecp.request.not_found`: Resource not found\n- `oecp.request.not_implemented`: Not implemented\n\n**Internal** (`oecp.internal`, 1)\n\n- `oecp.internal`: Internal error\n\n**Authentication and authorization (`/api/admin`)** (`oecp.auth.*`, 8)\n\n- `oecp.auth.missing_token`: Bearer token required\n- `oecp.auth.invalid_token`: Token is invalid or expired\n- `oecp.auth.insufficient_acr`: Multi-factor authentication required\n- `oecp.auth.no_role`: No OACC role assigned\n- `oecp.auth.unknown_organization`: Organization does not exist\n- `oecp.auth.idp_mismatch`: Identity provider does not match the organization\n- `oecp.auth.forbidden_organization`: Organization outside your scope\n- `oecp.auth.forbidden_role`: Your role does not permit this operation\n\n**Invitations** (`oecp.invitation.*`, 4)\n\n- `oecp.invitation.invalid`: Invitation is invalid or already used\n- `oecp.invitation.expired`: Invitation has expired\n- `oecp.invitation.mismatch`: Signed-in identity does not match the invitation\n- `oecp.invitation.idp_not_enabled`: Identity provider not enabled\n\n**Identity service (Keycloak)** (`oecp.identity.*`, 2)\n\n- `oecp.identity.unavailable`: Identity service request failed\n- `oecp.identity.conflict`: Conflicting account in the identity service\n\n**Mail** (`oecp.mail.*`, 1)\n\n- `oecp.mail.unavailable`: E-mail could not be sent\n\n**Content rules (every channel)** (`oecp.content.*`, 29)\n\n- `oecp.content.english_missing`: English title is required to publish\n- `oecp.content.invalid_value`: Invalid value\n- `oecp.content.date_order`: Dates are out of order\n- `oecp.content.seats_exceed_capacity`: Seats exceed max_students\n- `oecp.content.seats_without_timestamp`: seats_available requires seats_updated_at\n- `oecp.content.duplicate_isced`: Duplicate ISCED code\n- `oecp.content.unknown_isced_field`: Unknown ISCED broad field\n- `oecp.content.unknown_delivery_mode`: Unknown delivery mode\n- `oecp.content.unknown_teaching_unit`: Unknown teaching unit\n- `oecp.content.unknown_session`: Unknown academic session\n- `oecp.content.session_ignored` *(warning)*: Academic session unknown or invalid; the offering was stored without it\n- `oecp.content.unknown_course`: Unknown course code\n- `oecp.content.unknown_attribute`: Unknown attribute (not defined by the alliance)\n- `oecp.content.invalid_attribute_value`: Attribute value does not match its definition\n- `oecp.content.unknown_attribute_option`: Attribute value is not one of the defined options\n- `oecp.content.invalid_code`: Codes start with a letter or digit and use letters, digits, . _ / - (≤ 200)\n- `oecp.content.unsupported_language`: Language is not in the list of supported languages\n- `oecp.content.duplicate_ext_id`: A record with this code already exists\n- `oecp.content.ext_id_immutable`: The code of an existing record cannot be changed\n- `oecp.content.override_not_allowed`: Overrides apply only to harvested records (organizations whose authoritative channel is oeapi)\n- `oecp.content.has_published_offerings`: The course has published offerings; withdraw or cancel them first\n- `oecp.content.published_not_deletable`: A published record cannot be deleted; withdraw or cancel it instead\n- `oecp.content.harvested_not_deletable`: Harvested records cannot be deleted; withdraw them with a status override\n- `oecp.content.duplicate_slug`: Another organization already uses this slug\n- `oecp.content.duplicate_identifier`: Another organization already uses this identifier (SCHAC home organization, Erasmus code, PIC, IdP alias or code)\n- `oecp.content.slug_immutable`: The slug of an existing organization cannot be changed\n- `oecp.content.invalid_parent`: The parent organization does not exist, is deleted or would create a cycle\n- `oecp.content.organization_in_use`: The organization still has courses, sub-units, administrators, pending invitations or an enabled harvest\n- `oecp.content.handbook_incomplete` *(warning)*: Course is missing fields the Aurora IT Handbook requires to publish\n\n**Administrators** (`oecp.admin.*`, 4)\n\n- `oecp.admin.cannot_remove_self`: You cannot revoke your own administrator access\n- `oecp.admin.last_alliance_admin`: At least one alliance_admin must remain\n- `oecp.admin.not_local_account`: The account signs in through an institutional identity provider; it has no local setup\n- `oecp.admin.setup_complete`: The account has no pending password or authenticator setup\n\n**CSV uploads (Channel B)** (`oecp.csv.*`, 34)\n\n- `oecp.csv.missing_column`: Required column is missing\n- `oecp.csv.unknown_column`: Unknown column\n- `oecp.csv.missing_value`: Required value is empty\n- `oecp.csv.invalid_template_version`: Expected template_version 1.0, 1.1, 1.2 or 1.3 (1.1 for kind, levels, attr_* and application_instructions_* columns; 1.2 for instructors and the handbook texts; 1.3 for the image columns)\n- `oecp.csv.conflicting_columns`: Use either level or levels, not both\n- `oecp.csv.invalid_code`: Invalid course or offering code\n- `oecp.csv.invalid_status`: Expected draft, published, withdrawn or cancelled\n- `oecp.csv.invalid_date`: Expected YYYY-MM-DD\n- `oecp.csv.invalid_number`: Invalid number\n- `oecp.csv.invalid_url`: Expected an https:// URL\n- `oecp.csv.invalid_email`: Invalid email address\n- `oecp.csv.invalid_language`: Invalid BCP 47 language tag\n- `oecp.csv.invalid_isced`: Invalid ISCED-F code\n- `oecp.csv.invalid_delivery_mode`: Invalid delivery mode code\n- `oecp.csv.invalid_level`: Invalid level\n- `oecp.csv.invalid_kind`: Expected course, bip, lecture_series or other\n- `oecp.csv.invalid_timezone`: Invalid IANA time zone\n- `oecp.csv.cell_too_long`: Cell exceeds 20,000 characters\n- `oecp.csv.duplicate_row`: Duplicate natural key in file\n- `oecp.csv.file_too_large`: File exceeds 5 MB\n- `oecp.csv.too_many_rows`: File exceeds 5,000 rows\n- `oecp.csv.too_many_columns`: File exceeds 300 columns\n- `oecp.csv.encoding`: File is not valid UTF-8\n- `oecp.csv.malformed`: File is not valid RFC 4180 CSV\n- `oecp.csv.rate_limited`: Upload limit reached (10 per hour)\n- `oecp.csv.duplicate_column`: Column appears more than once in the header\n- `oecp.csv.field_count`: Row has a different number of cells than the header\n- `oecp.csv.empty_file`: File has no header row\n- `oecp.csv.text_without_title`: Texts in a language need the title in that language\n- `oecp.csv.language_deleted` *(warning)*: Every text of this language is empty; the language will be deleted\n- `oecp.csv.no_data_rows` *(warning)*: File has a header but no rows\n- `oecp.csv.no_files`: Upload a courses file, an offerings file or both\n- `oecp.csv.unexpected_file`: Only the multipart fields courses and offerings (one file each) are accepted\n- `oecp.csv.write_failed`: The upload could not be written; nothing was saved\n\n**OEAPI harvester (Channel A; reported in sync runs)** (`oecp.oeapi.*`, 38)\n\n- `oecp.oeapi.mass_absence` *(warning)*: 30% or more of published courses missing; absences not counted\n- `oecp.oeapi.unauthorized`: Partner endpoint rejected the credentials\n- `oecp.oeapi.unreachable`: Partner endpoint unreachable\n- `oecp.oeapi.http_error`: Unexpected HTTP status from partner endpoint\n- `oecp.oeapi.host_not_approved`: Harvest host not approved\n- `oecp.oeapi.address_refused`: Resolved address is not public\n- `oecp.oeapi.body_too_large`: Response body exceeds 20 MB\n- `oecp.oeapi.page_cap_reached` *(warning)*: Listing stopped at 1,000 pages\n- `oecp.oeapi.invalid_payload`: Payload does not match OEAPI v5\n- `oecp.oeapi.missing_primary_code`: Course has no primaryCode\n- `oecp.oeapi.study_load_unit`: studyLoad must be in ECTS and greater than 0\n- `oecp.oeapi.invalid_isced` *(warning)*: fieldsOfStudy is not a valid ISCED-F code\n- `oecp.oeapi.language_dropped` *(warning)*: Language code mul/und/zxx/mis dropped\n- `oecp.oeapi.unmappable_delivery_mode`: No mappable modeOfDelivery\n- `oecp.oeapi.parent_rejected`: Offering rejected because its course was rejected\n- `oecp.oeapi.root_not_matched`: Root organization does not match the partner\n- `oecp.oeapi.insecure_url`: Partner endpoint must use https on port 443\n- `oecp.oeapi.redirect_refused`: Redirect to another host, another scheme or more than 3 hops refused\n- `oecp.oeapi.timeout`: Partner endpoint did not answer in 30 s\n- `oecp.oeapi.run_timeout`: Harvest exceeded 2 hours\n- `oecp.oeapi.listing_failed`: A listing page failed; the harvest is incomplete\n- `oecp.oeapi.empty_listing` *(warning)*: The course listing returned no courses\n- `oecp.oeapi.detail_unavailable` *(warning)*: Offering detail unavailable; the listing item was used\n- `oecp.oeapi.duplicate_entity` *(warning)*: Natural key already harvested in this run; duplicate ignored\n- `oecp.oeapi.insecure_link` *(warning)*: Link is not an https URL and was dropped\n- `oecp.oeapi.invalid_language` *(warning)*: Language code is not valid and was ignored\n- `oecp.oeapi.missing_teaching_language`: No usable teachingLanguage on the offering or its course\n- `oecp.oeapi.text_without_title` *(warning)*: Texts in a language without a name in that language were ignored\n- `oecp.oeapi.value_truncated` *(warning)*: Value truncated to the maximum length\n- `oecp.oeapi.invalid_student_counts` *(warning)*: Student numbers ignored (maxNumberStudents must be greater than 0)\n- `oecp.oeapi.invalid_extension` *(warning)*: An ext.oecp member has an invalid shape and was ignored\n- `oecp.oeapi.write_failed`: The canonical record could not be written\n- `oecp.oeapi.secret_unavailable`: The partner credential could not be read\n- `oecp.oeapi.multiple_roots` *(warning)*: Several root organizations returned; the first was used\n- `oecp.oeapi.english_missing` *(warning)*: No English name; the course is stored as draft\n- `oecp.oeapi.unknown_isced_field` *(warning)*: fieldsOfStudy code with an unknown ISCED broad field was ignored\n- `oecp.oeapi.delivery_mode_dropped` *(warning)*: modeOfDelivery values without a mapping were ignored\n- `oecp.oeapi.invalid_coordinators` *(warning)*: coordinators is not an array and was ignored\n\n**Integration settings** (`oecp.integration.*`, 10)\n\n- `oecp.integration.not_configured`: No integration is configured for this organization\n- `oecp.integration.access_mode_required`: access_mode is required when the authoritative channel is oeapi\n- `oecp.integration.base_url_required`: base_url is required in direct access mode\n- `oecp.integration.endpoint_id_required`: surfeduhub_endpoint_id is required in surfeduhub access mode\n- `oecp.integration.header_name_required`: api_key_header_name is required for api_key_header authentication\n- `oecp.integration.basic_secret_format`: A basic credential must be username:password\n- `oecp.integration.secret_required`: A credential is required for this authentication scheme\n- `oecp.integration.secret_not_expected`: auth_scheme none takes no credential\n- `oecp.integration.insecure_url`: base_url must be an https URL on port 443\n- `oecp.integration.surfeduhub_unavailable`: SURFeduhub access is not configured in this deployment (SURFEDUHUB_SECRET_REF)\n\n**Secrets** (`oecp.secrets.*`, 1)\n\n- `oecp.secrets.unavailable`: Secret storage is unavailable (master key missing or invalid)\n\n**Sync runs** (`oecp.sync.*`, 3)\n\n- `oecp.sync.already_running`: A run for this organization is in progress\n- `oecp.sync.rate_limited`: Sync now is limited to once per 15 minutes\n- `oecp.sync.channel_disabled`: Channel is not authoritative for this organization\n\n**Course images** (`oecp.media.*`, 6)\n\n- `oecp.media.too_large`: Image larger than 5 MiB\n- `oecp.media.unsupported_type`: Image must be JPEG, PNG or WebP\n- `oecp.media.invalid_image`: Image cannot be decoded, exceeds 40 megapixels or does not fit 2 MiB once re-encoded\n- `oecp.media.alt_required`: An English alternative text is required unless the image is decorative\n- `oecp.media.fetch_failed` *(warning)*: Image could not be fetched from image_url; the course keeps its current image\n- `oecp.media.not_found`: The course has no image"
+        "description": "Stable error code (spec §6.6, Appendix A; `packages/schemas/errors.json`). Codes are never renamed, reused or repurposed; new codes may be added in any release, so clients must tolerate unknown values.\n\n**Request** (`oecp.request.*`, 3)\n\n- `oecp.request.validation_failed`: Request validation failed\n- `oecp.request.not_found`: Resource not found\n- `oecp.request.not_implemented`: Not implemented\n\n**Internal** (`oecp.internal`, 1)\n\n- `oecp.internal`: Internal error\n\n**Authentication and authorization (`/api/admin`)** (`oecp.auth.*`, 8)\n\n- `oecp.auth.missing_token`: Bearer token required\n- `oecp.auth.invalid_token`: Token is invalid or expired\n- `oecp.auth.insufficient_acr`: Multi-factor authentication required\n- `oecp.auth.no_role`: No OACC role assigned\n- `oecp.auth.unknown_organization`: Organization does not exist\n- `oecp.auth.idp_mismatch`: Identity provider does not match the organization\n- `oecp.auth.forbidden_organization`: Organization outside your scope\n- `oecp.auth.forbidden_role`: Your role does not permit this operation\n\n**Invitations** (`oecp.invitation.*`, 4)\n\n- `oecp.invitation.invalid`: Invitation is invalid or already used\n- `oecp.invitation.expired`: Invitation has expired\n- `oecp.invitation.mismatch`: Signed-in identity does not match the invitation\n- `oecp.invitation.idp_not_enabled`: Identity provider not enabled\n\n**Identity service (Keycloak)** (`oecp.identity.*`, 2)\n\n- `oecp.identity.unavailable`: Identity service request failed\n- `oecp.identity.conflict`: Conflicting account in the identity service\n\n**Mail** (`oecp.mail.*`, 1)\n\n- `oecp.mail.unavailable`: E-mail could not be sent\n\n**Content rules (every channel)** (`oecp.content.*`, 33)\n\n- `oecp.content.english_missing`: English title is required to publish\n- `oecp.content.invalid_value`: Invalid value\n- `oecp.content.date_order`: Dates are out of order\n- `oecp.content.seats_exceed_capacity`: Seats exceed max_students\n- `oecp.content.seats_without_timestamp`: seats_available requires seats_updated_at\n- `oecp.content.duplicate_isced`: Duplicate ISCED code\n- `oecp.content.unknown_isced_field`: Unknown ISCED broad field\n- `oecp.content.unknown_delivery_mode`: Unknown delivery mode\n- `oecp.content.unknown_teaching_unit`: Unknown teaching unit\n- `oecp.content.unknown_session`: Unknown academic session\n- `oecp.content.session_ignored` *(warning)*: Academic session unknown or invalid; the offering was stored without it\n- `oecp.content.unknown_course`: Unknown course code\n- `oecp.content.unknown_attribute`: Unknown attribute (not defined by the alliance)\n- `oecp.content.invalid_attribute_value`: Attribute value does not match its definition\n- `oecp.content.unknown_attribute_option`: Attribute value is not one of the defined options\n- `oecp.content.unknown_competence`: Unknown competence (not a term of a loaded competence framework)\n- `oecp.content.competence_not_assignable`: Courses cannot be tagged with this term (an area or a group); use its competences\n- `oecp.content.obsolete_competence`: Obsolete competence: a course keeps it but it cannot be added\n- `oecp.content.competence_framework_disabled`: The competence framework is not enabled\n- `oecp.content.invalid_code`: Codes start with a letter or digit and use letters, digits, . _ / - (≤ 200)\n- `oecp.content.unsupported_language`: Language is not in the list of supported languages\n- `oecp.content.duplicate_ext_id`: A record with this code already exists\n- `oecp.content.ext_id_immutable`: The code of an existing record cannot be changed\n- `oecp.content.override_not_allowed`: Overrides apply only to harvested records (organizations whose authoritative channel is oeapi)\n- `oecp.content.has_published_offerings`: The course has published offerings; withdraw or cancel them first\n- `oecp.content.published_not_deletable`: A published record cannot be deleted; withdraw or cancel it instead\n- `oecp.content.harvested_not_deletable`: Harvested records cannot be deleted; withdraw them with a status override\n- `oecp.content.duplicate_slug`: Another organization already uses this slug\n- `oecp.content.duplicate_identifier`: Another organization already uses this identifier (SCHAC home organization, Erasmus code, PIC, IdP alias or code)\n- `oecp.content.slug_immutable`: The slug of an existing organization cannot be changed\n- `oecp.content.invalid_parent`: The parent organization does not exist, is deleted or would create a cycle\n- `oecp.content.organization_in_use`: The organization still has courses, sub-units, administrators, pending invitations or an enabled harvest\n- `oecp.content.handbook_incomplete` *(warning)*: Course is missing fields the Aurora IT Handbook requires to publish\n\n**Administrators** (`oecp.admin.*`, 4)\n\n- `oecp.admin.cannot_remove_self`: You cannot revoke your own administrator access\n- `oecp.admin.last_alliance_admin`: At least one alliance_admin must remain\n- `oecp.admin.not_local_account`: The account signs in through an institutional identity provider; it has no local setup\n- `oecp.admin.setup_complete`: The account has no pending password or authenticator setup\n\n**CSV uploads (Channel B)** (`oecp.csv.*`, 34)\n\n- `oecp.csv.missing_column`: Required column is missing\n- `oecp.csv.unknown_column`: Unknown column\n- `oecp.csv.missing_value`: Required value is empty\n- `oecp.csv.invalid_template_version`: Expected template_version 1.0, 1.1, 1.2, 1.3 or 1.4 (1.1 for kind, levels, attr_* and application_instructions_* columns; 1.2 for instructors and the handbook texts; 1.3 for the image columns; 1.4 for the competences column)\n- `oecp.csv.conflicting_columns`: Use either level or levels, not both\n- `oecp.csv.invalid_code`: Invalid course or offering code\n- `oecp.csv.invalid_status`: Expected draft, published, withdrawn or cancelled\n- `oecp.csv.invalid_date`: Expected YYYY-MM-DD\n- `oecp.csv.invalid_number`: Invalid number\n- `oecp.csv.invalid_url`: Expected an https:// URL\n- `oecp.csv.invalid_email`: Invalid email address\n- `oecp.csv.invalid_language`: Invalid BCP 47 language tag\n- `oecp.csv.invalid_isced`: Invalid ISCED-F code\n- `oecp.csv.invalid_delivery_mode`: Invalid delivery mode code\n- `oecp.csv.invalid_level`: Invalid level\n- `oecp.csv.invalid_kind`: Expected course, bip, lecture_series or other\n- `oecp.csv.invalid_timezone`: Invalid IANA time zone\n- `oecp.csv.cell_too_long`: Cell exceeds 20,000 characters\n- `oecp.csv.duplicate_row`: Duplicate natural key in file\n- `oecp.csv.file_too_large`: File exceeds 5 MB\n- `oecp.csv.too_many_rows`: File exceeds 5,000 rows\n- `oecp.csv.too_many_columns`: File exceeds 300 columns\n- `oecp.csv.encoding`: File is not valid UTF-8\n- `oecp.csv.malformed`: File is not valid RFC 4180 CSV\n- `oecp.csv.rate_limited`: Upload limit reached (10 per hour)\n- `oecp.csv.duplicate_column`: Column appears more than once in the header\n- `oecp.csv.field_count`: Row has a different number of cells than the header\n- `oecp.csv.empty_file`: File has no header row\n- `oecp.csv.text_without_title`: Texts in a language need the title in that language\n- `oecp.csv.language_deleted` *(warning)*: Every text of this language is empty; the language will be deleted\n- `oecp.csv.no_data_rows` *(warning)*: File has a header but no rows\n- `oecp.csv.no_files`: Upload a courses file, an offerings file or both\n- `oecp.csv.unexpected_file`: Only the multipart fields courses and offerings (one file each) are accepted\n- `oecp.csv.write_failed`: The upload could not be written; nothing was saved\n\n**OEAPI harvester (Channel A; reported in sync runs)** (`oecp.oeapi.*`, 38)\n\n- `oecp.oeapi.mass_absence` *(warning)*: 30% or more of published courses missing; absences not counted\n- `oecp.oeapi.unauthorized`: Partner endpoint rejected the credentials\n- `oecp.oeapi.unreachable`: Partner endpoint unreachable\n- `oecp.oeapi.http_error`: Unexpected HTTP status from partner endpoint\n- `oecp.oeapi.host_not_approved`: Harvest host not approved\n- `oecp.oeapi.address_refused`: Resolved address is not public\n- `oecp.oeapi.body_too_large`: Response body exceeds 20 MB\n- `oecp.oeapi.page_cap_reached` *(warning)*: Listing stopped at 1,000 pages\n- `oecp.oeapi.invalid_payload`: Payload does not match OEAPI v5\n- `oecp.oeapi.missing_primary_code`: Course has no primaryCode\n- `oecp.oeapi.study_load_unit`: studyLoad must be in ECTS and greater than 0\n- `oecp.oeapi.invalid_isced` *(warning)*: fieldsOfStudy is not a valid ISCED-F code\n- `oecp.oeapi.language_dropped` *(warning)*: Language code mul/und/zxx/mis dropped\n- `oecp.oeapi.unmappable_delivery_mode`: No mappable modeOfDelivery\n- `oecp.oeapi.parent_rejected`: Offering rejected because its course was rejected\n- `oecp.oeapi.root_not_matched`: Root organization does not match the partner\n- `oecp.oeapi.insecure_url`: Partner endpoint must use https on port 443\n- `oecp.oeapi.redirect_refused`: Redirect to another host, another scheme or more than 3 hops refused\n- `oecp.oeapi.timeout`: Partner endpoint did not answer in 30 s\n- `oecp.oeapi.run_timeout`: Harvest exceeded 2 hours\n- `oecp.oeapi.listing_failed`: A listing page failed; the harvest is incomplete\n- `oecp.oeapi.empty_listing` *(warning)*: The course listing returned no courses\n- `oecp.oeapi.detail_unavailable` *(warning)*: Offering detail unavailable; the listing item was used\n- `oecp.oeapi.duplicate_entity` *(warning)*: Natural key already harvested in this run; duplicate ignored\n- `oecp.oeapi.insecure_link` *(warning)*: Link is not an https URL and was dropped\n- `oecp.oeapi.invalid_language` *(warning)*: Language code is not valid and was ignored\n- `oecp.oeapi.missing_teaching_language`: No usable teachingLanguage on the offering or its course\n- `oecp.oeapi.text_without_title` *(warning)*: Texts in a language without a name in that language were ignored\n- `oecp.oeapi.value_truncated` *(warning)*: Value truncated to the maximum length\n- `oecp.oeapi.invalid_student_counts` *(warning)*: Student numbers ignored (maxNumberStudents must be greater than 0)\n- `oecp.oeapi.invalid_extension` *(warning)*: An ext.oecp member has an invalid shape and was ignored\n- `oecp.oeapi.write_failed`: The canonical record could not be written\n- `oecp.oeapi.secret_unavailable`: The partner credential could not be read\n- `oecp.oeapi.multiple_roots` *(warning)*: Several root organizations returned; the first was used\n- `oecp.oeapi.english_missing` *(warning)*: No English name; the course is stored as draft\n- `oecp.oeapi.unknown_isced_field` *(warning)*: fieldsOfStudy code with an unknown ISCED broad field was ignored\n- `oecp.oeapi.delivery_mode_dropped` *(warning)*: modeOfDelivery values without a mapping were ignored\n- `oecp.oeapi.invalid_coordinators` *(warning)*: coordinators is not an array and was ignored\n\n**Integration settings** (`oecp.integration.*`, 10)\n\n- `oecp.integration.not_configured`: No integration is configured for this organization\n- `oecp.integration.access_mode_required`: access_mode is required when the authoritative channel is oeapi\n- `oecp.integration.base_url_required`: base_url is required in direct access mode\n- `oecp.integration.endpoint_id_required`: surfeduhub_endpoint_id is required in surfeduhub access mode\n- `oecp.integration.header_name_required`: api_key_header_name is required for api_key_header authentication\n- `oecp.integration.basic_secret_format`: A basic credential must be username:password\n- `oecp.integration.secret_required`: A credential is required for this authentication scheme\n- `oecp.integration.secret_not_expected`: auth_scheme none takes no credential\n- `oecp.integration.insecure_url`: base_url must be an https URL on port 443\n- `oecp.integration.surfeduhub_unavailable`: SURFeduhub access is not configured in this deployment (SURFEDUHUB_SECRET_REF)\n\n**Secrets** (`oecp.secrets.*`, 1)\n\n- `oecp.secrets.unavailable`: Secret storage is unavailable (master key missing or invalid)\n\n**Sync runs** (`oecp.sync.*`, 3)\n\n- `oecp.sync.already_running`: A run for this organization is in progress\n- `oecp.sync.rate_limited`: Sync now is limited to once per 15 minutes\n- `oecp.sync.channel_disabled`: Channel is not authoritative for this organization\n\n**Course images** (`oecp.media.*`, 6)\n\n- `oecp.media.too_large`: Image larger than 5 MiB\n- `oecp.media.unsupported_type`: Image must be JPEG, PNG or WebP\n- `oecp.media.invalid_image`: Image cannot be decoded, exceeds 40 megapixels or does not fit 2 MiB once re-encoded\n- `oecp.media.alt_required`: An English alternative text is required unless the image is decorative\n- `oecp.media.fetch_failed` *(warning)*: Image could not be fetched from image_url; the course keeps its current image\n- `oecp.media.not_found`: The course has no image"
       },
       "IntegrationUpdateRequest": {
         "type": "object",
@@ -7317,6 +7977,42 @@
         "additionalProperties": false,
         "description": "One error or warning: CSV problems carry `file`, `row` (1-based, header = 1) and `column`; JSON bodies an RFC 6901 `pointer`."
       },
+      "PublicCompetence": {
+        "type": "object",
+        "properties": {
+          "framework": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalizedLabel"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "obsolete"
+            ]
+          }
+        },
+        "required": [
+          "framework",
+          "code",
+          "uri",
+          "label",
+          "status"
+        ],
+        "additionalProperties": false,
+        "description": "A competence tag of a course (ADR-0019): `framework` and `code` form the filter value `<framework>:<code>`; `status` is `obsolete` when the current version of the framework no longer has the term."
+      },
       "ResendInvitationRequest": {
         "type": "object",
         "properties": {
@@ -8027,6 +8723,16 @@
         "schema": {
           "type": "string",
           "pattern": "^[A-Za-z0-9-]{1,64}$"
+        }
+      },
+      "CompetenceFrameworkKey": {
+        "name": "key",
+        "in": "path",
+        "required": true,
+        "description": "Framework key; unknown or malformed keys answer 404.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{1,39}$"
         }
       },
       "MaintenanceJobName": {

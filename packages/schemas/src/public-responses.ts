@@ -21,6 +21,11 @@ import {
   lifecycleStatus,
   schemaOrgCourseMode,
 } from './enums.js';
+import {
+  competenceFacetCount,
+  publicCompetence,
+  publicCompetenceFramework,
+} from './competences.js';
 import { publicCourseImage } from './media.js';
 import { IDP_ALIAS_PATTERN, localizedLabel } from './primitives.js';
 
@@ -99,6 +104,12 @@ export const publicCourseCard = z.strictObject({
    * only when true.
    */
   attributes: z.array(publicAttribute),
+  /**
+   * Competence tags of the card (ADR-0019): terms of the enabled frameworks
+   * that have `show_as_tag`, by framework and term order; obsolete terms
+   * included (an obsolete term is not a filter value: do not link it).
+   */
+  competences: z.array(publicCompetence),
   /** Distinct broad fields, primary first. */
   isced_broad_fields: z.array(publicIscedField),
   /** Union over published offerings that have not ended (codes of `delivery_modes`). */
@@ -138,6 +149,14 @@ export const courseSearchFacets = z.strictObject({
    * query parameter is `attr_<key>`); booleans count `true` and `false`.
    */
   attributes: z.record(z.string(), z.array(attributeFacetCount)),
+  /**
+   * One entry per enabled, `filterable` competence framework, keyed by framework
+   * key (the query parameter is `competence=<framework>:<code>`): active terms
+   * with at least one course, in the order of the framework's terms. Each term
+   * counts the courses tagged with it or with any of its descendants (obsolete
+   * descendants included), each course once. Each framework ignores its own filter.
+   */
+  competences: z.record(z.string(), z.array(competenceFacetCount)),
 });
 export type CourseSearchFacets = z.infer<typeof courseSearchFacets>;
 
@@ -266,6 +285,11 @@ export const publicCourseDetail = z.strictObject({
   /** Every attribute the course has (booleans true or false). */
   attributes: z.array(publicAttribute),
   /**
+   * Every competence tag of the course in an enabled framework (ADR-0019), by
+   * framework and term order; obsolete terms included, with their status.
+   */
+  competences: z.array(publicCompetence),
+  /**
    * Published offerings (past ones included) and cancelled offerings that have
    * not started, ordered by `start_date`.
    */
@@ -333,5 +357,7 @@ export const referenceResponse = z.strictObject({
   kinds: z.array(z.strictObject({ code: courseKind, label: localizedLabel })),
   /** By `sort_order`, then key. */
   attribute_definitions: z.array(publicAttributeDefinition),
+  /** Enabled competence frameworks with their attribution and terms; by `sort_order`, then key. */
+  competence_frameworks: z.array(publicCompetenceFramework),
 });
 export type ReferenceResponse = z.infer<typeof referenceResponse>;

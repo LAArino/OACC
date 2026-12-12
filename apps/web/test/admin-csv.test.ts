@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 // CSV console logic (utils/csvConsole.ts) with the real shared validator of
 // @oecp/schemas, the Web Worker protocol and the main-thread fallback.
-import { CSV_MAX_FILE_BYTES } from '@oecp/schemas';
+import { CSV_MAX_FILE_BYTES, csvReferenceDataFromAdminCsvReference } from '@oecp/schemas';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   adminIssuesReport,
@@ -91,6 +91,74 @@ describe('runCsvValidation', () => {
   it('skips the reference checks when no reference data is given', () => {
     const summary = runCsvValidation({ files: { courses: bytes(csv.invalidCourses) } });
     expect(summary.issues.map((i) => i.code)).toEqual(['oecp.csv.invalid_number']);
+  });
+
+  describe('the competences column (template 1.4)', () => {
+    const frameworks = [
+      {
+        key: 'testcomp',
+        version: '1',
+        title: { en: 'Test' },
+        enabled: true,
+        sort_order: 0,
+        terms: [
+          ['1', false],
+          ['1.1', true],
+        ].map(([code, assignable]) => ({
+          code: code as string,
+          kind: assignable ? ('competence' as const) : ('area' as const),
+          assignable: assignable as boolean,
+          parents: [],
+          uri: null,
+          label: { en: `Term ${code as string}` },
+          description: null,
+          status: 'active' as const,
+        })),
+      },
+      {
+        key: 'offcomp',
+        version: '1',
+        title: { en: 'Off' },
+        enabled: false,
+        sort_order: 1,
+        terms: [],
+      },
+    ];
+    const withFrameworks = csvReferenceDataFromAdminCsvReference(
+      fixtures.csvReference({ competence_frameworks: frameworks }),
+    );
+    const courses = (cell: string) =>
+      'template_version,course_code,status,ects,isced_codes,title_en,competences\n' +
+      `1.4,TEST-101,draft,5,0521,Test course,${cell}\n`;
+    const codes = (text: string, referenceData = withFrameworks) =>
+      runCsvValidation({ files: { courses: bytes(text) }, reference: referenceData }).issues.map(
+        (i) => [i.row, i.column, i.code],
+      );
+
+    it('accepts references of an enabled framework and an empty cell', () => {
+      expect(codes(courses('testcomp:1.1'))).toEqual([]);
+      expect(codes(courses(''))).toEqual([]);
+    });
+
+    it('reports the codes of the server on the competences column', () => {
+      expect(codes(courses('testcomp:9.9'))).toEqual([
+        [2, 'competences', 'oecp.content.unknown_competence'],
+      ]);
+      expect(codes(courses('testcomp:1'))).toEqual([
+        [2, 'competences', 'oecp.content.competence_not_assignable'],
+      ]);
+      expect(codes(courses('offcomp:1.1'))).toEqual([
+        [2, 'competences', 'oecp.content.competence_framework_disabled'],
+      ]);
+    });
+
+    it('only checks the shape when the reference lists no frameworks', () => {
+      const publicOnly = { ...reference };
+      expect(codes(courses('anything:1.1'), publicOnly)).toEqual([]);
+      expect(codes(courses('not a reference'), publicOnly)).toEqual([
+        [2, 'competences', 'oecp.content.unknown_competence'],
+      ]);
+    });
   });
 
   it('keeps warnings apart from errors', () => {

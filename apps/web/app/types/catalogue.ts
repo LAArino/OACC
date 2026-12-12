@@ -6,6 +6,9 @@ import type {
   CourseSearchFacets,
   CourseSearchResponse as SchemaCourseSearchResponse,
   PublicAcademicSession,
+  PublicCompetence,
+  PublicCompetenceFramework,
+  PublicCompetenceTerm,
   PublicCourseCard,
   PublicCourseDetail,
   PublicCourseText,
@@ -88,9 +91,19 @@ export interface CourseAttribute {
   values: { value: string; label: Label }[];
 }
 
+/**
+ * Competence frameworks (ADR-0019). Optional here like the members above:
+ * an API that does not send them yields empty lists after normalisation.
+ */
+export type CompetenceTag = PublicCompetence;
+export type CompetenceTerm = PublicCompetenceTerm;
+export type CompetenceFramework = PublicCompetenceFramework;
+
 interface CourseExtras {
   /** `course` | `bip` | `lecture_series` | `other`. */
   kind?: string;
+  /** Competence tags (cards: only frameworks shown as tags; detail: all enabled ones). */
+  competences?: CompetenceTag[];
   /** Every level of the course (e.g. bachelor and master); supersedes `level`. */
   levels?: string[];
   attributes?: CourseAttribute[];
@@ -148,17 +161,24 @@ export type CourseDetail = Omit<
     instructors?: string[];
   };
 
-export type ReferenceData = Omit<ReferenceResponse, 'kinds' | 'attribute_definitions'> & {
+export type ReferenceData = Omit<
+  ReferenceResponse,
+  'kinds' | 'attribute_definitions' | 'competence_frameworks'
+> & {
   kinds?: KindRef[];
   attribute_definitions?: AttributeDefinition[];
+  /** Enabled competence frameworks (ADR-0019) with attribution and terms. */
+  competence_frameworks?: CompetenceFramework[];
 };
 export type ReferenceOrganization = ReferenceData['organizations'][number];
 
 /** Facet names that are plain lists of `{value, count}`. */
 export type FacetName = 'partner' | 'mode' | 'lang' | 'isced' | 'level' | 'kind';
 
-export type SearchFacets = Omit<CourseSearchFacets, 'kind' | 'attributes'> & {
+export type SearchFacets = Omit<CourseSearchFacets, 'kind' | 'attributes' | 'competences'> & {
   kind?: FacetValue[];
+  /** Per filterable competence framework key; values are term codes. */
+  competences?: Record<string, FacetValue[]>;
   /** Per filterable attribute key (`attr_<key>`); booleans count the value `true`. */
   attributes?: Record<string, FacetValue[]>;
 };
@@ -188,6 +208,8 @@ export interface SearchState {
   kind: string[];
   /** Attribute filters by definition key (`attr_<key>=value`, repeatable). */
   attrs: Record<string, string[]>;
+  /** Competence filters as `<framework>:<code>` references (`competence=`, repeatable). */
+  competences: string[];
   ectsMin: number | null;
   ectsMax: number | null;
   /** "Include past offerings": sent to the API as `upcoming=false`. */

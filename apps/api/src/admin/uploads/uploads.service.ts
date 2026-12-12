@@ -4,6 +4,7 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import {
   type AdminCsvReference,
   type AttributeDefinition,
+  type CompetenceIndexFramework,
   CSV_SCHEMA_VERSION,
   CSV_UPLOADS_PER_HOUR,
   type CsvFileKind,
@@ -14,6 +15,10 @@ import {
 } from '@oecp/schemas';
 import { sql } from 'kysely';
 import { ProblemException } from '../../common/problem.js';
+import {
+  loadCompetenceFrameworks,
+  toCompetenceIndex,
+} from '../../competences/competence-frameworks.js';
 import { loadAttributeDefinitions } from '../../attributes/attribute-definitions.js';
 import { type Db, KYSELY } from '../../db/db.module.js';
 import {
@@ -80,6 +85,11 @@ export class UploadsService {
   /** The alliance's attribute definitions (`attr_<key>` columns of `courses.csv`). */
   attributeDefinitions(): Promise<AttributeDefinition[]> {
     return loadAttributeDefinitions(this.db);
+  }
+
+  /** Loaded competence frameworks (the `competences` column of the `courses.csv` template). */
+  async competenceFrameworks(): Promise<CompetenceIndexFramework[]> {
+    return toCompetenceIndex(await loadCompetenceFrameworks(this.db));
   }
 
   /**

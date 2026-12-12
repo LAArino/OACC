@@ -2,6 +2,7 @@
 export * from './enums.js';
 export * from './primitives.js';
 export * from './attributes.js';
+export * from './competences.js';
 export * from './canonical.js';
 export * from './handbook.js';
 export * from './media.js';

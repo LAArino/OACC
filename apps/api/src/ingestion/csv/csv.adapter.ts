@@ -194,6 +194,8 @@ export class CsvAdapter {
         row.instructors === undefined ? (existing?.instructors ?? []) : (row.instructors ?? []),
       texts: sortKeys(texts),
       attributes: mergeKeyed(existing?.attributes, row.attributes),
+      // Template 1.4: absent column = undefined = the course's tags stay (no default).
+      ...(row.competences === undefined ? {} : { competences: row.competences }),
     };
     const checked = courseSchema.safeParse(candidate);
     if (!checked.success) {

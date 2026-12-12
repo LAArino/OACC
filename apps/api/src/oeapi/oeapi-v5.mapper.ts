@@ -7,6 +7,7 @@
  */
 import {
   type LocalizedLabel,
+  type OeapiCompetence,
   type OeapiV5IdentifierEntry,
   type OeapiV5LanguageTypedString,
   type PublicCourseImage,
@@ -131,6 +132,8 @@ export interface CourseBundle {
   isced: CourseIscedRow[];
   /** Published and cancelled offerings, by start date. */
   offerings: OfferingRow[];
+  /** Tags in enabled competence frameworks, by framework and term order. */
+  competences: OeapiCompetence[];
 }
 
 export interface MappingContext {
@@ -203,6 +206,8 @@ export interface V5Course {
       texts?: V5HandbookTexts;
       /** Alliance attributes keyed by attribute key (definitions in `/api/public/v1/reference`). */
       attributes: Record<string, unknown>;
+      /** Competence tags (ADR-0019) in enabled frameworks; obsolete terms keep their status. */
+      competences: OeapiCompetence[];
       updatedAt: string;
     };
     /**
@@ -527,6 +532,7 @@ export function toV5Course(
         instructors: c.instructors ?? [],
         ...(handbook ? { texts: handbook } : {}),
         attributes: c.attributes ?? {},
+        competences: b.competences,
         updatedAt: c.updated_at.toISOString(),
       },
       oecp_image:

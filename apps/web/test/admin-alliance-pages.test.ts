@@ -1469,9 +1469,10 @@ describe('dashboard modules', () => {
     const w = await mountPage(DashboardPage, `/en/admin?org=${ORG_ID}`);
     const links = w.findAll('.admin-modules a').map((a) => [a.text(), a.attributes('href')]);
     expect(links).toContainEqual(['Invitations', `/en/admin/invitations?org=${ORG_ID}`]);
-    expect(links.slice(-3)).toEqual([
+    expect(links.slice(-4)).toEqual([
       ['Network status', '/en/admin/network'],
       ['Organizations', '/en/admin/organizations'],
+      ['Competence frameworks', '/en/admin/competence-frameworks'],
       ['Maintenance', '/en/admin/maintenance'],
     ]);
     expect(await axeViolations(w.html())).toEqual([]);

@@ -70,7 +70,7 @@ Test data use the prefix `ACC-` in course codes so that they are recognisable an
 **Role:** AA1, then AA2. **Preconditions:** 2.2 complete. AA2's mailbox and authenticator app ready.
 
 1. **A.1 Sign in.** AA1 opens `https://lspurv.urv.cat/en/admin`; the page shows the sign-in prompt (*Sign in with your organization account to open the administration dashboard.*). Choose **Sign in**; enter e-mail and password on the login page, then the one-time code on the second page.
-2. **A.2 Dashboard.** Check *Your account*: e-mail, role *Alliance administrator*, *Signed in through* `local`. Below the organization modules, *Alliance administration* shows the tiles **Network status**, **Organizations**, **Maintenance**. The **Organization** list is present.
+2. **A.2 Dashboard.** Check *Your account*: e-mail, role *Alliance administrator*, *Signed in through* `local`. Below the organization modules, *Alliance administration* shows the tiles **Network status**, **Organizations**, **Competence frameworks**, **Maintenance**. The **Organization** list is present.
 3. **A.3 Ten organizations.** Open **Organizations** (`/en/admin/organizations`). The list shows ten rows, each with the identity provider alias column reading *OACC accounts*. Open **Network status** (`/en/admin/network`): the caption reads *10 organizations*, with counters *Error*, *Warning*, *Not configured*, *OK*; note the counts and the health of the five universities with loaded courses.
 4. **A.4 Edit an organization.** Open the organization of the chosen university (choose its slug in the list). Under *Details*, change the *Website* (or *Contact e-mail*) to a test value, choose **Save changes**; the page confirms *Changes saved.* The *Slug* field is read-only. Reload: the new value is there. Restore the original value and **Save changes** again.
 5. **A.5 Invite a second alliance administrator.** Open **Invitations**, choose the organization `aurora`. Under *Invite an administrator* enter AA2's e-mail, *Role* *Alliance administrator*, *Link valid for* **3 days**, choose **Send invitation**. The page shows *Invitation sent to <e-mail>. The link is valid until <date>.* and the list shows the invitation as *Pending*.
@@ -103,7 +103,7 @@ Test data use the prefix `ACC-` in course codes so that they are recognisable an
 
 ### 3.3 C. Channel B, CSV upload
 
-**Role:** PA (AA1 may watch and then checks the network status). **Preconditions:** B passed. Files prepared by OP or PA: from the portal, **Templates** of the CSV upload page give `courses.csv` and `offerings.csv` (template 1.3). Fill two courses and two offerings:
+**Role:** PA (AA1 may watch and then checks the network status). **Preconditions:** B passed. Files prepared by OP or PA: from the portal, **Templates** of the CSV upload page give `courses.csv` and `offerings.csv` (template 1.4). Fill two courses and two offerings:
 
 - `courses.csv`: `ACC-CSV-1` and `ACC-CSV-2`, status `published`, ECTS 5, level `master`, an English title, abstract, `info_url` (https), `isced_codes` such as `0613`; leave `instructors` empty on both and `prerequisites_en` empty on `ACC-CSV-2` (to see the handbook warnings); fill description, learning outcomes and assessment on `ACC-CSV-1` only.
 - `offerings.csv`: row 2 for `ACC-CSV-1`, row 3 for `ACC-CSV-2`, offering code `2027S`, status `published`, English, delivery mode `online`.

@@ -85,6 +85,7 @@ describe('public reference idp_alias', () => {
         isced: [],
         languages: [],
         definitions: [],
+        frameworks: [],
       },
       enabled,
     ).organizations.map((o) => o.idp_alias);

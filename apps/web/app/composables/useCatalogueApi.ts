@@ -4,6 +4,8 @@
 // defensively (missing arrays become empty) so a partial API never breaks a page.
 import type {
   AttributeDefinition,
+  CompetenceFramework,
+  CompetenceTag,
   CourseAttribute,
   CourseCard,
   CourseDetail,
@@ -56,12 +58,50 @@ function normalizeAttributes(raw: unknown): CourseAttribute[] {
     .filter((a) => a.values.length > 0);
 }
 
+/** Competence tags (ADR-0019) with a framework and a code; anything else is dropped. */
+function normalizeCompetenceTags(raw: unknown): CompetenceTag[] {
+  return array<CompetenceTag>(raw).filter(
+    (c) =>
+      isRecord(c) &&
+      typeof c.framework === 'string' &&
+      !!c.framework &&
+      typeof c.code === 'string' &&
+      !!c.code,
+  );
+}
+
+/** Competence facets per framework key (`facets.competences`), only well-formed entries. */
+function normalizeCompetenceFacets(raw: unknown): Record<string, FacetValue[]> {
+  return normalizeAttributeFacets(raw);
+}
+
+/** Enabled frameworks of `/reference`; entries without a key are dropped. */
+function normalizeCompetenceFrameworks(raw: unknown): CompetenceFramework[] {
+  return array<CompetenceFramework>(raw)
+    .filter((f) => isRecord(f) && typeof f.key === 'string' && !!f.key)
+    .map((f) => ({
+      ...f,
+      filterable: f.filterable === true,
+      show_as_tag: f.show_as_tag === true,
+      sort_order: typeof f.sort_order === 'number' ? f.sort_order : 0,
+      terms: array<CompetenceFramework['terms'][number]>(f.terms)
+        .filter((t) => isRecord(t) && typeof t.code === 'string' && !!t.code)
+        .map((t) => ({ ...t, parents: array<string>(t.parents) })),
+    }));
+}
+
 /**
  * Kind, levels and attributes [DL 18]. An older API sends none of them: the
  * kind stays unknown (`undefined`) and the lists are empty.
  */
-function courseExtras(raw: { kind?: unknown; levels?: unknown; attributes?: unknown }) {
+function courseExtras(raw: {
+  kind?: unknown;
+  levels?: unknown;
+  attributes?: unknown;
+  competences?: unknown;
+}) {
   return {
+    competences: normalizeCompetenceTags(raw.competences),
     kind: typeof raw.kind === 'string' && raw.kind ? raw.kind : undefined,
     levels: array<unknown>(raw.levels).filter((l): l is string => typeof l === 'string' && !!l),
     attributes: normalizeAttributes(raw.attributes),
@@ -106,6 +146,7 @@ export function normalizeSearchResponse(raw: unknown): CourseSearchResponse {
   const facets = {
     ...Object.fromEntries(FACET_NAMES.map((name) => [name, array(facetsIn[name])])),
     attributes: normalizeAttributeFacets(facetsIn.attributes),
+    competences: normalizeCompetenceFacets(facetsIn.competences),
   } as unknown as SearchFacets;
   const items = array<CourseCard>(body.items).map(normalizeCard);
   const num = (v: unknown, fallback: number) =>
@@ -169,6 +210,7 @@ export function normalizeReference(raw: unknown): ReferenceData {
     levels: array(body.levels),
     kinds: array<KindRef>(body.kinds).filter((k) => isRecord(k) && typeof k.code === 'string'),
     attribute_definitions: normalizeDefinitions(body.attribute_definitions),
+    competence_frameworks: normalizeCompetenceFrameworks(body.competence_frameworks),
   };
 }
 

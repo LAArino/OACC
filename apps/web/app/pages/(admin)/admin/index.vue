@@ -44,6 +44,7 @@ const modules = computed(() => {
 const allianceModules = computed(() => [
   { key: 'network', to: localePath('/admin/network') },
   { key: 'organizations', to: localePath('/admin/organizations') },
+  { key: 'competenceFrameworks', to: localePath('/admin/competence-frameworks') },
   { key: 'maintenance', to: localePath('/admin/maintenance') },
 ]);
 </script>

@@ -399,7 +399,7 @@ describe.runIf(describeWithDatabase === 'run')('Course images (PostgreSQL)', () 
           channel: 'csv',
           trigger_kind: 'upload',
           triggered_by: URV_SUB,
-          schema_version: 'csv-1.3',
+          schema_version: 'csv-1.4',
           status: 'queued',
         })
         .returning('id')

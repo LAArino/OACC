@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: EUPL-1.2
 /**
- * CSV template 1.3 row schemas (spec §6.3; 1.0, 1.1 and 1.2 files stay valid). They validate raw cells as parsed
+ * CSV template 1.4 row schemas (spec §6.3; 1.0 to 1.3 files stay valid). They validate raw cells as parsed
  * by an RFC 4180 reader: every value is a string, an empty optional cell clears
  * the field, and a column absent from the header leaves the field untouched.
  * Issue messages are stable error codes from `errors.json`.
@@ -20,7 +20,10 @@
  * `remarks_<lang>`. Template 1.3 (decision 27, course images) adds to
  * `courses.csv` the optional `image_url` (https, fetched by the worker after the
  * upload is processed), `image_alt_en` (empty with a URL: decorative image) and
- * `image_credit`. A row declares the version whose columns it uses: a column
+ * `image_credit`. Template 1.4 (ADR-0019, competence frameworks) adds to
+ * `courses.csv` the optional `competences` (`|`-separated `<framework>:<code>`
+ * references or term URIs; a missing column leaves the tags, an empty cell
+ * removes them). A row declares the version whose columns it uses: a column
  * newer than the row's `template_version` fails the row.
  */
 import { z } from 'zod';
@@ -43,11 +46,11 @@ import {
 } from './media.js';
 
 /** Current template version (generated templates); every version of {@link CSV_TEMPLATE_VERSIONS} is accepted. */
-export const CSV_TEMPLATE_VERSION = '1.3';
-export const CSV_TEMPLATE_VERSIONS = ['1.0', '1.1', '1.2', '1.3'] as const;
+export const CSV_TEMPLATE_VERSION = '1.4';
+export const CSV_TEMPLATE_VERSIONS = ['1.0', '1.1', '1.2', '1.3', '1.4'] as const;
 export type CsvTemplateVersion = (typeof CSV_TEMPLATE_VERSIONS)[number];
 /** `sync_runs.schema_version` and `ext_metadata_history.schema_version` of Channel B. */
-export const CSV_SCHEMA_VERSION = 'csv-1.3';
+export const CSV_SCHEMA_VERSION = 'csv-1.4';
 export const CSV_MAX_CELL_LENGTH = 20_000;
 export const CSV_MULTI_VALUE_SEPARATOR = '|';
 /** Spec §6.3 limits: 5 MB (MiB) and 5,000 rows per file, 300 columns, 10 uploads per hour. */
@@ -104,6 +107,11 @@ export const CSV_TEMPLATE_1_3_COLUMNS: Readonly<Record<CsvFileKind, readonly str
   courses: ['image_url', 'image_alt_en', 'image_credit'],
   offerings: [],
 };
+/** Fixed columns introduced by template 1.4 (competence frameworks, ADR-0019). */
+export const CSV_TEMPLATE_1_4_COLUMNS: Readonly<Record<CsvFileKind, readonly string[]>> = {
+  courses: ['competences'],
+  offerings: [],
+};
 /** Per-language text fields of `courses.csv` introduced by template 1.2 (`<field>_<lang>`). */
 export const CSV_TEMPLATE_1_2_TEXT_FIELDS = [
   'mode_of_repetition',
@@ -118,6 +126,7 @@ const TEMPLATE_1_2_LANGUAGE_COLUMN = new RegExp(
 
 /** The template version that introduced a column (`1.0` for columns of every version). */
 export function csvColumnVersion(kind: CsvFileKind, column: string): CsvTemplateVersion {
+  if (CSV_TEMPLATE_1_4_COLUMNS[kind].includes(column)) return '1.4';
   if (CSV_TEMPLATE_1_3_COLUMNS[kind].includes(column)) return '1.3';
   if (CSV_TEMPLATE_1_2_COLUMNS[kind].includes(column)) return '1.2';
   if (kind === 'courses' && TEMPLATE_1_2_LANGUAGE_COLUMN.test(column)) return '1.2';
@@ -129,7 +138,7 @@ export function csvColumnVersion(kind: CsvFileKind, column: string): CsvTemplate
   return v11 ? '1.1' : '1.0';
 }
 
-/** Whether a column exists only from template 1.1 on (1.1, 1.2 or 1.3). */
+/** Whether a column exists only from template 1.1 on (1.1 to 1.4). */
 export function isTemplate11Column(kind: CsvFileKind, column: string): boolean {
   return csvColumnVersion(kind, column) !== '1.0';
 }
@@ -155,6 +164,7 @@ export const CSV_COURSE_OPTIONAL_COLUMNS = [
   'image_url',
   'image_alt_en',
   'image_credit',
+  'competences',
 ] as const;
 export const CSV_OFFERING_REQUIRED_COLUMNS = [
   'template_version',
@@ -216,7 +226,7 @@ const areLanguageTags = (v: string) =>
   splitMultiValue(v).every((tag) => languageTag.safeParse(tag).success);
 
 const status = cell(/^(draft|published|withdrawn|cancelled)$/, 'oecp.csv.invalid_status');
-const templateVersion = cell(/^1\.[0-3]$/, 'oecp.csv.invalid_template_version');
+const templateVersion = cell(/^1\.[0-4]$/, 'oecp.csv.invalid_template_version');
 const LEVEL = '(short_cycle|bachelor|master|doctoral|other)';
 const code = required(CODE_PATTERN, 'oecp.csv.invalid_code');
 
@@ -250,6 +260,8 @@ const courseColumns = {
     new RegExp(`^[\\s\\S]{1,${COURSE_IMAGE_CREDIT_MAX}}$`),
     'oecp.content.invalid_value',
   ),
+  // Template 1.4: the references are checked in `csv-validate.ts`.
+  competences: cell(null, 'oecp.content.unknown_competence').optional(),
 };
 
 /**
@@ -266,12 +278,18 @@ function validInstructors(value: string): boolean {
   );
 }
 
-const VERSION_ORDER: Readonly<Record<string, number>> = { '1.0': 0, '1.1': 1, '1.2': 2, '1.3': 3 };
+const VERSION_ORDER: Readonly<Record<string, number>> = {
+  '1.0': 0,
+  '1.1': 1,
+  '1.2': 2,
+  '1.3': 3,
+  '1.4': 4,
+};
 
 /**
  * A row must not use columns newer than its `template_version` (non-empty or
  * not: the header decides), e.g. `kind` in a 1.0 row, `instructors` in a 1.1 row or
- * `image_url` in a 1.2 row.
+ * `image_url` in a 1.2 row or `competences` in a 1.3 row.
  */
 function checkTemplateVersion(
   kind: CsvFileKind,
@@ -279,7 +297,7 @@ function checkTemplateVersion(
   ctx: z.RefinementCtx,
 ): void {
   const declared = VERSION_ORDER[String(row['template_version'])];
-  if (declared === undefined || declared === VERSION_ORDER['1.3']) return;
+  if (declared === undefined || declared === VERSION_ORDER['1.4']) return;
   const newer = Object.keys(row).filter(
     (key) => (VERSION_ORDER[csvColumnVersion(kind, key)] ?? 0) > declared,
   );

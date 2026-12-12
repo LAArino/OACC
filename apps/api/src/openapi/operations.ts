@@ -45,7 +45,8 @@ export type PathParameter =
   | 'OfferingId'
   | 'SyncRunId'
   | 'AdminSub'
-  | 'MaintenanceJobName';
+  | 'MaintenanceJobName'
+  | 'CompetenceFrameworkKey';
 
 export interface ResponseSpec {
   description: string;
@@ -134,6 +135,8 @@ export const PUBLIC_OPERATIONS: readonly OperationSpec[] = [
 
 **Alliance attributes:** \`attr_<key>=<value>\` (repeatable, at most ${MAX_ATTRIBUTE_FILTERS} distinct keys) filters by an alliance attribute: values OR-ed within a key, keys AND-ed. Booleans take \`true\` or \`false\`; \`enum\`/\`multi_enum\` an option value. Keys without a definition are ignored; the filterable keys are listed by \`GET /reference\` (\`attribute_definitions[].filterable\`).
 
+**Competences:** \`competence=<framework>:<code>\` (repeatable, at most 50 values) filters by competence tag (ADR-0019): values OR-ed within a framework, frameworks AND-ed. A term that is not assignable (an area) matches the courses tagged with any of its competences, obsolete ones included. A framework that is not enabled is ignored; a code that is not an active term of an enabled framework matches nothing. The frameworks and their terms are listed by \`GET /reference\` (\`competence_frameworks\`); \`facets.competences\` has an entry for each filterable framework.
+
 **Ranking:** \`sort=relevance\` (default with \`q\`) ranks by \`ts_rank_cd\` plus title trigram similarity; without \`q\` the default is \`start_date\`.
 
 Per-client rate limit at the edge: 20 requests/s (burst 40).`,
@@ -152,6 +155,8 @@ Per-client rate limit at the edge: 20 requests/s (burst 40).`,
         isced: 'ISCED-F broad field, two digits (repeatable).',
         level: 'Study cycle, matches any of a course `levels` (repeatable).',
         kind: 'Course kind (repeatable).',
+        competence:
+          'Competence tag `<framework>:<code>` (repeatable, at most 50): values OR-ed within a framework, frameworks AND-ed; an area matches the courses tagged with any of its competences. Frameworks that are not enabled are ignored.',
         sort: '`relevance` (default with `q`), `title`, `start_date` (default otherwise), `deadline` (next open application deadline first, courses without one last).',
         page: 'Page number, 1-based.',
         pageSize: 'Results per page (default 20).',
@@ -695,7 +700,7 @@ export const ADMIN_OPERATIONS: readonly OperationSpec[] = [
     operationId: 'adminUploadCsv',
     tag: 'CSV uploads',
     summary: 'Upload CSV files',
-    description: `\`multipart/form-data\` with the file parts \`courses\` and/or \`offerings\` (template 1.3; 1.0, 1.1 and 1.2 accepted; \`image_url\` cells are fetched asynchronously after a successful run, failures are warnings \`oecp.media.fetch_failed\` added to the run), at most ${CSV_MAX_FILE_BYTES / 1024 / 1024} MB each; no other parts. All or nothing (ADR-0011): uploads with at most ${CSV_INLINE_MAX_ROWS} data rows are processed in the request (201, or 422 when validation fails and nothing is written), larger ones are queued (202). \`Location: /api/admin/v1/sync-runs/{id}\` is set on every response that has a run (201, 202, 422, 503).`,
+    description: `\`multipart/form-data\` with the file parts \`courses\` and/or \`offerings\` (template 1.4; 1.0 to 1.3 accepted; \`image_url\` cells are fetched asynchronously after a successful run, failures are warnings \`oecp.media.fetch_failed\` added to the run), at most ${CSV_MAX_FILE_BYTES / 1024 / 1024} MB each; no other parts. All or nothing (ADR-0011): uploads with at most ${CSV_INLINE_MAX_ROWS} data rows are processed in the request (201, or 422 when validation fails and nothing is written), larger ones are queued (202). \`Location: /api/admin/v1/sync-runs/{id}\` is set on every response that has a run (201, 202, 422, 503).`,
     access: PA,
     params: ['OrgId'],
     body: 'csv-multipart',
@@ -728,7 +733,7 @@ export const ADMIN_OPERATIONS: readonly OperationSpec[] = [
     tag: 'CSV uploads',
     summary: 'Download the courses CSV template',
     description:
-      'Template 1.3 header row (`instructors`, the IT Handbook texts and the image columns `image_url`, `image_alt_en`, `image_credit`) with one `attr_<key>` column per alliance attribute definition.',
+      'Template 1.4 header row (`instructors`, the IT Handbook texts, the image columns `image_url`, `image_alt_en`, `image_credit` and, when a competence framework is enabled, `competences`) with one `attr_<key>` column per alliance attribute definition.',
     access: PA,
     responses: {
       200: {
@@ -762,7 +767,7 @@ export const ADMIN_OPERATIONS: readonly OperationSpec[] = [
     tag: 'CSV uploads',
     summary: 'Download the CSV JSON Schema',
     description:
-      'The generated JSON Schema 2020-12 of template 1.3 (`urn:oecp:schema:csv:1.3`), which also accepts 1.0, 1.1 and 1.2 files; `attr_<key>` cells are checked by the validator against the definitions, not by the schema.',
+      'The generated JSON Schema 2020-12 of template 1.4 (`urn:oecp:schema:csv:1.4`), which also accepts 1.0 to 1.3 files; `attr_<key>` cells are checked by the validator against the definitions, not by the schema.',
     access: PA,
     responses: {
       200: {
@@ -1084,6 +1089,34 @@ export const ADMIN_OPERATIONS: readonly OperationSpec[] = [
       'Health of the data supply of every organization that is not deleted (alliance first, then partners, then other organizations, by slug); see `NetworkHealth` for the rules.',
     access: [A],
     responses: { 200: { description: 'Network status.', schema: 'NetworkStatus' } },
+  },
+  // Competence frameworks (ADR-0019).
+  {
+    method: 'get',
+    path: '/competence-frameworks',
+    operationId: 'adminListCompetenceFrameworks',
+    tag: 'Competence frameworks',
+    summary: 'List the competence frameworks',
+    description:
+      'Every loaded framework, enabled or not, by `sort_order` then key, with term counts, coverage of the published courses, the version the release ships, the last import report and the obsolete terms courses still use.',
+    access: [A],
+    responses: {
+      200: { description: 'Frameworks.', schema: 'AdminCompetenceFrameworkList' },
+    },
+  },
+  {
+    method: 'patch',
+    path: '/competence-frameworks/{key}',
+    operationId: 'adminUpdateCompetenceFramework',
+    tag: 'Competence frameworks',
+    summary: 'Switch a competence framework on or off',
+    description:
+      'Turning `filterable` or `show_as_tag` on turns `enabled` on; turning `enabled` off turns both off. Audited `competence_framework.update` (only when something changes).',
+    access: [A],
+    params: ['CompetenceFrameworkKey'],
+    body: { schema: 'CompetenceFrameworkPatch' },
+    responses: { 200: { description: 'The framework.', schema: 'AdminCompetenceFramework' } },
+    errors: { 404: 'Unknown or malformed framework key: `oecp.request.not_found`.' },
   },
   {
     method: 'get',

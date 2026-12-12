@@ -138,6 +138,30 @@ docker compose run --rm -T -v "$PWD/attributes.alliance.json:/seed/attrs.json:ro
 
 Run it again without `--dry-run`. Option `value`s are stable identifiers used in CSV cells and URLs; labels can change.
 
+## 5a. Choose the competence frameworks
+
+**Who:** Foundation decides, operator runs. **Time:** half an hour per framework; optional, and can be done after go-live.
+
+Competence frameworks are published lists of competences (areas, then competences, each with a fixed code) that partners tag their courses with, so that visitors can filter the catalogue by competence. They are separate from the attributes of step 5: attributes are the alliance's own flat lists; a framework has a version, a licence and its own file. The release ships **GreenComp** and **DigComp 3.0** (`apps/api/db/frameworks/`); other frameworks are added on request, or the alliance writes a file of its own and keeps it in its private deployment material, never in the repository (format: `apps/api/db/frameworks/README.md`). Nothing is loaded automatically.
+
+The operator loads a framework with a trial run first, then for real (the files are inside the api image):
+
+```sh
+docker compose run --rm -T api node dist/cli.js import-competence-framework \
+  --file db/frameworks/greencomp.json --dry-run
+docker compose run --rm -T api node dist/cli.js import-competence-framework \
+  --file db/frameworks/greencomp.json
+```
+
+For a file of the alliance's own, mount it as in step 5 and give its path in the container:
+
+```sh
+docker compose run --rm -T -v "$PWD/framework.alliance.json:/seed/framework.json:ro" \
+  api node dist/cli.js import-competence-framework --file /seed/framework.json --dry-run
+```
+
+After the first import the framework is loaded but **switched off**. An alliance administrator switches it on in *Competence frameworks* (step 7): *Enabled*, then *Offered as filter* and *Shown as tag*. A framework that shows only a few tagged courses is better left without the filter until partners have tagged theirs; the page shows the coverage. A suggested order, and what to do with obsolete terms and new versions, is in the [alliance administrator manual](../manuals/alliance-admin.md#12-competence-frameworks-switching-and-reviewing). The portal shows each enabled framework's credit and licence, which the licences require: do not hide it when designing the portal.
+
 ## 6. Bootstrap the first alliance admin
 
 **Who:** operator runs the command; a named Foundation person completes it. **Time:** 30 minutes.
@@ -178,6 +202,7 @@ Sign in at `https://<portal host>/en/admin`. Besides the organization modules (c
 | *Network status* (`/en/admin/network`) | Health of every organization's data feed (OK, warning, error, not configured), with channel, harvesting, host approval, last run, courses, upcoming offerings, administrators and pending invitations; problems first |
 | *Organizations* (`/en/admin/organizations`) | List, create, edit, delete and restore organizations; per organization: *Administrators* (remove, resend set-up e-mail), *Invitations*, *Integration* and *Courses* |
 | *Invitations* (`/en/admin/invitations`) | Invite administrators of the selected organization; list, revoke and resend invitations |
+| *Competence frameworks* (`/en/admin/competence-frameworks`) | The loaded competence frameworks: *Enabled*, *Offered as filter*, *Shown as tag*, display order, coverage, the last import's report and the obsolete terms still in use (step 5a) |
 | *Maintenance* (`/en/admin/maintenance`) | The worker's maintenance jobs with *Run now*, their recorded runs with counters and details, and the review of the dormancy and account clean-up dry runs (step 9) |
 
 The organization picker at the top of each page (kept in `?org=`) selects the organization the page works on.
@@ -234,7 +259,7 @@ The list shows each invitation as *Pending*, *Accepted*, *Expired* or *Revoked*.
 - [ ] Production TLS, allowlists, SMTP relay (with SMTP AUTH and STARTTLS if the relay offers them), `OECP_MAIL_LOG_LINKS=false`; no `dev` profile; insecure partner HTTP off
 - [ ] Logs shipped to Loki (profile `observability`: 90 days, Traefik access log 30 days) and *OECP logs* showing every service; or, without it, log rotation sized for 90 days (application) and, if the Traefik access log is on, 30 days
 - [ ] Permanent Keycloak master admin with MFA; secrets and master key copied offline
-- [ ] Organizations seeded and identifiers verified; attribute definitions agreed and seeded
+- [ ] Organizations seeded and identifiers verified; attribute definitions agreed and seeded; competence frameworks chosen, loaded and switched on as decided (optional)
 - [ ] At least two alliance admins (invite a second one, so the alliance never depends on one person)
 - [ ] Every partner has an accepted partner admin and a chosen channel; each organization's sign-in mode decided (identity provider alias only when its IdP is enabled in the realm, otherwise local accounts)
 - [ ] Backups running (profile `backup`, `OECP_WAL_ARCHIVE=on`, second site configured) and one restore drill passed

@@ -112,6 +112,7 @@ describe.runIf(describeWithDatabase === 'run')('public catalogue API (PostgreSQL
             values: [{ value: 'true', label: { en: 'Yes' } }],
           },
         ],
+        competences: [],
         isced_broad_fields: [
           { code: '05', label: { en: 'Natural sciences, mathematics and statistics' } },
           { code: '06', label: { en: 'Information and Communication Technologies (ICTs)' } },
@@ -193,6 +194,7 @@ describe.runIf(describeWithDatabase === 'run')('public catalogue API (PostgreSQL
           open_to_alliance: [{ value: 'true', count: 1, label: { en: 'Yes' } }],
           target_audience: [],
         },
+        competences: {},
       });
       const filtered = await search('?partner=uibk&mode=online');
       expect(ids(filtered)).toEqual([COURSE.A]);
@@ -630,6 +632,7 @@ describe.runIf(describeWithDatabase === 'run')('public catalogue API (PostgreSQL
     });
     expect(body.attribute_definitions[1]!.options).toHaveLength(17);
     expect(body.attribute_definitions[4]).toMatchObject({ value_type: 'boolean', options: [] });
+    expect(body.competence_frameworks).toEqual([]);
   });
 
   it('GET /sitemap.xml lists published course pages', async () => {

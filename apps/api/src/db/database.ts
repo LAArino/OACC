@@ -8,6 +8,10 @@ import type {
   AdminRole,
   AttributeOption,
   AttributeValueType,
+  CompetenceAttribution,
+  CompetenceImportReport,
+  CompetenceTermKind,
+  CompetenceTermStatus,
   CourseAttributes,
   CourseKind,
   LifecycleStatus,
@@ -200,6 +204,61 @@ export interface AttributeDefinitionsTable {
   updated_at: Timestamp;
 }
 
+/** ADR-0019; written by `import-competence-framework` and the admin switches. */
+export interface CompetenceFrameworksTable {
+  key: string;
+  version: string;
+  title: Json<LocalizedLabel>;
+  source_url: string;
+  /** SPDX identifier or `LicenseRef-…`. */
+  licence: string;
+  attribution: Json<CompetenceAttribution>;
+  scope: Json<Record<string, unknown>> | null;
+  enabled: Generated<boolean>;
+  filterable: Generated<boolean>;
+  show_as_tag: Generated<boolean>;
+  sort_order: Generated<number>;
+  imported_at: Timestamp;
+  last_import_report: Json<CompetenceImportReport> | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface CompetenceTermsTable {
+  id: Generated<string>;
+  framework_key: string;
+  code: string;
+  uri: string | null;
+  kind: CompetenceTermKind;
+  assignable: boolean;
+  label: Json<LocalizedLabel>;
+  description: Json<LocalizedLabel> | null;
+  status: Generated<CompetenceTermStatus>;
+  since_version: string;
+  obsolete_since_version: string | null;
+  /** Codes of the same framework that take over from an obsolete term. */
+  replaced_by: Generated<string[]>;
+  sort_order: Generated<number>;
+  /** Materialized by the importer from `competence_term_broader`. */
+  ancestor_ids: Generated<string[]>;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+export interface CompetenceTermBroaderTable {
+  term_id: string;
+  broader_id: string;
+}
+
+export interface CourseCompetencesTable {
+  course_id: string;
+  term_id: string;
+  origin: Generated<'manual'>;
+  created_at: Timestamp;
+  /** JWT `sub` or `system:<job>`. */
+  created_by: string | null;
+}
+
 export interface CourseOfferingDeliveryModesTable {
   offering_id: string;
   mode_code: string;
@@ -368,6 +427,10 @@ export interface Database {
   course_offerings: CourseOfferingsTable;
   course_offering_delivery_modes: CourseOfferingDeliveryModesTable;
   attribute_definitions: AttributeDefinitionsTable;
+  competence_frameworks: CompetenceFrameworksTable;
+  competence_terms: CompetenceTermsTable;
+  competence_term_broader: CompetenceTermBroaderTable;
+  course_competences: CourseCompetencesTable;
   secrets: SecretsTable;
   partner_integrations: PartnerIntegrationsTable;
   sync_runs: SyncRunsTable;

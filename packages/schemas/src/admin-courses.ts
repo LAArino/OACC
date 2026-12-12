@@ -22,6 +22,12 @@
 import { z } from 'zod';
 import { attributeDefinition, courseAttributes } from './attributes.js';
 import { instructorList } from './canonical.js';
+import {
+  adminCompetenceFrameworkReference,
+  adminCourseCompetence,
+  competenceIndex,
+  courseCompetences,
+} from './competences.js';
 import type { CsvReferenceData } from './csv-validate.js';
 import { courseKind, courseLevel, lifecycleStatus, sessionType, sourceChannel } from './enums.js';
 import type { ErrorCode } from './error-codes.js';
@@ -270,6 +276,12 @@ export const courseInput = z
      */
     instructors: instructorList.default([]),
     attributes: courseAttributes.default({}),
+    /**
+     * Competence tags (ADR-0019), `<framework>:<code>` or a term's URI. Absent:
+     * the course's tags are untouched; a list, even empty, replaces the tags of the
+     * enabled frameworks. Checked by the server (`checkCompetenceReferences` in the browser).
+     */
+    competences: courseCompetences.optional(),
     /** Keyed by {@link formLanguage}. */
     texts: languageRecord(courseTextInput).default({}),
   })
@@ -373,6 +385,7 @@ export const COURSE_OVERRIDE_FIELDS = [
   'attributes',
   'isced_codes',
   'instructors',
+  'competences',
 ] as const;
 export type CourseOverrideField = (typeof COURSE_OVERRIDE_FIELDS)[number];
 
@@ -445,6 +458,7 @@ const COURSE_OVERRIDE_VALUES: Record<CourseOverrideField, z.ZodType> = {
   attributes: courseAttributes,
   isced_codes: iscedCodesInput,
   instructors: instructorList,
+  competences: courseCompetences,
 };
 
 const TEXT_OVERRIDE_VALUES: Record<TextOverrideField, z.ZodType> = {
@@ -662,6 +676,8 @@ export const adminCourse = z.strictObject({
   /** Teaching staff (decision 21a); may be empty. */
   instructors: z.array(z.string()),
   attributes: courseAttributes,
+  /** Tags in enabled frameworks (obsolete terms included), by framework then term. */
+  competences: z.array(adminCourseCompetence),
   /** Keyed by primary language subtag. */
   texts: z.record(z.string(), adminCourseText),
   /**
@@ -828,6 +844,8 @@ export const adminReference = z.strictObject({
   authoritative_channel: sourceChannel.nullable(),
   /** `overrides` when the authoritative channel is `oeapi`, else `write`. */
   form_mode: formMode,
+  /** Every loaded framework, enabled or not, with all its terms (the form offers the enabled ones). */
+  competence_frameworks: z.array(adminCompetenceFrameworkReference),
 });
 export type AdminReference = z.infer<typeof adminReference>;
 
@@ -855,6 +873,8 @@ export const adminCsvReference = z.strictObject({
   teaching_unit_codes: z.array(z.string()),
   /** `ext_id` of the organization's non-deleted courses (`offerings.csv` `course_code`). */
   course_codes: z.array(z.string()),
+  /** Every loaded framework, enabled or not, with all its terms. */
+  competence_frameworks: z.array(adminCompetenceFrameworkReference),
 });
 export type AdminCsvReference = z.infer<typeof adminCsvReference>;
 
@@ -872,6 +892,7 @@ export function csvReferenceDataFromAdminCsvReference(
     ...(reference.language_tags ? { languageTags: reference.language_tags } : {}),
     teachingUnitCodes: reference.teaching_unit_codes,
     courseCodes: reference.course_codes,
+    competenceFrameworks: competenceIndex(reference.competence_frameworks),
     ...(attributeDefinitions ? { attributeDefinitions } : {}),
   };
 }

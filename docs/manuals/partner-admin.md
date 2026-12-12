@@ -97,7 +97,7 @@ Which mode applies to your university, and what its identity team must provide f
 | **Integration settings** | The authoritative channel and the OEAPI harvesting of your university | [11](#11-oeapi-harvesting-the-integration-settings-page) |
 | **Invitations** | The invitations sent to your organization's administrators (view only: the alliance office sends, revokes and resends them) | [14](#14-who-to-ask) |
 
-The *Alliance administration* tiles (network status, organizations, maintenance) appear only for alliance administrators.
+The *Alliance administration* tiles (network status, organizations, competence frameworks, maintenance) appear only for alliance administrators.
 
 ## 3. Your courses: the list
 
@@ -114,7 +114,7 @@ The *Alliance administration* tiles (network status, organizations, maintenance)
 
 ## 4. Web form: create or edit a course
 
-The wizard has four steps: **Basics**, **Texts**, **Attributes**, **Review and status**. Field-by-field rules: [web form guide, The course wizard](../guides/web-form.md#the-course-wizard).
+The wizard has four steps: **Basics**, **Texts**, **Attributes**, **Review and status**. When the alliance has switched on a competence framework, a **Competences** step comes after *Attributes* (five steps). Field-by-field rules: [web form guide, The course wizard](../guides/web-form.md#the-course-wizard).
 
 **What to do: a new course**
 
@@ -128,8 +128,12 @@ The wizard has four steps: **Basics**, **Texts**, **Attributes**, **Review and s
 
    ![Course wizard, step 3 Attributes: educational hub, SDGs, competence framework, yes/no flags and target audience](../images/manual-course-wizard-attributes.png)
 
-5. **Step 4, Review and status.** Check the summary, choose **Draft** (not shown in the catalogue) or **Published** (needs the English title), and choose **Create course**. The *Image* card appears only after the course exists ([section 5](#5-web-form-the-course-image)).
-6. Add at least one offering ([section 6](#6-web-form-offerings)): a course is listed in the catalogue only once it is published **and** has a published offering that has not ended.
+5. **Competences (only when the alliance has switched on a competence framework).** Tag the course with the competences it develops, for example those of GreenComp. Each framework the alliance has enabled has its own group, with the competences as checkboxes under their area and a short description under each. Tick the ones the course develops; areas cannot be ticked. Competences are optional and never stop a course from being published. A tag the course already has that has become **obsolete** (the framework's new version no longer has it) is marked *Obsolete*: you can untick it, but once removed it cannot be added again. If your university is harvested, tick **Override** first (the tags are an override of their own; [section 12](#12-harvested-courses-overrides)). This is not the *competence framework* attribute of step 3, which only names which of the alliance's own frameworks a course follows. Details: [web form guide, The course wizard](../guides/web-form.md#the-course-wizard).
+
+   ![Course wizard, step 4 Competences: the GreenComp group with its four areas, each competence as a checkbox with its description, three competences ticked, and the Back, Next and Save buttons](../images/manual-course-wizard-competences.png)
+
+6. **Review and status** (step 4, or step 5 when the Competences step is shown). Check the summary, choose **Draft** (not shown in the catalogue) or **Published** (needs the English title), and choose **Create course**. The *Image* card appears only after the course exists ([section 5](#5-web-form-the-course-image)).
+7. Add at least one offering ([section 6](#6-web-form-offerings)): a course is listed in the catalogue only once it is published **and** has a published offering that has not ended.
 
 **What to do: an existing course.** Open it from the list. The steps can be opened in any order and **Save** works from any step; a save replaces the whole record with what the form shows.
 
@@ -214,12 +218,12 @@ The Aurora IT Handbook shows a course only when every obligatory field is filled
 
 CSV files and the web form write the same records, matched by course and offering code, so you can mix them. Every column and code: [CSV authoring guide](../guides/csv-authoring.md); first-time walkthrough: [Guide D, step 3](../onboarding/partner-manual.md#3-upload-csv-files).
 
-![CSV upload page: limits, what templates 1.2 and 1.3 add, the template download links, the drop area and the Upload button](../images/manual-csv-console.png)
+![CSV upload page: limits, what templates 1.2, 1.3 and 1.4 add, the template download links, the drop area and the Upload button](../images/manual-csv-console.png)
 
 **What to do**
 
 1. Open **CSV upload**.
-2. Under *Templates*, download the `courses.csv` and `offerings.csv` templates (template **1.3**) and, if your IT team wants it, the JSON Schema of template 1.3. Always download them from your own portal: the courses template has one `attr_<key>` column per alliance attribute.
+2. Under *Templates*, download the `courses.csv` and `offerings.csv` templates (template **1.4**) and, if your IT team wants it, the JSON Schema of template 1.4. Always download them from your own portal: the courses template has one `attr_<key>` column per alliance attribute and, when the alliance has switched on a competence framework, a `competences` column.
 3. Fill one row per course and per offering in a spreadsheet, keep the header row as it is, and save as **CSV UTF-8** with dates as text (`YYYY-MM-DD`). Several values in one cell are separated with `|`.
 4. Drop both files on the drop area (or **Or choose CSV files**). The page detects which file is which from its header; correct the *Type* if needed.
 5. Read the **check report**: the files are checked in your browser before anything is sent, course codes and sub-unit codes against your organization's catalogue included.
@@ -234,6 +238,7 @@ CSV files and the web form write the same records, matched by course and offerin
 - *Upload processed. Status: …* with any server warnings: done. Typical warning: `oecp.content.handbook_incomplete` ([section 8](#8-completeness-the-aurora-publication-rule)).
 - *The upload is queued for processing* (more than 500 rows): the page follows its progress until *Processing finished*.
 - *The server rejected the upload: N errors and M warnings. Nothing was saved.* An upload is **all or nothing**. The server checks everything again against the catalogue, so it can find what the browser could not (for example when the page said the lists of your organization could not be loaded).
+- The `competences` column (template 1.4) holds references such as `greencomp:1.1`, separated with `|`; the page checks them against the frameworks the alliance has switched on. A file without the column leaves the tags as they are, and an empty cell removes them. The check cannot see which obsolete tags a course already has, so the server may still refuse an obsolete tag the course does not have. Rules and codes: [CSV guide, Competences](../guides/csv-authoring.md#competences-competences).
 - A course image given as `image_url` is fetched after the upload; a failed fetch is added to the upload's run as a warning `oecp.media.fetch_failed`, visible in the sync history.
 
 ![CSV console after an upload processed on the server](../images/admin-csv-console-uploaded.png)
@@ -244,7 +249,11 @@ CSV files and the web form write the same records, matched by course and offerin
 |---|---|
 | `oecp.csv.invalid_date` | The spreadsheet reformatted a date: format the column as text, `YYYY-MM-DD` |
 | `oecp.csv.encoding` or broken accents | Save as CSV UTF-8 |
-| `oecp.csv.invalid_template_version` | Write `1.3` in `template_version` when you use the 1.3 image columns |
+| `oecp.csv.invalid_template_version` | Write `1.4` in `template_version` (at least `1.3` for the image columns, `1.4` for `competences`) |
+| `oecp.content.unknown_competence` | The reference is not written as `framework:code`, or the framework or code does not exist: check it against the framework's list |
+| `oecp.content.competence_not_assignable` | You used an area: use one of the competences under it |
+| `oecp.content.obsolete_competence` | The term is obsolete and the course does not already have it: use a current competence |
+| `oecp.content.competence_framework_disabled` | The framework is not switched on: ask your alliance office, or remove the reference |
 | *This organization is harvested through OEAPI, so CSV uploads are disabled.* | Your channel is OEAPI: change data at the source, or use overrides ([section 12](#12-harvested-courses-overrides)) |
 | *The upload limit of 10 uploads per hour …* | Wait; the message says when to try again |
 | A file is larger than 5 MB, or above 5,000 rows | Split it |
@@ -322,7 +331,7 @@ When your university is harvested, the course pages are in **overrides mode**: t
 3. In step 4 the review lists the pending changes; **Save overrides** sends them.
 4. Status actions (*Withdraw*, *Publish*…) store a status override, which wins over your endpoint. A *Status override* box then shows both values; **Revert status to the partner's value** removes it.
 
-Use overrides for what OEAPI cannot carry: the type of course (BIP, lecture series), alliance attributes, instructors and *How to apply* instructions. Fix everything else at the source. Harvested courses cannot be created or deleted here. Details: [web form guide, Overrides mode](../guides/web-form.md#overrides-mode-harvested-organizations).
+Use overrides for what OEAPI cannot carry: the type of course (BIP, lecture series), alliance attributes, competences, instructors and *How to apply* instructions. Fix everything else at the source. Harvested courses cannot be created or deleted here. Details: [web form guide, Overrides mode](../guides/web-form.md#overrides-mode-harvested-organizations).
 
 ## 13. Your account: what OACC keeps and when access ends
 

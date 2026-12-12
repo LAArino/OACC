@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: EUPL-1.2
 // Client of the administration endpoints of `/api/admin/v1` (spec §2.1, §8):
 // invitations, integration settings and actions, organizations, administrators,
-// the alliance network status and the maintenance jobs. Every call carries the in-memory bearer token
+// the alliance network status, the maintenance jobs and the competence frameworks. Every call carries the in-memory bearer token
 // (useAdminApi) and fails with AdminApiError.
 import type {
   AdminAccountList,
+  AdminCompetenceFramework,
+  AdminCompetenceFrameworkList,
+  AdminCompetenceFrameworkPatch,
   AdminIntegration,
   AdminIntegrationInput,
   AdminInvitation,
@@ -132,6 +135,22 @@ export function useAdminAllianceApi() {
     runMaintenanceJob(name: string): Promise<AdminRawResponse<AdminMaintenanceJobRunResponse>> {
       return api.raw<AdminMaintenanceJobRunResponse>(`${BASE}/maintenance/jobs/${seg(name)}/run`, {
         method: 'POST',
+      });
+    },
+
+    // Competence frameworks (ADR-0019) -------------------------------------------
+    /** Loaded frameworks by display order, with coverage, last import and obsolete terms in use. */
+    listCompetenceFrameworks(): Promise<AdminCompetenceFrameworkList> {
+      return api<AdminCompetenceFrameworkList>(`${BASE}/competence-frameworks`);
+    },
+    /** Only the members given change; the response is the updated framework (implied switches included). */
+    patchCompetenceFramework(
+      key: string,
+      input: AdminCompetenceFrameworkPatch,
+    ): Promise<AdminCompetenceFramework> {
+      return api<AdminCompetenceFramework>(`${BASE}/competence-frameworks/${seg(key)}`, {
+        method: 'PATCH',
+        body: body(input),
       });
     },
   };

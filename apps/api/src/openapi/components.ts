@@ -8,6 +8,9 @@
  * become `#/components/schemas/<id>` and are referenced wherever they are nested.
  */
 import {
+  adminCompetenceFramework,
+  adminCompetenceFrameworkList,
+  competenceFrameworkPatch,
   adminCourse,
   adminCourseHistory,
   adminCourseList,
@@ -67,6 +70,9 @@ import {
   publicAttribute,
   publicAttributeDefinition,
   publicAttributeValue,
+  publicCompetence,
+  publicCompetenceFramework,
+  publicCompetenceTerm,
   publicCourseCard,
   publicCourseDetail,
   publicCourseImage,
@@ -239,6 +245,19 @@ const RESPONSES: readonly ComponentDef[] = [
     description:
       'An alliance attribute of a course, resolved with its definition; ordered by the definition `sort_order`, then key.',
   },
+  {
+    id: 'PublicCompetence',
+    schema: publicCompetence,
+    description:
+      'A competence tag of a course (ADR-0019): `framework` and `code` form the filter value `<framework>:<code>`; `status` is `obsolete` when the current version of the framework no longer has the term.',
+  },
+  { id: 'PublicCompetenceTerm', schema: publicCompetenceTerm },
+  {
+    id: 'PublicCompetenceFramework',
+    schema: publicCompetenceFramework,
+    description:
+      'An enabled competence framework with its attribution, which is to be shown wherever its terms are shown, and its active terms (none listed for a framework of more than 200 terms).',
+  },
   { id: 'PublicNextOffering', schema: publicNextOffering },
   {
     id: 'PublicCourseImage',
@@ -251,7 +270,7 @@ const RESPONSES: readonly ComponentDef[] = [
     id: 'CourseSearchFacets',
     schema: courseSearchFacets,
     description:
-      'Disjunctive facet counts: each facet ignores its own filter. Keys are the query parameter names; `attributes` is keyed by attribute key (parameter `attr_<key>`).',
+      'Disjunctive facet counts: each facet ignores its own filter. Keys are the query parameter names; `attributes` is keyed by attribute key (parameter `attr_<key>`); `competences` by framework key (parameter `competence=<framework>:<code>`), only for enabled, filterable frameworks.',
   },
   {
     id: 'CourseSearchResponse',
@@ -358,6 +377,8 @@ const RESPONSES: readonly ComponentDef[] = [
   { id: 'AdminCourseHistory', schema: adminCourseHistory },
   { id: 'NetworkStatusItem', schema: networkStatusItem },
   { id: 'NetworkStatus', schema: networkStatus },
+  { id: 'AdminCompetenceFramework', schema: adminCompetenceFramework },
+  { id: 'AdminCompetenceFrameworkList', schema: adminCompetenceFrameworkList },
   { id: 'MaintenanceRun', schema: maintenanceRun },
   { id: 'MaintenanceRunList', schema: maintenanceRunList },
   { id: 'MaintenanceJobRunResponse', schema: maintenanceJobRunResponse },
@@ -368,6 +389,7 @@ const overrideKeys = (fields: readonly string[], texts: boolean) =>
 
 const REQUESTS: readonly ComponentDef[] = [
   { id: 'AcceptInvitationRequest', schema: acceptInvitationRequest },
+  { id: 'CompetenceFrameworkPatch', schema: competenceFrameworkPatch },
   {
     id: 'CreateInvitationRequest',
     schema: createInvitationRequest,

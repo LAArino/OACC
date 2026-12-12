@@ -84,7 +84,10 @@ class CanonicalRejected extends Error {
   }
 }
 
-/** A writer rejection (pointer `/attributes/<key>`) as a `courses.csv` cell issue. */
+/**
+ * A writer rejection (pointer `/attributes/<key>` or `/competences/<i>`) as a
+ * `courses.csv` cell issue.
+ */
 function writerIssue(error: ProblemError, row: number): CsvIssue {
   const key = /^\/attributes\/([^/]+)/.exec(error.pointer ?? '')?.[1];
   const issue: CsvIssue = {
@@ -95,6 +98,7 @@ function writerIssue(error: ProblemError, row: number): CsvIssue {
     message: error.message,
   };
   if (key) issue.column = `attr_${key}`;
+  else if (/^\/competences(\/|$)/.test(error.pointer ?? '')) issue.column = 'competences';
   return issue;
 }
 

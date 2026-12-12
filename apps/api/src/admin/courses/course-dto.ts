@@ -84,6 +84,8 @@ export function courseFromInput(
     instructors: input.instructors,
     texts: sorted(texts),
     attributes: sorted(input.attributes),
+    // Absent: the course's tags stay as they are.
+    ...(input.competences !== undefined ? { competences: input.competences } : {}),
   };
 }
 
@@ -235,6 +237,7 @@ export function courseFields(course: AdminCourse | undefined): Record<string, un
     isced_codes: course.isced_codes,
     instructors: course.instructors,
     attributes: sorted(course.attributes),
+    competences: course.competences.map((c) => `${c.framework}:${c.code}`),
   };
   for (const [lang, text] of Object.entries(course.texts)) out[`texts.${lang}`] = text;
   return out;

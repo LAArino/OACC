@@ -17,6 +17,7 @@ import {
 import type {
   AdminAttributeDefinitionRef,
   AdminAttributeValue,
+  AdminCompetenceFrameworkReference,
   AdminCourse,
   AdminCourseReference,
   AdminHandbookTextField,
@@ -53,6 +54,8 @@ export interface FormIssue {
   code: string;
   /** Server message, shown when the code has no translation. */
   message?: string;
+  /** What the finding is about when the field is a group (a competence), shown before the message. */
+  subject?: string;
 }
 
 /** DOM id of the control of a field, e.g. `course` + `/texts/en/title` → `course-texts-en-title`. */
@@ -77,6 +80,10 @@ const SERVER_CODES: Readonly<Record<string, string>> = {
   'oecp.content.override_not_allowed': 'overrideNotAllowed',
   'oecp.content.invalid_code': 'code',
   'oecp.content.unsupported_language': 'unknownOption',
+  'oecp.content.unknown_competence': 'unknownCompetence',
+  'oecp.content.competence_not_assignable': 'competenceNotAssignable',
+  'oecp.content.obsolete_competence': 'obsoleteCompetence',
+  'oecp.content.competence_framework_disabled': 'competenceFrameworkDisabled',
 };
 
 export function formIssueMessageKey(issue: FormIssue): string | null {
@@ -276,19 +283,49 @@ export interface CourseForm {
   isced_primary: number;
   texts: Record<string, CourseTextForm>;
   attributes: Record<string, AdminAttributeValue | undefined>;
+  /** Tags as `<framework>:<code>` references (those of the course, then the ones ticked). */
+  competences: string[];
   /** Empty when the stored status is neither draft nor published: a save keeps it. */
   status: 'draft' | 'published' | '';
 }
 
-/** Course wizard steps (0-based) and the step that owns a field. */
+/** Course wizard steps (0-based): the base list; `competences` joins it when a framework is enabled. */
 export const COURSE_STEPS = ['basics', 'texts', 'attributes', 'review'] as const;
-export type CourseStep = (typeof COURSE_STEPS)[number];
+export type CourseStep = (typeof COURSE_STEPS)[number] | 'competences';
 
-export function courseFieldStep(pointer: string): number {
-  if (pointer.startsWith('/texts')) return 1;
-  if (pointer.startsWith('/attributes')) return 2;
-  if (pointer.startsWith('/status')) return 3;
-  return 0;
+/** Frameworks the form offers: enabled ones, in display order. */
+export function enabledCompetenceFrameworks(
+  reference: Pick<AdminCourseReference, 'competence_frameworks'> | null | undefined,
+): AdminCompetenceFrameworkReference[] {
+  return [...(reference?.competence_frameworks ?? [])]
+    .filter((f) => f.enabled)
+    .sort((a, b) => a.sort_order - b.sort_order || a.key.localeCompare(b.key));
+}
+
+/** Steps of the wizard for a reference: Competences sits before the review, only with an enabled framework. */
+export function courseSteps(
+  reference: Pick<AdminCourseReference, 'competence_frameworks'> | null | undefined,
+): readonly CourseStep[] {
+  return enabledCompetenceFrameworks(reference).length
+    ? ['basics', 'texts', 'attributes', 'competences', 'review']
+    : COURSE_STEPS;
+}
+
+/** Index in `steps` of the step that owns a field (`/status` the last, unknown fields the first). */
+export function courseFieldStep(
+  pointer: string,
+  steps: readonly CourseStep[] = COURSE_STEPS,
+): number {
+  const name: CourseStep = pointer.startsWith('/texts')
+    ? 'texts'
+    : pointer.startsWith('/attributes')
+      ? 'attributes'
+      : pointer.startsWith('/competences')
+        ? 'competences'
+        : pointer.startsWith('/status')
+          ? 'review'
+          : 'basics';
+  return Math.max(0, steps.indexOf(name));
 }
 
 export function emptyCourseText(): CourseTextForm {
@@ -323,6 +360,7 @@ export function emptyCourseForm(): CourseForm {
     isced_primary: 0,
     texts: { en: emptyCourseText() },
     attributes: {},
+    competences: [],
     status: 'draft',
   };
 }
@@ -333,7 +371,11 @@ export function emptyCourseForm(): CourseForm {
  * [DL 21] (added here as long as the installed schemas do not list it).
  */
 export const COURSE_FORM_OVERRIDE_FIELDS: readonly string[] = [
-  ...new Set([...COURSE_OVERRIDE_FIELDS.filter((f: string) => f !== 'status'), 'instructors']),
+  ...new Set([
+    ...COURSE_OVERRIDE_FIELDS.filter((f: string) => f !== 'status'),
+    'instructors',
+    'competences',
+  ]),
 ];
 
 /** Override key of a form pointer: `/texts/en/title` → `texts.en.title`, `/isced_codes/1/code` → `isced_codes`. */
@@ -446,6 +488,9 @@ export function applyCourseValue(form: CourseForm, key: string, value: unknown):
       form.isced_primary = primary === -1 ? 0 : primary;
       break;
     }
+    case 'competences':
+      form.competences = competenceRefs(value);
+      break;
     case 'attributes':
       form.attributes =
         typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -453,6 +498,35 @@ export function applyCourseValue(form: CourseForm, key: string, value: unknown):
           : {};
       break;
   }
+}
+
+/** `<framework>:<code>` references of a course's tags: the API's tag objects or stored references. */
+export function competenceRefs(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const refs = value.flatMap((v): string[] => {
+    if (typeof v === 'string') return [v];
+    if (typeof v === 'object' && v !== null) {
+      const { framework, code } = v as { framework?: unknown; code?: unknown };
+      if (typeof framework === 'string' && typeof code === 'string')
+        return [`${framework}:${code}`];
+    }
+    return [];
+  });
+  return [...new Set(refs)];
+}
+
+/**
+ * The tags to send: the ticked references of enabled frameworks (those of a disabled
+ * one are neither shown nor touched), sorted so that equal sets compare equal.
+ */
+export function competencesValue(
+  form: CourseForm,
+  reference: Pick<AdminCourseReference, 'competence_frameworks'> | null | undefined,
+): string[] {
+  const enabled = new Set(enabledCompetenceFrameworks(reference).map((f) => f.key));
+  return form.competences
+    .filter((ref) => enabled.has(ref.slice(0, Math.max(0, ref.indexOf(':')))))
+    .sort();
 }
 
 export function courseFormFromCourse(
@@ -505,8 +579,15 @@ function iscedValue(form: CourseForm) {
   return codes.map((code) => ({ code, is_primary: code === primaryCode }));
 }
 
-/** Value of one overridable field from the form, as sent in `set`. */
-export function courseFormValue(form: CourseForm, key: string): unknown {
+/**
+ * Value of one overridable field from the form, as sent in `set`. `reference`
+ * limits the tags to enabled frameworks.
+ */
+export function courseFormValue(
+  form: CourseForm,
+  key: string,
+  reference?: Pick<AdminCourseReference, 'competence_frameworks'> | null,
+): unknown {
   if (key.startsWith('texts.')) {
     const [, lang, field] = key.split('.') as [string, string, CourseTextField];
     return textValue(form, lang, field);
@@ -530,6 +611,10 @@ export function courseFormValue(form: CourseForm, key: string): unknown {
       return iscedValue(form);
     case 'attributes':
       return attributesValue(form);
+    case 'competences':
+      return reference === undefined
+        ? [...form.competences].sort()
+        : competencesValue(form, reference);
     default:
       return null;
   }
@@ -543,8 +628,15 @@ function usedLanguages(form: CourseForm): string[] {
   );
 }
 
-/** `POST …/courses` / `PUT /courses/{id}` body. */
-export function courseInputFromForm(form: CourseForm): CourseFormBody {
+/**
+ * `POST …/courses` / `PUT /courses/{id}` body. With a `reference` that has an enabled
+ * framework the body carries `competences` (the ticked tags, possibly none, which
+ * replaces the course's tags); without one it has no `competences`, which leaves them untouched.
+ */
+export function courseInputFromForm(
+  form: CourseForm,
+  reference?: Pick<AdminCourseReference, 'competence_frameworks'> | null,
+): CourseFormBody {
   const texts: CourseFormBody['texts'] = {};
   for (const lang of usedLanguages(form)) {
     const text: CourseTextInput = {
@@ -574,6 +666,9 @@ export function courseInputFromForm(form: CourseForm): CourseFormBody {
     instructors: parseInstructors(form.instructors),
     isced_codes: iscedValue(form),
     attributes: attributesValue(form),
+    ...(enabledCompetenceFrameworks(reference).length
+      ? { competences: competencesValue(form, reference) }
+      : {}),
     texts,
   };
 }
@@ -637,6 +732,8 @@ export function validateCourseForm(
     creating: boolean;
     step?: number;
     only?: (overrideKey: string) => boolean;
+    /** Steps of the wizard (default: the base ones), to tell which step owns an issue. */
+    steps?: readonly CourseStep[];
   },
 ): FormIssue[] {
   const issues: FormIssue[] = [];
@@ -701,7 +798,12 @@ export function validateCourseForm(
     }
   }
   return issues.filter((issue) => {
-    if (context.step !== undefined && courseFieldStep(issue.field) !== context.step) return false;
+    if (
+      context.step !== undefined &&
+      courseFieldStep(issue.field, context.steps) !== context.step
+    ) {
+      return false;
+    }
     if (context.only) {
       const key = courseOverrideKeyOf(issue.field);
       return key !== null && context.only(key);
@@ -718,6 +820,7 @@ export function courseValueText(
   t: (key: string, params?: Record<string, unknown>) => string,
   locale: string,
 ): string {
+  if (key === 'competences') return competencesText(value, reference, t, locale);
   if (value === null || value === undefined || value === '') return t('admin.override.empty');
   if (Array.isArray(value) && value.length === 0) return t('admin.override.empty');
   switch (key) {
@@ -765,6 +868,50 @@ export function completenessFieldLabel(
     });
   }
   return key;
+}
+
+/**
+ * `Framework: label, label; Framework: …` of tags (references, or the API's tag objects,
+ * which carry their own labels), in the display order of the frameworks; "None" without any.
+ */
+export function competencesText(
+  value: unknown,
+  reference: Pick<AdminCourseReference, 'competence_frameworks'> | null | undefined,
+  t: (key: string, params?: Record<string, unknown>) => string,
+  locale: string,
+): string {
+  const refs = competenceRefs(value);
+  if (!refs.length) return t('admin.courses.competences.none');
+  const own = new Map<string, string>();
+  if (Array.isArray(value)) {
+    for (const v of value) {
+      if (typeof v === 'object' && v !== null && 'label' in v) {
+        const tag = v as { framework: string; code: string; label: AdminLabel };
+        own.set(`${tag.framework}:${tag.code}`, adminLabel(tag.label, locale));
+      }
+    }
+  }
+  const frameworks = [...(reference?.competence_frameworks ?? [])].sort(
+    (a, b) => a.sort_order - b.sort_order || a.key.localeCompare(b.key),
+  );
+  const parts: string[] = [];
+  const done = new Set<string>();
+  const labelOf = (framework: AdminCompetenceFrameworkReference | undefined, ref: string) => {
+    const code = ref.slice(ref.indexOf(':') + 1);
+    const term = framework?.terms.find((x) => x.code === code);
+    return (term ? adminLabel(term.label, locale) : own.get(ref)) || own.get(ref) || code;
+  };
+  for (const framework of frameworks) {
+    const mine = refs.filter((r) => r.startsWith(`${framework.key}:`));
+    if (!mine.length) continue;
+    mine.forEach((r) => done.add(r));
+    parts.push(
+      `${adminLabel(framework.title, locale)}: ${mine.map((r) => labelOf(framework, r)).join(', ')}`,
+    );
+  }
+  const rest = refs.filter((r) => !done.has(r));
+  if (rest.length) parts.push(rest.map((r) => labelOf(undefined, r)).join(', '));
+  return parts.join('; ');
 }
 
 /** `Label: value; …` of attribute values, in definition order. */

@@ -13,6 +13,12 @@ import type {
 } from '@oecp/schemas';
 import { sql } from 'kysely';
 import { loadAttributeDefinitions } from '../attributes/attribute-definitions.js';
+import {
+  type CourseCompetenceRow,
+  type LoadedCompetenceFramework,
+  loadCompetenceFrameworks,
+  loadCourseCompetences,
+} from '../competences/competence-frameworks.js';
 import { type Db, KYSELY } from '../db/db.module.js';
 import { CourseSearchSql, type FacetKey } from './search-sql.js';
 
@@ -81,9 +87,13 @@ export interface CardOfferingRow {
 export interface SearchResultRows {
   ids: string[];
   total: number;
-  /** Fixed facets and `attr:<key>` facets of filterable definitions. */
+  /** Fixed facets, `attr:<key>` and `comp:<key>` facets of filterable definitions and frameworks. */
   facets: Map<FacetKey, { value: string; count: number }[]>;
   definitions: AttributeDefinition[];
+  /** Enabled competence frameworks (labels of facet terms). */
+  frameworks: LoadedCompetenceFramework[];
+  /** Tags of the page's courses in frameworks with `show_as_tag`, by course id. */
+  competences: Map<string, CourseCompetenceRow[]>;
   courses: CardCourseRow[];
   texts: CardTextRow[];
   isced: IscedRow[];
@@ -165,6 +175,8 @@ export interface CourseDetailRows {
   isced: IscedRow[];
   offerings: DetailOfferingRow[];
   definitions: AttributeDefinition[];
+  /** Every tag of the course in an enabled framework. */
+  competences: CourseCompetenceRow[];
 }
 
 export interface SuggestRow {
@@ -191,6 +203,8 @@ export interface ReferenceRows {
   isced: { code: string; label: LocalizedLabel }[];
   languages: string[];
   definitions: AttributeDefinition[];
+  /** Enabled competence frameworks. */
+  frameworks: LoadedCompetenceFramework[];
 }
 
 /** Delivery modes of an offering `o`, as a JSON array ordered by `sort_order`. */
@@ -214,8 +228,11 @@ export class CatalogueRepository {
   constructor(@Inject(KYSELY) private readonly db: Db) {}
 
   async search(search: NormalizedCourseSearch, today: string): Promise<SearchResultRows> {
-    const definitions = await loadAttributeDefinitions(this.db);
-    const plan = new CourseSearchSql(search, today, definitions);
+    const [definitions, frameworks] = await Promise.all([
+      loadAttributeDefinitions(this.db),
+      loadCompetenceFrameworks(this.db, { enabledOnly: true }),
+    ]);
+    const plan = new CourseSearchSql(search, today, definitions, frameworks);
     const facetKeys = plan.facetKeys();
     const [page, count, ...facetRows] = await Promise.all([
       plan.pageQuery().execute(this.db),
@@ -236,6 +253,8 @@ export class CatalogueRepository {
         total,
         facets,
         definitions,
+        frameworks,
+        competences: new Map(),
         courses: [],
         texts: [],
         isced: [],
@@ -243,7 +262,7 @@ export class CatalogueRepository {
       };
     }
     const langs = [...new Set([search.locale, 'en'])];
-    const [courses, texts, isced, offerings] = await Promise.all([
+    const [courses, texts, isced, offerings, competences] = await Promise.all([
       sql<CardCourseRow>`SELECT c.id, c.ext_id, c.kind, c.ects, c.level, c.levels, c.attributes,
           ${IMAGE_COLUMNS}, org.id AS org_id, org.slug AS org_slug, org.name AS org_name,
           org.country_code AS org_country_code
@@ -262,12 +281,15 @@ export class CatalogueRepository {
         WHERE o.course_id = ANY(${ids}::uuid[]) AND o.status = 'published'
           AND o.deleted_at IS NULL AND o.end_date >= ${today}::date
         ORDER BY o.start_date, o.end_date, o.id`.execute(this.db),
+      loadCourseCompetences(this.db, ids, { tagsOnly: true }),
     ]);
     return {
       ids,
       total,
       facets,
       definitions,
+      frameworks,
+      competences,
       courses: courses.rows,
       texts: texts.rows,
       isced: isced,
@@ -297,7 +319,7 @@ export class CatalogueRepository {
       WHERE c.id = ${id}::uuid AND ${PUBLISHED}`.execute(this.db);
     const course = rows[0];
     if (!course) return null;
-    const [texts, isced, offerings, definitions] = await Promise.all([
+    const [texts, isced, offerings, definitions, competences] = await Promise.all([
       sql<DetailTextRow>`SELECT t.lang, t.title, t.abstract, t.description, t.learning_outcomes,
           t.prerequisites, t.assessment, t.mode_of_repetition, t.methods, t.literature,
           t.privacy_notice, t.remarks, t.keywords, t.is_machine_translated, t.updated_at
@@ -316,8 +338,16 @@ export class CatalogueRepository {
           AND (o.status = 'published' OR (o.status = 'cancelled' AND o.start_date >= ${today}::date))
         ORDER BY o.start_date, o.end_date, o.id`.execute(this.db),
       loadAttributeDefinitions(this.db),
+      loadCourseCompetences(this.db, [id]),
     ]);
-    return { course, texts: texts.rows, isced, offerings: offerings.rows, definitions };
+    return {
+      course,
+      texts: texts.rows,
+      isced,
+      offerings: offerings.rows,
+      definitions,
+      competences: competences.get(id) ?? [],
+    };
   }
 
   /**
@@ -359,7 +389,7 @@ export class CatalogueRepository {
   }
 
   async reference(): Promise<ReferenceRows> {
-    const [organizations, modes, isced, languages, definitions] = await Promise.all([
+    const [organizations, modes, isced, languages, definitions, frameworks] = await Promise.all([
       sql<ReferenceRows['organizations'][number]>`SELECT id, slug, name, country_code, logo_url,
           website_url, org_type, is_partner, parent_id, keycloak_idp_alias
         FROM organizations WHERE deleted_at IS NULL
@@ -376,6 +406,7 @@ export class CatalogueRepository {
         WHERE o.status = 'published' AND o.deleted_at IS NULL AND ${PUBLISHED}
         ORDER BY 1`.execute(this.db),
       loadAttributeDefinitions(this.db),
+      loadCompetenceFrameworks(this.db, { enabledOnly: true }),
     ]);
     return {
       organizations: organizations.rows,
@@ -383,6 +414,7 @@ export class CatalogueRepository {
       isced: isced.rows,
       languages: languages.rows.map((r) => r.lang),
       definitions,
+      frameworks,
     };
   }
 

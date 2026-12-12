@@ -115,6 +115,21 @@ describe('courseInput', () => {
       { code: '0613', is_primary: true },
     ]);
   });
+
+  it('takes competences as optional: absent stays absent, a list may be empty', () => {
+    expect('competences' in courseInput.parse(minimalCourse)).toBe(false);
+    expect(courseInput.parse({ ...minimalCourse, competences: [] }).competences).toEqual([]);
+    expect(
+      courseInput.parse({ ...minimalCourse, competences: ['greencomp:1.1'] }).competences,
+    ).toEqual(['greencomp:1.1']);
+    expect(courseInput.safeParse({ ...minimalCourse, competences: [''] }).success).toBe(false);
+    expect(
+      courseInput.safeParse({
+        ...minimalCourse,
+        competences: Array.from({ length: 201 }, (_, i) => `fw:${i}`),
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe('offeringInput', () => {
@@ -164,6 +179,19 @@ describe('override keys and patches', () => {
       'texts.ca.keywords',
     );
     expect(courseOverrideKey({ kind: 'course', field: 'status' })).toBe('status');
+  });
+
+  it('accepts competences as a course override', () => {
+    expect(parseCourseOverrideKey('competences')).toEqual({ kind: 'course', field: 'competences' });
+    expect(
+      courseOverridesPatch.parse({ set: { competences: ['greencomp:1.1'] }, clear: [] }).set,
+    ).toEqual({ competences: ['greencomp:1.1'] });
+    expect(courseOverridesPatch.parse({ set: {}, clear: ['competences'] }).clear).toEqual([
+      'competences',
+    ]);
+    expect(courseOverridesPatch.safeParse({ set: { competences: 'greencomp:1.1' } }).success).toBe(
+      false,
+    );
   });
 
   it('validates values per key and normalises them', () => {

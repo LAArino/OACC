@@ -3,8 +3,8 @@
 
 # ADR-0019: Competence frameworks as versioned vocabularies in PostgreSQL, loaded from files
 
-- Status: Proposed (draft, not yet discussed)
-- Date: 2026-12-10
+- Status: Accepted
+- Date: 2026-12-12
 - Deciders: Lluís Alfons Ariño
 - Consulted: [Discussion #30](https://github.com/LAArino/OACC/discussions/30),
   [ADR-0010](0010-overrides-on-harvested-records.md),

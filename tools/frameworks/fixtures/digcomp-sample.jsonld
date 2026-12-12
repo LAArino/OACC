@@ -1,0 +1,64 @@
+{
+  "@context": {
+    "CompetenceArea": "CompetenceArea",
+    "Competence": "Competence",
+    "ProficiencyLevel": "ProficiencyLevel",
+    "CompetenceStatement": "CompetenceStatement",
+    "LearningOutcome": "LearningOutcome",
+    "Glossary": "Glossary"
+  },
+  "@graph": [
+    {
+      "@type": "CompetenceArea",
+      "@id": "CompetenceArea/2",
+      "name": "Second sample area",
+      "description": "Invented text, in the layout of the official file.  It has two sentences."
+    },
+    {
+      "@type": "CompetenceArea",
+      "@id": "CompetenceArea/1",
+      "name": "First sample area",
+      "description": "Invented text for the first area."
+    },
+    {
+      "@type": "Competence",
+      "@id": "Competence/1.10",
+      "name": "Tenth sample competence",
+      "description": "Sorted after 1.2.",
+      "competence_area_id": "CompetenceArea/1"
+    },
+    {
+      "@type": "Competence",
+      "@id": "Competence/1.2",
+      "name": "Second sample competence",
+      "description": "Invented text.",
+      "competence_area_id": "CompetenceArea/1"
+    },
+    {
+      "@type": "Competence",
+      "@id": "Competence/2.1",
+      "name": " Sample competence of the second area ",
+      "description": "Invented text.",
+      "competence_area_id": "CompetenceArea/2"
+    },
+    {
+      "@type": "ProficiencyLevel",
+      "@id": "ProficiencyLevel/Basic_1",
+      "four_levels_name": "Basic"
+    },
+    {
+      "@type": "CompetenceStatement",
+      "@id": "CompetenceStatement/CS1.2.01",
+      "description": "Ignored by the generator.",
+      "competence_area_id": "CompetenceArea/1",
+      "competence_id": "Competence/1.2"
+    },
+    {
+      "@type": "LearningOutcome",
+      "@id": "LearningOutcome/LO1.2.01",
+      "description": "Ignored by the generator.",
+      "competence_id": "Competence/1.2"
+    },
+    { "@type": "Glossary", "@id": "Glossary/Sample", "explanation": "Ignored by the generator." }
+  ]
+}

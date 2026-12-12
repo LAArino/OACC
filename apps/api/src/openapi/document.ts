@@ -6,7 +6,7 @@
  * `pnpm openapi:generate` writes the same documents to `docs/api/`.
  */
 import { readFileSync } from 'node:fs';
-import { MAINTENANCE_JOB_NAME_PATTERN } from '@oecp/schemas';
+import { COMPETENCE_FRAMEWORK_KEY_PATTERN, MAINTENANCE_JOB_NAME_PATTERN } from '@oecp/schemas';
 import type { z } from 'zod';
 import { ON_DEMAND_JOBS } from '../maintenance/maintenance.constants.js';
 import { componentSchemas, inlineSchema, type JsonSchema, schemaRef } from './components.js';
@@ -80,6 +80,13 @@ const PATH_PARAMETERS: Readonly<Record<PathParameter, JsonSchema>> = {
     required: true,
     description: 'Keycloak user id (`sub` claim).',
     schema: { type: 'string', pattern: '^[A-Za-z0-9-]{1,64}$' },
+  },
+  CompetenceFrameworkKey: {
+    name: 'key',
+    in: 'path',
+    required: true,
+    description: 'Framework key; unknown or malformed keys answer 404.',
+    schema: { type: 'string', pattern: COMPETENCE_FRAMEWORK_KEY_PATTERN.source },
   },
   MaintenanceJobName: {
     name: 'name',
@@ -249,7 +256,7 @@ function errorResponse(status: number, description: string, operationId: string)
 const CSV_MULTIPART_BODY: JsonSchema = {
   required: true,
   description:
-    'At least one of the file parts `courses` and `offerings` (one file each, UTF-8 CSV, template 1.3; 1.0, 1.1 and 1.2 accepted). No other parts.',
+    'At least one of the file parts `courses` and `offerings` (one file each, UTF-8 CSV, template 1.4; 1.0 to 1.3 accepted). No other parts.',
   content: {
     'multipart/form-data': {
       schema: {
@@ -331,7 +338,11 @@ function operationObject(api: ApiName, op: OperationSpec): Record<string, unknow
   }
   const errors: Record<number, string> = { ...op.errors };
   const hasUuidParam = (op.params ?? []).some(
-    (p) => p !== 'PublicCourseId' && p !== 'AdminSub' && p !== 'MaintenanceJobName',
+    (p) =>
+      p !== 'PublicCourseId' &&
+      p !== 'AdminSub' &&
+      p !== 'MaintenanceJobName' &&
+      p !== 'CompetenceFrameworkKey',
   );
   const takesInput = op.query !== undefined || op.body !== undefined || hasUuidParam;
   if (takesInput && errors[400] === undefined)
@@ -427,6 +438,7 @@ const TAG_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Channel C: courses written through the web form, overrides on harvested ones, history (spec §6.4, §8.3).',
   Offerings: 'Channel C: offerings of a course, overrides on harvested ones (spec §6.4, §8.3).',
   'Network status': 'Health of the data supply of every organization (spec §8.4).',
+  'Competence frameworks': 'Loaded competence frameworks and switching them on and off (ADR-0019).',
   Maintenance: 'Runs of the worker maintenance jobs and on-demand runs (spec §10).',
 };
 

@@ -20,6 +20,11 @@ import {
 } from '@oecp/schemas';
 import { type Kysely, sql } from 'kysely';
 import { loadAttributeDefinitions } from '../../attributes/attribute-definitions.js';
+import {
+  loadCompetenceFrameworks,
+  loadCourseCompetences,
+  toAdminCompetenceReference,
+} from '../../competences/competence-frameworks.js';
 import type { Database, OverrideMap } from '../../db/database.js';
 import { type Db, KYSELY } from '../../db/db.module.js';
 import { HARVESTER_ACTOR } from '../../ingestion/canonical-writer.service.js';
@@ -151,7 +156,7 @@ export class CoursesRepository {
   }
 
   async reference(organization: FormOrganization): Promise<AdminReference> {
-    const [modes, isced, definitions, sessions, units] = await Promise.all([
+    const [modes, isced, definitions, sessions, units, frameworks] = await Promise.all([
       this.db
         .selectFrom('delivery_modes')
         .select(['code', 'label'])
@@ -170,6 +175,7 @@ export class CoursesRepository {
         .orderBy('ext_id')
         .execute(),
       this.teachingUnits(organization.id),
+      loadCompetenceFrameworks(this.db),
     ]);
     return {
       organization_id: organization.id,
@@ -194,6 +200,7 @@ export class CoursesRepository {
       teaching_units: units,
       authoritative_channel: organization.authoritative_channel,
       form_mode: organization.form_mode,
+      competence_frameworks: toAdminCompetenceReference(frameworks),
     };
   }
 
@@ -350,7 +357,7 @@ export class CoursesRepository {
       .where('c.deleted_at', 'is', null)
       .executeTakeFirst();
     if (!row) return undefined;
-    const [texts, isced, offerings] = await Promise.all([
+    const [texts, isced, offerings, tags] = await Promise.all([
       db
         .selectFrom('course_texts')
         .select([
@@ -381,6 +388,7 @@ export class CoursesRepository {
         .orderBy('isced_code')
         .execute(),
       this.offerings(db, { courseId: id }),
+      loadCourseCompetences(db, [id]),
     ]);
     const completeness = (await loadCompleteness(db, [id])).get(id) ?? {
       complete: false,
@@ -415,6 +423,13 @@ export class CoursesRepository {
       isced_codes: isced.map((c) => ({ code: c.isced_code, is_primary: c.is_primary })),
       instructors: row.instructors,
       attributes: row.attributes,
+      competences: (tags.get(id) ?? []).map((t) => ({
+        framework: t.framework,
+        code: t.code,
+        uri: t.uri,
+        label: t.label,
+        status: t.status,
+      })),
       texts: textMap,
       image: courseImageFromRow(row),
       completeness,

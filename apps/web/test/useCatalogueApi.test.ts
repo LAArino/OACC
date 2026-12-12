@@ -80,6 +80,46 @@ describe('createCatalogueApi', () => {
   });
 });
 
+describe('normalisation of competences (ADR-0019)', () => {
+  const tag = {
+    framework: 'gc',
+    code: '1.1',
+    uri: null,
+    label: { en: 'Valuing' },
+    status: 'active',
+  };
+
+  it('keeps well-formed tags, facets and frameworks, drops the rest', () => {
+    const result = normalizeSearchResponse({
+      items: [{ id: '1', competences: [tag, { framework: 'gc' }, 'x', null] }],
+      facets: {
+        competences: {
+          gc: [{ value: '1.1', count: 2 }, { count: 1 }, null],
+          bad: 'nope',
+        },
+      },
+    });
+    expect(result.items[0]!.competences).toEqual([tag]);
+    expect(result.facets.competences).toEqual({ gc: [{ value: '1.1', count: 2 }], bad: [] });
+    const reference = normalizeReference({
+      competence_frameworks: [
+        { key: 'gc', title: { en: 'GC' }, filterable: true, terms: [{ code: '1' }, { nope: 1 }] },
+        { title: 'no key' },
+      ],
+    });
+    expect(reference.competence_frameworks).toHaveLength(1);
+    expect(reference.competence_frameworks![0]).toMatchObject({
+      key: 'gc',
+      filterable: true,
+      show_as_tag: false,
+      sort_order: 0,
+      terms: [{ code: '1', parents: [] }],
+    });
+    const course = normalizeCourse({ id: '1', competences: [tag] } as unknown as CourseDetail);
+    expect(course.competences).toEqual([tag]);
+  });
+});
+
 describe('normalisation', () => {
   it('fills missing arrays, facets and paging', () => {
     const result = normalizeSearchResponse({
@@ -97,6 +137,7 @@ describe('normalisation', () => {
       level: [],
       kind: [],
       attributes: {},
+      competences: {},
     });
     expect(result.items[0]).toMatchObject({
       isced_broad_fields: [],
@@ -106,6 +147,7 @@ describe('normalisation', () => {
       offerings_count: 0,
       levels: [],
       attributes: [],
+      competences: [],
     });
     expect(result.items[0]!.kind).toBeUndefined();
     expect(normalizeSearchResponse('nonsense').items).toEqual([]);
@@ -123,7 +165,7 @@ describe('normalisation', () => {
       delivery_modes: [],
       application_instructions: {},
     });
-    expect(course).toMatchObject({ levels: [], attributes: [] });
+    expect(course).toMatchObject({ levels: [], attributes: [], competences: [] });
     expect(course.kind).toBeUndefined();
     expect(normalizeReference(undefined)).toEqual({
       organizations: [],
@@ -133,6 +175,7 @@ describe('normalisation', () => {
       levels: [],
       kinds: [],
       attribute_definitions: [],
+      competence_frameworks: [],
     });
   });
 

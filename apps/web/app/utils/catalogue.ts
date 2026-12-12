@@ -4,6 +4,8 @@
 // are unit-testable in Node.
 import type {
   AttributeDefinition,
+  CompetenceFramework,
+  CompetenceTag,
   CourseAttribute,
   FacetValue,
   Label,
@@ -34,6 +36,10 @@ const ATTR_KEYS_MAX = 20;
 export const ECTS_MAX = 120;
 export const PAGE_MAX = 500;
 const LIST_MAX = 50;
+/** Query parameter of competence filters (ADR-0019): `competence=<framework>:<code>`. */
+export const COMPETENCE_PARAM = 'competence';
+/** `<framework>:<code>`, as `COMPETENCE_REFERENCE_PATTERN` in @oecp/schemas. */
+const COMPETENCE_REF = /^[a-z][a-z0-9_]{1,39}:[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 
 /** Shapes accepted per list filter, matching `courseSearchQuery` in @oecp/schemas. */
 const LIST_PATTERNS: Readonly<Record<ListFilter, RegExp>> = {
@@ -63,6 +69,7 @@ export function emptySearchState(): SearchState {
     level: [],
     kind: [],
     attrs: {},
+    competences: [],
     ectsMin: null,
     ectsMax: null,
     includePast: false,
@@ -124,6 +131,13 @@ export function parseSearchState(query: QueryLike): SearchState {
     state[key] = [...seen];
   }
   state.attrs = parseAttributes(query);
+  const refs = new Set<string>();
+  for (const v of values(query[COMPETENCE_PARAM])) {
+    const ref = v.trim();
+    if (COMPETENCE_REF.test(ref)) refs.add(ref);
+    if (refs.size >= LIST_MAX) break;
+  }
+  state.competences = [...refs];
   state.ectsMin = parseEcts(query.ects_min);
   state.ectsMax = parseEcts(query.ects_max);
   if (state.ectsMin !== null && state.ectsMax !== null && state.ectsMin > state.ectsMax) {
@@ -151,6 +165,7 @@ export function toRouteQuery(state: SearchState): Record<string, string | string
     const list = state.attrs[key];
     if (list?.length) query[`${ATTR_PREFIX}${key}`] = [...list];
   }
+  if (state.competences.length) query[COMPETENCE_PARAM] = [...state.competences].sort();
   if (state.ectsMin !== null) query.ects_min = String(state.ectsMin);
   if (state.ectsMax !== null) query.ects_max = String(state.ectsMax);
   if (state.includePast) query.upcoming = 'false';
@@ -218,6 +233,32 @@ export function restrictAttributes(
   return { ...state, attrs };
 }
 
+/** The state without one competence reference (chip removal); back to page 1. */
+export function withoutCompetence(state: SearchState, reference: string): SearchState {
+  return { ...state, competences: state.competences.filter((c) => c !== reference), page: 1 };
+}
+
+/**
+ * Keeps only the competence references the enabled frameworks know: the
+ * framework is listed in `/reference` and the code is one of its terms (a
+ * framework whose terms are not listed, being too large, keeps its references).
+ * Without a reference (`/reference` unavailable) the state is unchanged.
+ */
+export function restrictCompetences(
+  state: SearchState,
+  frameworks: readonly CompetenceFramework[] | null | undefined,
+): SearchState {
+  if (!frameworks) return state;
+  const competences = state.competences.filter((ref) => {
+    const at = ref.indexOf(':');
+    const framework = frameworks.find((f) => f.key === ref.slice(0, at));
+    if (!framework) return false;
+    const unlisted = !framework.terms.length && framework.term_count > 0;
+    return unlisted || framework.terms.some((t) => t.code === ref.slice(at + 1));
+  });
+  return { ...state, competences };
+}
+
 export function withPage(state: SearchState, page: number): SearchState {
   return { ...state, page };
 }
@@ -231,6 +272,7 @@ export function activeFilterCount(state: SearchState): number {
   return (
     LIST_FILTERS.reduce((n, key) => n + state[key].length, 0) +
     Object.values(state.attrs).reduce((n, list) => n + list.length, 0) +
+    state.competences.length +
     (state.ectsMin !== null ? 1 : 0) +
     (state.ectsMax !== null ? 1 : 0) +
     (state.includePast ? 1 : 0)
@@ -532,4 +574,115 @@ export function catalogueBackPath(
   }
   if (url.origin !== origin || url.pathname.replace(/\/$/, '') !== listPath) return undefined;
   return `${url.pathname}${url.search}`;
+}
+
+// ---------------------------------------------------------------------------
+// Competence frameworks (ADR-0019)
+
+/** A term of a framework as the filter panel shows it, with its narrower terms. */
+export interface CompetenceNode {
+  code: string;
+  /** `<framework>:<code>`, the value of the checkbox. */
+  ref: string;
+  label: string;
+  /** Courses matching; `null` when no facets are available. */
+  count: number | null;
+  checked: boolean;
+  children: CompetenceNode[];
+}
+
+/**
+ * Hierarchy of a framework's filter options. A term sits under its first listed
+ * broader term (once, so every checkbox is unique); a term without one is a top
+ * level node. With facets (`facet` defined) a term shows when it has a count or
+ * is selected (count 0 when only selected) and a broader term shows when it or
+ * a narrower one does; without facets every term shows, without counts. A
+ * framework whose terms are not listed shows its facet entries as a flat list.
+ */
+export function competenceFilterTree(
+  framework: Pick<CompetenceFramework, 'key' | 'terms'>,
+  facet: readonly FacetValue[] | undefined,
+  selected: readonly string[],
+  locale: string,
+): CompetenceNode[] {
+  const counts = facet ? new Map(facet.map((f) => [f.value, f.count])) : null;
+  const isSelected = (code: string) => selected.includes(`${framework.key}:${code}`);
+  const node = (code: string, label: string, children: CompetenceNode[]): CompetenceNode | null => {
+    const checked = isSelected(code);
+    const own = counts?.get(code);
+    const count = counts === null ? null : typeof own === 'number' ? own : checked ? 0 : null;
+    if (counts !== null && count === null && !children.length) return null;
+    return {
+      code,
+      ref: `${framework.key}:${code}`,
+      label,
+      count: counts === null ? null : (count ?? 0),
+      checked,
+      children,
+    };
+  };
+  if (!framework.terms.length) {
+    if (!facet) return [];
+    return facet
+      .map((f) => node(f.value, labelText(f.label, locale) ?? f.value, []))
+      .filter((n): n is CompetenceNode => n !== null);
+  }
+  const codes = new Set(framework.terms.map((t) => t.code));
+  const parentOf = (t: CompetenceFramework['terms'][number]) =>
+    t.parents.find((p) => p !== t.code && codes.has(p)) ?? null;
+  const build = (
+    term: CompetenceFramework['terms'][number],
+    path: Set<string>,
+  ): CompetenceNode | null => {
+    const next = new Set(path).add(term.code);
+    const children = framework.terms
+      .filter((c) => parentOf(c) === term.code && !next.has(c.code))
+      .map((c) => build(c, next))
+      .filter((n): n is CompetenceNode => n !== null);
+    return node(term.code, labelText(term.label, locale) ?? term.code, children);
+  };
+  return framework.terms
+    .filter((t) => parentOf(t) === null)
+    .map((t) => build(t, new Set()))
+    .filter((n): n is CompetenceNode => n !== null);
+}
+
+/** Label of a competence reference (`<framework>:<code>`) from `/reference`; undefined when unknown. */
+export function competenceLabel(
+  frameworks: readonly CompetenceFramework[] | null | undefined,
+  reference: string,
+  locale: string,
+): { framework: string | undefined; term: string | undefined } {
+  const at = reference.indexOf(':');
+  const framework = frameworks?.find((f) => f.key === reference.slice(0, at));
+  const term = framework?.terms.find((t) => t.code === reference.slice(at + 1));
+  return {
+    framework: framework ? labelText(framework.title, locale) : undefined,
+    term: term ? labelText(term.label, locale) : undefined,
+  };
+}
+
+/** A tag of a course as the card and the course page show it. */
+export interface CompetenceTagView {
+  framework: string;
+  code: string;
+  ref: string;
+  label: string;
+  obsolete: boolean;
+}
+
+/** Competence tags of a course in a displayed language; malformed entries are dropped. */
+export function competenceTagViews(
+  tags: readonly CompetenceTag[] | null | undefined,
+  locale: string,
+): CompetenceTagView[] {
+  return (Array.isArray(tags) ? tags : [])
+    .filter((c) => c && typeof c.framework === 'string' && typeof c.code === 'string')
+    .map((c) => ({
+      framework: c.framework,
+      code: c.code,
+      ref: `${c.framework}:${c.code}`,
+      label: labelText(c.label, locale) ?? c.code,
+      obsolete: c.status === 'obsolete',
+    }));
 }

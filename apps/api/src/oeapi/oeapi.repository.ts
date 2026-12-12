@@ -5,6 +5,7 @@
  */
 import { Inject, Injectable } from '@nestjs/common';
 import { type RawBuilder, sql } from 'kysely';
+import { loadCourseCompetences } from '../competences/competence-frameworks.js';
 import { type Db, KYSELY } from '../db/db.module.js';
 import type {
   AcademicSessionRow,
@@ -166,7 +167,7 @@ export class OeapiRepository {
   /** Bundles of the published courses among `ids`, in the order of `ids`. */
   async courseBundles(ids: string[]): Promise<CourseBundle[]> {
     if (ids.length === 0) return [];
-    const [courses, texts, isced, offerings] = await Promise.all([
+    const [courses, texts, isced, offerings, competences] = await Promise.all([
       sql<CourseRow>`SELECT c.id, c.organization_id, c.teaching_unit_id, c.ext_id, c.kind, c.ects,
           c.level, c.levels, c.attributes, c.eqf_level, c.teaching_hours, c.info_url, c.contact_email,
           c.instructors, c.image_key, c.image_alt, c.image_decorative, c.image_credit,
@@ -184,6 +185,7 @@ export class OeapiRepository {
       sql<OfferingRow>`SELECT ${OFFERING_COLUMNS} FROM course_offerings o
         WHERE o.course_id = ANY(${ids}::uuid[]) AND ${VISIBLE_OFFERING}
         ORDER BY o.course_id, o.start_date, o.end_date, o.id`.execute(this.db),
+      loadCourseCompetences(this.db, ids),
     ]);
     const byCourse = <T extends { course_id: string }>(rows: T[], id: string) =>
       rows.filter((r) => r.course_id === id);
@@ -197,6 +199,14 @@ export class OeapiRepository {
               texts: byCourse(texts.rows, id),
               isced: byCourse(isced.rows, id),
               offerings: byCourse(offerings.rows, id),
+              competences: (competences.get(id) ?? []).map((r) => ({
+                framework: r.framework,
+                frameworkVersion: r.framework_version,
+                code: r.code,
+                uri: r.uri,
+                label: r.label,
+                status: r.status,
+              })),
             },
           ]
         : [];

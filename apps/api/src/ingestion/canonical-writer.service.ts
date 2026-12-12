@@ -20,8 +20,18 @@ import {
 } from '@oecp/schemas';
 import { sql, type Transaction } from 'kysely';
 import { loadAttributeDefinitions } from '../attributes/attribute-definitions.js';
+import {
+  type LoadedCompetenceFramework,
+  loadCompetenceFrameworks,
+  loadCourseCompetences,
+} from '../competences/competence-frameworks.js';
 import type { Database, HistoryEntityType } from '../db/database.js';
 import { type Db, KYSELY } from '../db/db.module.js';
+import {
+  checkCourseCompetences,
+  enabledCompetenceRefs,
+  replaceCompetenceLinks,
+} from './course-competences.js';
 import { loadCompleteness } from './handbook-completeness.js';
 import { jcsSha256 } from './jcs.js';
 import { minimiseRawPayload } from './oeapi/raw-payload.js';
@@ -65,6 +75,7 @@ const COURSE_OVERRIDABLE = [
   'contact_email',
   'isced_codes',
   'instructors',
+  'competences',
 ] as const;
 
 const TEXT_OVERRIDABLE = [
@@ -181,6 +192,8 @@ export interface CourseEffective {
   contact_email: string | null;
   isced_codes: string[];
   instructors: string[];
+  /** `<framework>:<code>` tags in enabled frameworks (link table, like `isced_codes`). */
+  competences: string[];
 }
 
 export interface TextEffective {
@@ -278,6 +291,8 @@ export class CanonicalWriter {
   private bound: Trx | null = null;
   /** Definitions read once per bound transaction (an upload sees one consistent set). */
   private definitions: AttributeDefinition[] | null = null;
+  /** Competence frameworks, read once per bound transaction likewise. */
+  private competenceFrameworks: LoadedCompetenceFramework[] | null = null;
   /** `OECP_PUBLISH_RULE` (decision 21c). */
   readonly publishRule: PublishRuleMode;
 
@@ -382,7 +397,7 @@ export class CanonicalWriter {
   ): Promise<UpsertResult> {
     const contentHash = jcsSha256(course);
     return this.run(async (trx) => {
-      await this.checkAttributes(trx, course);
+      const attributeErrors = await this.attributeErrors(trx, course);
       const found = await trx
         .selectFrom('courses')
         .select(['id', 'status', 'content_hash', 'overrides', 'absent_count', 'deleted_at'])
@@ -390,6 +405,24 @@ export class CanonicalWriter {
         .where('ext_id', '=', course.ext_id)
         .forUpdate()
         .executeTakeFirst();
+      // New input is checked strictly (every error reported); the normalised list
+      // (URIs resolved, deduplicated, ordered) is the source value.
+      let sourceCompetences: string[] | undefined;
+      let competenceErrors: ProblemError[] = [];
+      if (course.competences !== undefined) {
+        const checked = await checkCourseCompetences(
+          trx,
+          course.competences,
+          found ? await enabledCompetenceRefs(trx, found.id) : [],
+          '/competences',
+          await this.frameworks(trx),
+        );
+        if (checked.ok) sourceCompetences = checked.value;
+        else competenceErrors = checked.errors.map((e) => ({ ...e, ext_id: course.ext_id }));
+      }
+      if (attributeErrors.length > 0 || competenceErrors.length > 0) {
+        throw new CanonicalContentRejected([...attributeErrors, ...competenceErrors]);
+      }
       const revived = found?.deleted_at
         ? await this.reviveCourse(trx, ctx, found, course.ext_id)
         : false;
@@ -413,6 +446,8 @@ export class CanonicalWriter {
         contact_email: course.contact_email ?? null,
         isced_codes: course.isced_codes as unknown,
         instructors: course.instructors as unknown,
+        // Absent: the source says nothing, the tags stay as they are (unless overridden).
+        competences: sourceCompetences as string[] | undefined,
       };
       const effective = applyOverrides(source, existing?.overrides, COURSE_OVERRIDABLE);
       const levels = effectiveLevels(effective, existing?.overrides);
@@ -495,6 +530,16 @@ export class CanonicalWriter {
         }
         await this.writeTexts(trx, entityId, course.texts);
         await this.writeIsced(trx, entityId, effective.isced_codes);
+        if (Array.isArray(effective.competences)) {
+          // An override stored earlier is applied leniently (framework since disabled…).
+          await replaceCompetenceLinks(
+            trx,
+            entityId,
+            effective.competences,
+            ctx.actor,
+            await this.frameworks(trx),
+          );
+        }
       }
 
       await this.history(trx, ctx, 'course', entityId, course.ext_id, raw, 'accepted');
@@ -712,6 +757,7 @@ export class CanonicalWriter {
         .orderBy('is_primary', 'desc')
         .orderBy('isced_code')
         .execute();
+      const tags = (await loadCourseCompetences(trx, [courseId])).get(courseId) ?? [];
       const current: CourseEffective = {
         status: row.status,
         kind: row.kind,
@@ -725,6 +771,7 @@ export class CanonicalWriter {
         contact_email: row.contact_email,
         isced_codes: isced.map((r) => r.isced_code),
         instructors: row.instructors,
+        competences: tags.map((t) => `${t.framework}:${t.code}`),
       };
       const at = ctx.now.toISOString();
       const cleared = clearOverrides(row.overrides, change.clear);
@@ -736,6 +783,14 @@ export class CanonicalWriter {
         at,
       );
       const next = { ...current, ...cleared.restored, ...change.set } as CourseEffective;
+      // Clearing the override removes the tags of enabled frameworks, always: the
+      // source channel (OEAPI) never carries competences, so the source value
+      // recorded when the override was set (the tags the course had then) is not
+      // restored. A null source (a harvested course) lands on the same result.
+      if (change.clear.includes('competences') && !('competences' in change.set)) {
+        next.competences = [];
+      }
+      next.competences ??= [];
       if ('levels' in change.set || 'levels' in cleared.restored) {
         Object.assign(next, resolveLevels(null, next.levels ?? []));
       }
@@ -852,6 +907,15 @@ export class CanonicalWriter {
           .execute();
         if (!same(current.isced_codes, next.isced_codes)) {
           await this.writeIsced(trx, courseId, next.isced_codes);
+        }
+        if (!same(current.competences, next.competences)) {
+          await replaceCompetenceLinks(
+            trx,
+            courseId,
+            next.competences,
+            ctx.actor,
+            await this.frameworks(trx),
+          );
         }
         if (current.status !== status) {
           await this.auditStatus(trx, ctx, 'course', courseId, row, status);
@@ -1282,19 +1346,27 @@ export class CanonicalWriter {
 
   /**
    * Checks the source attributes against the alliance's definitions (decision 18);
-   * nothing to check (and no query) when the course has none.
+   * nothing to check (and no query) when the course has none. Returns the errors
+   * (pointers relative to the course DTO).
    */
-  private async checkAttributes(trx: Trx, course: Course): Promise<void> {
-    if (Object.keys(course.attributes ?? {}).length === 0) return;
+  private async attributeErrors(trx: Trx, course: Course): Promise<ProblemError[]> {
+    if (Object.keys(course.attributes ?? {}).length === 0) return [];
     const definitions =
       this.bound && this.definitions ? this.definitions : await loadAttributeDefinitions(trx);
     if (this.bound) this.definitions = definitions;
     const checked = buildAttributesSchema(definitions).safeParse(course.attributes);
-    if (checked.success) return;
-    const errors = issuesToProblemErrors(checked.error.issues, {
+    if (checked.success) return [];
+    return issuesToProblemErrors(checked.error.issues, {
       fallback: 'oecp.content.invalid_attribute_value',
     }).map((e) => ({ ...e, pointer: `/attributes${e.pointer ?? ''}`, ext_id: course.ext_id }));
-    throw new CanonicalContentRejected(errors);
+  }
+
+  /** Frameworks with their terms, read once per bound transaction. */
+  private async frameworks(trx: Trx): Promise<LoadedCompetenceFramework[]> {
+    if (this.bound && this.competenceFrameworks) return this.competenceFrameworks;
+    const loaded = await loadCompetenceFrameworks(trx);
+    if (this.bound) this.competenceFrameworks = loaded;
+    return loaded;
   }
 
   private async writeTexts(

@@ -98,6 +98,22 @@ export const ERROR_CODES = {
     severity: 'error',
     message: 'Attribute value is not one of the defined options',
   },
+  'oecp.content.unknown_competence': {
+    severity: 'error',
+    message: 'Unknown competence (not a term of a loaded competence framework)',
+  },
+  'oecp.content.competence_not_assignable': {
+    severity: 'error',
+    message: 'Courses cannot be tagged with this term (an area or a group); use its competences',
+  },
+  'oecp.content.obsolete_competence': {
+    severity: 'error',
+    message: 'Obsolete competence: a course keeps it but it cannot be added',
+  },
+  'oecp.content.competence_framework_disabled': {
+    severity: 'error',
+    message: 'The competence framework is not enabled',
+  },
   'oecp.content.invalid_code': {
     severity: 'error',
     message: 'Codes start with a letter or digit and use letters, digits, . _ / - (≤ 200)',
@@ -182,7 +198,7 @@ export const ERROR_CODES = {
   'oecp.csv.invalid_template_version': {
     severity: 'error',
     message:
-      'Expected template_version 1.0, 1.1, 1.2 or 1.3 (1.1 for kind, levels, attr_* and application_instructions_* columns; 1.2 for instructors and the handbook texts; 1.3 for the image columns)',
+      'Expected template_version 1.0, 1.1, 1.2, 1.3 or 1.4 (1.1 for kind, levels, attr_* and application_instructions_* columns; 1.2 for instructors and the handbook texts; 1.3 for the image columns; 1.4 for the competences column)',
   },
   'oecp.csv.conflicting_columns': {
     severity: 'error',

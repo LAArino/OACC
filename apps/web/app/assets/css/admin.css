@@ -677,3 +677,166 @@ button.button.button--danger-text[aria-disabled='true'] {
 .admin-muted {
   color: var(--c-muted);
 }
+
+/* Competence frameworks (alliance administrators) */
+
+.admin-frameworks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+.admin-framework h2 {
+  margin: 0 0 0.5rem;
+}
+.admin-framework h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 1.05rem;
+}
+.admin-framework h4 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+}
+.admin-framework__key {
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+.admin-framework__notice {
+  display: block;
+  margin-top: 0.25rem;
+}
+.admin-framework__hint {
+  display: block;
+}
+.admin-framework__controls {
+  margin-top: 1rem;
+}
+.admin-framework__order input {
+  width: 8rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-bg);
+}
+.admin-framework__order input[aria-invalid='true'] {
+  border: 2px solid var(--c-danger);
+}
+.admin-framework__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+.admin-framework__terms,
+.admin-framework__courses {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+.admin-framework__terms > li > p {
+  margin: 0.5rem 0 0.15rem;
+}
+.admin-framework__import,
+.admin-framework__obsolete {
+  margin-top: 1rem;
+}
+.admin-framework__import summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.admin-framework__obsolete {
+  border-left: 4px solid var(--c-notice-border);
+  background: var(--c-notice-bg);
+  padding: 0.5rem 1rem;
+}
+.admin-framework__obsolete h3 {
+  margin-top: 0.25rem;
+}
+
+/* A switch: a native checkbox (role="switch") drawn as a track with a knob. The
+   state is also written as text and the knob moves with a tick, so it never
+   rests on colour alone (WCAG 1.4.1). */
+.admin-switches {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2rem;
+}
+.admin-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+.admin-switch input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 3.25rem;
+  height: 1.75rem;
+  margin: 0;
+  border: 2px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-bg);
+  cursor: pointer;
+}
+.admin-switch input[type='checkbox']::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0.2rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background: var(--c-border);
+  transform: translateY(-50%);
+}
+.admin-switch input[type='checkbox']:checked {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+}
+.admin-switch input[type='checkbox']:checked::before {
+  left: calc(100% - 1.25rem);
+  background: var(--c-on-primary);
+}
+.admin-switch input[type='checkbox']:checked::after {
+  content: '\2713';
+  position: absolute;
+  top: 50%;
+  left: 0.5rem;
+  transform: translateY(-52%);
+  color: var(--c-on-primary);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.admin-switch input[type='checkbox']:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
+}
+.admin-switch input[type='checkbox']:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.admin-switch__label {
+  font-weight: 600;
+}
+.admin-switch__state {
+  min-width: 1.75rem;
+  color: var(--c-muted);
+}
+@media (forced-colors: active) {
+  .admin-switch input[type='checkbox']:checked {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .admin-switch input[type='checkbox']:checked::before {
+    background: HighlightText;
+  }
+}

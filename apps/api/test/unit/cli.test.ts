@@ -44,6 +44,9 @@ function handlers() {
     seedAttributeDefinitions: vi
       .fn<CliHandlers['seedAttributeDefinitions']>()
       .mockResolvedValue(EXIT.OK),
+    importCompetenceFramework: vi
+      .fn<CliHandlers['importCompetenceFramework']>()
+      .mockResolvedValue(EXIT.OK),
     importCourseImages: vi.fn<CliHandlers['importCourseImages']>().mockResolvedValue(EXIT.OK),
     bootstrapAllianceAdmin: vi
       .fn<CliHandlers['bootstrapAllianceAdmin']>()
@@ -143,6 +146,42 @@ describe('oecp command line', () => {
       file: resolve('x/a.json'),
       dryRun: true,
     });
+  });
+
+  it('parses import-competence-framework, resolving --file against the working directory', async () => {
+    const h = handlers();
+    await expect(
+      runProgram(
+        ['import-competence-framework', '--file', 'db/frameworks/greencomp.json'],
+        h,
+        capture().output,
+      ),
+    ).resolves.toBe(EXIT.OK);
+    expect(h.importCompetenceFramework).toHaveBeenCalledWith({
+      file: resolve('db/frameworks/greencomp.json'),
+      dryRun: false,
+      confirmObsolete: false,
+    });
+    await runProgram(
+      ['import-competence-framework', '--file', '/f.json', '--dry-run', '--confirm-obsolete'],
+      h,
+      capture().output,
+    );
+    expect(h.importCompetenceFramework).toHaveBeenLastCalledWith({
+      file: '/f.json',
+      dryRun: true,
+      confirmObsolete: true,
+    });
+  });
+
+  it.each([
+    [['import-competence-framework']],
+    [['import-competence-framework', '--dry-run']],
+    [['import-competence-framework', '--file', '/f.json', 'extra']],
+  ])('rejects %j with the usage exit code', async (argv) => {
+    const h = handlers();
+    await expect(runProgram(argv, h, capture().output)).resolves.toBe(EXIT.USAGE);
+    expect(h.importCompetenceFramework).not.toHaveBeenCalled();
   });
 
   it('parses import-course-images, resolving --dir against the working directory', async () => {

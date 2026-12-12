@@ -37,6 +37,14 @@ import {
   splitMultiValue,
 } from './csv.js';
 import type { CourseKind, CourseLevel, LifecycleStatus } from './enums.js';
+import {
+  checkCompetenceReferences,
+  COMPETENCES_MAX_PER_COURSE,
+  type CompetenceIndexFramework,
+  competenceUri,
+  parseCompetenceRef,
+  splitCompetenceCell,
+} from './competences.js';
 import { ERROR_CODES, type ErrorCode } from './error-codes.js';
 import { issuesToProblemErrors } from './problem.js';
 
@@ -100,6 +108,15 @@ export interface CsvReferenceData {
    * always passes the definitions).
    */
   attributeDefinitions?: readonly AttributeDefinition[];
+  /**
+   * The loaded competence frameworks, enabled or not (`/api/admin/v1/reference`
+   * `competence_frameworks` through `competenceIndex`, or the database). When
+   * given, the `competences` column is checked with
+   * `checkCompetenceReferences`, without the course's current tags (the browser
+   * does not know them; an obsolete term is left to the server). When absent
+   * each item must only be a `<framework>:<code>` reference or an http(s) URI.
+   */
+  competenceFrameworks?: readonly CompetenceIndexFramework[];
 }
 
 export interface CsvValidateOptions {
@@ -157,6 +174,12 @@ export interface NormalizedCourseRow {
    * empty cell (attribute removed). Keys without a column are untouched.
    */
   attributes: Record<string, AttributeValue | null>;
+  /**
+   * Template 1.4: the references of the `competences` column (`<framework>:<code>`,
+   * URIs resolved when frameworks were given); `[]` (empty cell) removes the
+   * course's tags of enabled frameworks; `undefined` (column absent) leaves them.
+   */
+  competences?: string[];
   /** The row as parsed (cells verbatim). */
   source: Record<string, string>;
 }
@@ -456,6 +479,7 @@ const MULTI_VALUE_COLUMNS = new Set([
   'delivery_modes',
   'levels',
   'instructors',
+  'competences',
 ]);
 const HEADER_CODES = new Set<ErrorCode>(['oecp.csv.missing_column', 'oecp.csv.unknown_column']);
 
@@ -630,6 +654,7 @@ export function validateCsvRows(
           isced: toSet(ref.iscedCodes),
           units: toSet(ref.teachingUnitCodes),
           definitions,
+          competences: ref.competenceFrameworks ?? null,
         })
       : validateOfferings(rows, options, out, info, {
           modes: toSet(ref.deliveryModes),
@@ -654,6 +679,7 @@ function validateCourses(
     isced: ReadonlySet<string> | null;
     units: ReadonlySet<string> | null;
     definitions: ReadonlyMap<string, AttributeDefinition> | null;
+    competences: readonly CompetenceIndexFramework[] | null;
   },
 ): NormalizedCourseRow[] {
   const file = 'courses';
@@ -748,6 +774,15 @@ function validateCourses(
       else out.add(issue(file, parsedCell.code, { row, column }, parsedCell.detail));
     }
 
+    let competences: string[] | undefined;
+    if (Object.hasOwn(cells, 'competences')) {
+      competences = checkCompetenceCell(
+        splitCompetenceCell(cells['competences'] ?? ''),
+        ref.competences,
+        (code, detail) => out.add(issue(file, code, { row, column: 'competences' }, detail)),
+      );
+    }
+
     let level = optional(cells, 'level', (x) => x as CourseLevel);
     let levels: CourseLevel[] | null | undefined =
       level === undefined ? undefined : level === null ? null : [level];
@@ -777,10 +812,39 @@ function validateCourses(
       texts,
       deleted_languages: deleted,
       attributes,
+      ...(competences === undefined ? {} : { competences }),
       source,
     });
   });
   return normalized;
+}
+
+/**
+ * The `competences` cell of a row, as references. With frameworks the shared
+ * check runs (every error reported, none of them for an obsolete term: the
+ * course's tags are not known here); without, each item must be a reference or
+ * an http(s) URI. Returns undefined after reporting.
+ */
+function checkCompetenceCell(
+  list: string[],
+  frameworks: readonly CompetenceIndexFramework[] | null,
+  report: (code: ErrorCode, detail: string) => void,
+): string[] | undefined {
+  if (list.length > COMPETENCES_MAX_PER_COURSE) {
+    report('oecp.content.invalid_value', `at most ${COMPETENCES_MAX_PER_COURSE} references`);
+    return undefined;
+  }
+  if (frameworks) {
+    const checked = checkCompetenceReferences(list, frameworks);
+    if (checked.ok) return checked.value;
+    for (const e of checked.errors) report(e.code, e.detail);
+    return undefined;
+  }
+  const bad = list.filter(
+    (x) => parseCompetenceRef(x) === null && !competenceUri.safeParse(x).success,
+  );
+  for (const x of bad) report('oecp.content.unknown_competence', x);
+  return bad.length > 0 ? undefined : list;
 }
 
 /** Template 1.3 image cells; alt and credit count only together with a URL. */
@@ -1094,15 +1158,37 @@ export function attributeExampleCell(definition: AttributeDefinition): string {
 }
 
 /**
+ * Example cell of the `competences` column: the first two active assignable
+ * terms of the first enabled framework; null when no framework is enabled.
+ */
+export function competenceExampleCell(
+  frameworks: readonly CompetenceIndexFramework[],
+): string | null {
+  const framework = frameworks.find((f) => f.enabled);
+  if (!framework) return null;
+  return framework.terms
+    .filter((t) => t.assignable && t.status === 'active')
+    .slice(0, 2)
+    .map((t) => `${framework.key}:${t.code}`)
+    .join('|');
+}
+
+/**
  * The template file (`courses.csv` or `offerings.csv`): header plus example row,
  * with BOM. `courses.csv` gets one `attr_<key>` column per given definition.
  */
 export function csvTemplate(
   kind: CsvFileKind,
-  options: { attributeDefinitions?: readonly AttributeDefinition[] } = {},
+  options: {
+    attributeDefinitions?: readonly AttributeDefinition[];
+    /** All loaded frameworks; `courses.csv` gets a `competences` column when one is enabled. */
+    competenceFrameworks?: readonly CompetenceIndexFramework[];
+  } = {},
 ): string {
   const example: Record<string, string> = { ...CSV_TEMPLATE_EXAMPLES[kind] };
   if (kind === 'courses') {
+    const cell = competenceExampleCell(options.competenceFrameworks ?? []);
+    if (cell !== null) example['competences'] = cell;
     for (const definition of sortAttributeDefinitions(options.attributeDefinitions ?? [])) {
       example[`attr_${definition.key}`] = attributeExampleCell(definition);
     }

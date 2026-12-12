@@ -13,6 +13,8 @@ import {
   KyselyOrganizationDirectory,
   ORGANIZATION_DIRECTORY,
 } from './auth/organization-directory.js';
+import { CompetenceFrameworksController } from './competence-frameworks/competence-frameworks.controller.js';
+import { CompetenceFrameworksAdminService } from './competence-frameworks/competence-frameworks.service.js';
 import { CsvIngestionModule } from '../ingestion/csv/csv-ingestion.module.js';
 import { MediaCoreModule } from '../media/media-core.module.js';
 import {
@@ -54,6 +56,7 @@ import { UploadsService } from './uploads/uploads.service.js';
     CourseImageController,
     OrganizationsController,
     NetworkStatusController,
+    CompetenceFrameworksController,
     MaintenanceController,
   ],
   providers: [
@@ -79,6 +82,7 @@ import { UploadsService } from './uploads/uploads.service.js';
     OrganizationsService,
     OrganizationAdminsService,
     NetworkStatusService,
+    CompetenceFrameworksAdminService,
   ],
 })
 export class AdminModule {}

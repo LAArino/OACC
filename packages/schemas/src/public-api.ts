@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: EUPL-1.2
 /** Query contracts of the anonymous APIs (spec §7 and §9). */
 import { z } from 'zod';
+import { COMPETENCE_REFERENCE_PATTERN, parseCompetenceRef } from './competences.js';
 import { courseKind, courseLevel } from './enums.js';
 import { OEAPI_V5_LEVELS, OEAPI_V5_MODES_OF_DELIVERY } from './oeapi-v5.js';
 import { deliveryModeCode, primaryLanguage, slug } from './primitives.js';
@@ -48,6 +49,12 @@ function collectAttributeFilters(input: unknown): unknown {
  * - `attr_<key>=<value>` (repeatable) filters by alliance attribute: values OR-ed
  *   within a key, keys AND-ed. Booleans take `true` or `false`; `enum`/`multi_enum`
  *   an option value. Parsed into `attributes`; keys without a definition are ignored.
+ * - `competence=<framework>:<code>` (repeatable, at most 50) filters by competence
+ *   tag (ADR-0019): values OR-ed within a framework, frameworks AND-ed. A term
+ *   matches the courses tagged with it or with any of its descendants (obsolete
+ *   descendants included), so an area finds the courses tagged with its
+ *   competences. A framework that is not enabled is ignored; a code that is not
+ *   an active term of an enabled framework matches nothing.
  * - `sort=deadline`: next upcoming `application_deadline` first, courses without one last.
  */
 export const courseSearchQuery = z.preprocess(
@@ -73,6 +80,7 @@ export const courseSearchQuery = z.preprocess(
         message: `At most ${MAX_ATTRIBUTE_FILTERS} attr_* filters`,
       })
       .default({}),
+    competence: list(z.string().trim().regex(COMPETENCE_REFERENCE_PATTERN)),
     sort: z.enum(['relevance', 'title', 'start_date', 'deadline']).optional(),
     page: z.coerce.number().int().min(1).max(500).default(1),
     pageSize: z.coerce.number().int().min(1).max(50).optional(),
@@ -97,6 +105,8 @@ export interface NormalizedCourseSearch {
   kind: string[];
   /** `attr_<key>` filters: key → accepted values. */
   attributes: Record<string, string[]>;
+  /** `competence` filters: framework key → term codes. */
+  competences: Record<string, string[]>;
   ectsMin: number | undefined;
   ectsMax: number | undefined;
   upcoming: boolean;
@@ -104,6 +114,18 @@ export interface NormalizedCourseSearch {
   page: number;
   pageSize: number;
   locale: string;
+}
+
+/** `competence` values grouped by framework, duplicates dropped. */
+export function groupCompetenceFilters(values: readonly string[]): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const value of values) {
+    const ref = parseCompetenceRef(value);
+    if (!ref) continue;
+    const codes = (out[ref.framework] ??= []);
+    if (!codes.includes(ref.code)) codes.push(ref.code);
+  }
+  return out;
 }
 
 export function normalizeCourseSearch(query: CourseSearchQuery): NormalizedCourseSearch {
@@ -120,6 +142,7 @@ export function normalizeCourseSearch(query: CourseSearchQuery): NormalizedCours
     attributes: Object.fromEntries(
       Object.entries(query.attributes).filter(([, values]) => values.length > 0),
     ),
+    competences: groupCompetenceFilters(query.competence),
     ectsMin: query.ectsMin ?? query.ects_min,
     ectsMax: query.ectsMax ?? query.ects_max,
     upcoming: query.upcoming ?? !query.includeUnscheduled,

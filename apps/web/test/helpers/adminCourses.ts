@@ -3,7 +3,10 @@
 // organization reference), shaped like the contract the web app codes against.
 import type { CourseImage } from '@oecp/schemas';
 import type {
+  AdminCompetenceFrameworkReference,
+  AdminCompetenceTerm,
   AdminCourse,
+  AdminCourseCompetence,
   AdminCourseList,
   AdminCourseListItem,
   AdminCourseReference,
@@ -101,10 +104,62 @@ export function reference(overrides: Partial<AdminCourseReference> = {}): AdminC
       },
     ],
     teaching_units: [{ id: UNIT_ID, ext_id: 'ETSE', name: { en: 'School of Engineering' } }],
+    competence_frameworks: [],
     authoritative_channel: 'form',
     form_mode: 'write',
     ...overrides,
   };
+}
+
+/** A framework of the form reference (`competence_frameworks`): GreenComp-like, with one obsolete term. */
+export function competenceFramework(
+  overrides: Partial<AdminCompetenceFrameworkReference> = {},
+): AdminCompetenceFrameworkReference {
+  const term = (
+    code: string,
+    label: string,
+    extra: Partial<AdminCompetenceTerm> = {},
+  ): AdminCompetenceTerm => ({
+    code,
+    kind: 'competence',
+    assignable: true,
+    parents: [code.split('.')[0] ?? ''],
+    uri: null,
+    label: { en: label },
+    description: null,
+    status: 'active',
+    ...extra,
+  });
+  const area = (code: string, label: string): AdminCompetenceTerm =>
+    term(code, label, { kind: 'area', assignable: false, parents: [] });
+  return {
+    key: 'greencomp',
+    version: '1.0',
+    title: { en: 'GreenComp' },
+    enabled: true,
+    sort_order: 0,
+    terms: [
+      area('1', 'Embodying sustainability values'),
+      term('1.1', 'Valuing sustainability', {
+        description: { en: 'Reflect on personal values.' },
+      }),
+      term('1.2', 'Supporting fairness'),
+      area('2', 'Embracing complexity in sustainability'),
+      term('2.1', 'Systems thinking', { description: { en: 'Look at the whole system.' } }),
+      term('2.9', 'Old competence', { status: 'obsolete' }),
+    ],
+    ...overrides,
+  };
+}
+
+/** A tag of a course (`competences` of the admin course record). */
+export function courseTag(
+  code: string,
+  label: string,
+  status: 'active' | 'obsolete' = 'active',
+  framework = 'greencomp',
+): AdminCourseCompetence {
+  return { framework, code, uri: null, label: { en: label }, status };
 }
 
 export function offering(overrides: Partial<AdminOffering> = {}): AdminOffering {
@@ -168,6 +223,7 @@ export function course(overrides: Partial<AdminCourse> = {}): AdminCourse {
     teaching_unit_ext_id: 'ETSE',
     isced_codes: [{ code: '0541', is_primary: true }],
     attributes: { hub: 'digital' },
+    competences: [],
     texts: {
       en: {
         title: 'Applied statistics',

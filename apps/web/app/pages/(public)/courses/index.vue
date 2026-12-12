@@ -19,10 +19,13 @@ const listPath = computed(() => localePath('/courses'));
 const { data: reference } = await useCatalogueReference();
 const labels = useCatalogueLabels(() => reference.value);
 
-// Attribute filters the alliance schema does not offer are dropped before they
+// Attribute and competence filters the deployment does not offer are dropped before they
 // reach the API (the URL is user input).
 const state = computed(() =>
-  restrictAttributes(parseSearchState(route.query), reference.value?.attribute_definitions),
+  restrictCompetences(
+    restrictAttributes(parseSearchState(route.query), reference.value?.attribute_definitions),
+    reference.value?.competence_frameworks,
+  ),
 );
 const apiKey = computed(() => queryString(toApiQuery(state.value)));
 

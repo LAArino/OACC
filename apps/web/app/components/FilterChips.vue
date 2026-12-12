@@ -15,7 +15,7 @@ const props = defineProps<{
   listPath: string;
 }>();
 const emit = defineEmits<{ navigate: [] }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const labels = useCatalogueLabels(() => props.reference);
 
 interface Chip {
@@ -95,6 +95,14 @@ const chips = computed<Chip[]>(() => {
         to: link(withoutAttribute(s, key, value)),
       });
     }
+  }
+  for (const ref of s.competences) {
+    const names = competenceLabel(props.reference?.competence_frameworks, ref, locale.value);
+    list.push({
+      key: `competence:${ref}`,
+      text: names.framework && names.term ? t('chips.competence', names) : ref,
+      to: link(withoutCompetence(s, ref)),
+    });
   }
   if (s.ectsMin !== null) {
     list.push({

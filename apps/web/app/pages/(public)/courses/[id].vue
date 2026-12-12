@@ -149,6 +149,29 @@ const attributes = computed(() =>
     };
   }),
 );
+/**
+ * Competence tags of the course by framework (ADR-0019), for the frameworks the
+ * reference marks as shown (none while `/reference` is unavailable). An active
+ * tag links to the catalogue filtered by it; an obsolete one does not.
+ */
+const competenceGroups = computed(() => {
+  const tags = competenceTagViews(course.value?.competences, locale.value);
+  return (reference.value?.competence_frameworks ?? [])
+    .filter((f) => f.show_as_tag)
+    .map((framework) => ({
+      framework,
+      title: labelText(framework.title, locale.value) ?? framework.key,
+      tags: tags
+        .filter((tag) => tag.framework === framework.key)
+        .map((tag) => ({
+          ...tag,
+          to: tag.obsolete
+            ? undefined
+            : `${localePath('/courses')}${queryString({ [COMPETENCE_PARAM]: tag.ref })}`,
+        })),
+    }))
+    .filter((group) => group.tags.length > 0);
+});
 const offerings = computed(() =>
   [...(course.value?.offerings ?? [])].sort((a, b) => a.start_date.localeCompare(b.start_date)),
 );
@@ -399,6 +422,29 @@ useHead({
       </div>
     </section>
 
+    <section
+      v-if="competenceGroups.length"
+      class="course__competences"
+      aria-labelledby="competences-heading"
+    >
+      <h2 id="competences-heading">{{ t('course.competencesHeading') }}</h2>
+      <section v-for="group in competenceGroups" :key="group.framework.key">
+        <h3 class="course__subheading">{{ group.title }}</h3>
+        <ul class="tag-list course__competence-tags">
+          <li v-for="tag in group.tags" :key="tag.ref">
+            <NuxtLink v-if="tag.to" :to="tag.to" :aria-current="undefined">{{
+              tag.label
+            }}</NuxtLink>
+            <template v-else>
+              {{ tag.label }}
+              <span class="course__obsolete">({{ t('course.competenceObsolete') }})</span>
+            </template>
+          </li>
+        </ul>
+      </section>
+      <CompetenceAttribution :frameworks="competenceGroups.map((g) => g.framework)" />
+    </section>
+
     <section class="course__offerings" aria-labelledby="offerings-heading">
       <h2 id="offerings-heading">
         {{ t('course.offeringsHeading', { n: offerings.length }, offerings.length) }}
@@ -463,6 +509,17 @@ useHead({
 .course__subheading {
   margin: 1rem 0 0.25rem;
   font-size: 1.05rem;
+}
+.course__competence-tags {
+  margin: 0.25rem 0 0;
+}
+.course__competence-tags a {
+  color: inherit;
+  text-decoration: underline;
+}
+.course__obsolete {
+  color: var(--c-muted);
+  font-size: 0.9em;
 }
 .course__info {
   margin: 0.75rem 0 0;

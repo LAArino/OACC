@@ -14,7 +14,12 @@ from 2026-10-14 (release 0.3.0, simulated data; `admin-maintenance.png` from
 the Maintenance page released in 0.4.0) and the **operations and API** screenshots
 from 2026-10-15 (release 0.5.0, now only `api-openapi-redoc.png`; the others
 were retaken on 2026-10-18, release 0.9.0). They illustrate the
-documentation; the product may change. None contains credentials.
+documentation; the product may change. None contains credentials. Five files were
+taken on 2026-12-12 from the development stack with the fictional example
+alliance 2026-27, for the unreleased competence-frameworks work
+(`public-catalogue-competences.png`, `public-course-competences.png`,
+`manual-competence-frameworks.png`, `manual-course-wizard-competences.png`, and the
+retaken `manual-csv-console.png`).
 
 Not retaken since 0.5.0: `api-openapi-redoc.png`. The 26 alert rules (group
 `oecp-certificates` included) and the *Certificates* row of "OECP overview"
@@ -31,6 +36,8 @@ enabled have their own screenshots below (`ops-grafana-logs.png`,
 | `public-home.png` | Home page: alliance logo, header image, search box, number of courses with upcoming offerings, quick links by field and by university. |
 | `public-catalogue-filters.png` | Course list with its own header image, filtered by an alliance attribute ("free course") and sorted by application deadline; filter chips, facet counts, hub and SDG tags on the cards. |
 | `public-course-page.png` | Course page of a real BIP: key facts, alliance attributes (hub, SDGs, competence framework, flags), texts, the offering with dates, application period, "How to apply" and the apply button. |
+| `public-catalogue-competences.png` | Course list of the example alliance filtered by the GreenComp area *Acting for sustainability* (taken 2026-12-12, unreleased): the GreenComp filter group with counts, the filter chip, cards with competence tags and the opened *About the competence frameworks* credit under the filters. |
+| `public-course-competences.png` | *Competences* section of a course page (taken 2026-12-12, unreleased): the GreenComp tags, each linking to the filtered list, and the attribution with the licence link. |
 | `public-catalogue-mobile.png` | Course list at phone width (header image, search, filters). |
 
 ## Administration panel
@@ -118,10 +125,12 @@ Taken on 2026-10-16 from the development stack (release 0.8.0) at 1200 pixels wi
 | `manual-courses-list.png` | Courses list of the University of Iceland: filters and the table with the *Completeness* column. |
 | `manual-course-wizard-step1.png` | Course wizard of a new course, step 1 *Basics*, with example values typed in (not saved). |
 | `manual-course-wizard-attributes.png` | Course wizard, step 3 *Attributes* of a real BIP: educational hub, SDGs, competence framework, yes/no flags, target audience. |
+| `manual-course-wizard-competences.png` | Course wizard, step 4 *Competences* (taken 2026-12-12, unreleased): the GreenComp group with areas, descriptions and three ticked competences. |
 | `manual-course-image-card.png` | Course wizard, step 4: the *Completeness* card (one field missing) and the *Image* card with the current image and its buttons. |
 | `manual-course-status.png` | *Summary and status* box of a published course with *Withdraw*, *Cancel*, *Back to draft* and why it cannot be deleted; the step buttons. |
 | `manual-offering-form.png` | Offering page: status actions, offering code, academic session, dates, time zone, the start of the teaching languages. |
-| `manual-csv-console.png` | CSV upload page: limits, what templates 1.2 and 1.3 add, template and JSON Schema 1.3 downloads, drop area. |
+| `manual-csv-console.png` | CSV upload page (retaken 2026-12-12, example alliance): limits, what templates 1.2, 1.3 and 1.4 add, template and JSON Schema 1.4 downloads, drop area. |
+| `manual-competence-frameworks.png` | *Competence frameworks* page of the alliance administrator (taken 2026-12-12, unreleased): the GreenComp card (enabled, filter and tag on, coverage 6 of 10, attribution) and the DigComp card (off). |
 | `manual-csv-check-report.png` | CSV upload page after choosing two files: detected types and the browser check report with one `oecp.csv.invalid_date` error; *Upload* disabled. |
 | `manual-sync-history.png` | Sync history of the University of Innsbruck: harvest and form runs with trigger, status and counters. |
 | `manual-sync-run.png` | One harvest run (*Partly succeeded*): summary, counters and the errors and warnings with codes and JSON Pointers. |

@@ -271,3 +271,16 @@ export type {
   MaintenanceRunStatus as AdminMaintenanceRunStatus,
   MaintenanceTrigger as AdminMaintenanceTrigger,
 } from '@oecp/schemas';
+
+// ---------------------------------------------------------------------------
+// Competence frameworks (ADR-0019): `GET/PATCH /api/admin/v1/competence-frameworks`,
+// alliance_admin only, and the frameworks of the course form reference.
+export type {
+  AdminCompetenceFramework,
+  AdminCompetenceFrameworkList,
+  AdminCompetenceFrameworkReference,
+  AdminCompetenceTerm,
+  AdminCourseCompetence,
+  CompetenceFrameworkPatch as AdminCompetenceFrameworkPatch,
+  CompetenceImportReport as AdminCompetenceImportReport,
+} from '@oecp/schemas';

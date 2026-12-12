@@ -570,6 +570,15 @@
               }
             ]
           }
+        },
+        "competences": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
         }
       },
       "required": [

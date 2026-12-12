@@ -20,6 +20,8 @@ const props = defineProps<{
 
 /** Tags shown before "+N" (the course page lists every attribute). */
 const TAG_LIMIT = 4;
+/** Competence tags shown before "+n", in a row of their own (ADR-0019). */
+const COMPETENCE_LIMIT = 3;
 const { t, locale } = useI18n();
 const localePath = useLocalePath();
 const labels = useCatalogueLabels(() => props.reference);
@@ -58,6 +60,11 @@ const tags = computed(() =>
 );
 const shownTags = computed(() => tags.value.slice(0, TAG_LIMIT));
 const hiddenTags = computed(() => Math.max(0, tags.value.length - TAG_LIMIT));
+const competenceTags = computed(() => competenceTagViews(props.course.competences, locale.value));
+const shownCompetences = computed(() => competenceTags.value.slice(0, COMPETENCE_LIMIT));
+const hiddenCompetences = computed(() =>
+  Math.max(0, competenceTags.value.length - COMPETENCE_LIMIT),
+);
 const image = computed(() => props.course.image ?? null);
 const imageAlt = computed(() => (image.value ? courseImageAlt(image.value, locale.value) : null));
 const thumbnailSize = computed(() => (image.value ? courseThumbnailSize(image.value) : null));
@@ -143,6 +150,19 @@ const thumbnailSize = computed(() => (image.value ? courseThumbnailSize(image.va
           <span aria-hidden="true">+{{ hiddenTags }}</span>
           <span class="visually-hidden">{{
             t('courses.moreTags', { n: hiddenTags }, hiddenTags)
+          }}</span>
+        </li>
+      </ul>
+      <ul
+        v-if="shownCompetences.length"
+        class="tag-list course-card__competences"
+        :aria-label="t('courses.competenceTags')"
+      >
+        <li v-for="tag in shownCompetences" :key="tag.ref">{{ tag.label }}</li>
+        <li v-if="hiddenCompetences > 0" class="course-card__more">
+          <span aria-hidden="true">+{{ hiddenCompetences }}</span>
+          <span class="visually-hidden">{{
+            t('courses.moreCompetences', { n: hiddenCompetences }, hiddenCompetences)
           }}</span>
         </li>
       </ul>
@@ -238,8 +258,12 @@ const thumbnailSize = computed(() => (image.value ? courseThumbnailSize(image.va
   font-size: 0.9rem;
   font-weight: 700;
 }
-.course-card__tags {
+.course-card__tags,
+.course-card__competences {
   margin-top: 0.6rem;
+}
+.course-card__tags + .course-card__competences {
+  margin-top: 0.4rem;
 }
 .course-card__more {
   font-weight: 700;

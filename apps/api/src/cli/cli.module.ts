@@ -12,6 +12,7 @@ import { IdpMetadataRefreshModule } from '../identity/metadata-refresh/idp-metad
 import { SecretsModule } from '../secrets/secrets.module.js';
 import { BootstrapAllianceAdminCommand } from './bootstrap-alliance-admin.js';
 import { IdpMetadataRefreshCommand } from './idp-metadata-refresh.js';
+import { ImportCompetenceFrameworkCommand } from './import-competence-framework.js';
 import { ImportCourseImagesCommand } from './import-course-images.js';
 import { SeedAttributeDefinitionsCommand } from './seed-attribute-definitions.js';
 import { SeedOrganizationsCommand } from './seed-organizations.js';
@@ -42,6 +43,7 @@ const CliLoggerModule = LoggerModule.forRootAsync({
   providers: [
     SeedOrganizationsCommand,
     SeedAttributeDefinitionsCommand,
+    ImportCompetenceFrameworkCommand,
     ImportCourseImagesCommand,
     BootstrapAllianceAdminCommand,
     StoreSecretCommand,

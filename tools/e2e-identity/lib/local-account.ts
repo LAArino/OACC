@@ -9,7 +9,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import type { Browser } from '@playwright/test';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { type AdminApiWatch, until, watchAdminApi } from './api';
 import {
   BOOTSTRAP_EMAIL,
@@ -241,3 +241,33 @@ export async function allianceToken(browser: Browser): Promise<string> {
 }
 
 export const allianceEmail = async (browser: Browser) => (await allianceCredentials(browser)).email;
+
+/**
+ * A browser context signed in as the alliance admin (local sign-in with a fresh
+ * OTP code), on `/en/admin`. Closing the context ends the session; the page's
+ * latest bearer token is in `api.token` (valid for 300 s from the last refresh).
+ */
+export async function allianceSession(
+  browser: Browser,
+): Promise<{ context: BrowserContext; page: Page; api: AdminApiWatch }> {
+  const creds = await allianceCredentials(browser);
+  const context = await newContext(browser);
+  try {
+    const page = await context.newPage();
+    const api = watchAdminApi(page);
+    await page.goto(`${PORTAL}/en/admin`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await localLogin(page, creds);
+    await page.waitForURL((u) => u.href.startsWith(`${PORTAL}/en/admin`), { timeout: 30000 });
+    const me = await until(() => api.me);
+    if (!me.roles.includes('alliance_admin')) {
+      throw new Error(
+        `${creds.email} is not an alliance admin (roles ${JSON.stringify(me.roles)})`,
+      );
+    }
+    return { context, page, api };
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
+}

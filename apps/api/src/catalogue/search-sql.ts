@@ -13,6 +13,7 @@
  */
 import type { AttributeDefinition, NormalizedCourseSearch } from '@oecp/schemas';
 import { type RawBuilder, sql } from 'kysely';
+import type { LoadedCompetenceFramework } from '../competences/competence-frameworks.js';
 
 /** Text search configurations of migrations 0001/0004 (`oecp_ts_config`). */
 export const TS_CONFIGS = [
@@ -87,10 +88,31 @@ export function hitsCte(text: TextQuery): RawBuilder<unknown> {
     GROUP BY t.course_id)`;
 }
 
-/** Fixed facets, plus one `attr:<key>` per filterable attribute definition. */
-export type FacetKey = 'partner' | 'mode' | 'lang' | 'isced' | 'level' | 'kind' | `attr:${string}`;
+/**
+ * Fixed facets, plus one `attr:<key>` per filterable attribute definition and one
+ * `comp:<key>` per enabled, filterable competence framework.
+ */
+export type FacetKey =
+  'partner' | 'mode' | 'lang' | 'isced' | 'level' | 'kind' | `attr:${string}` | `comp:${string}`;
 
 export const attributeFacetKey = (key: string): FacetKey => `attr:${key}`;
+export const competenceFacetKey = (key: string): FacetKey => `comp:${key}`;
+
+/**
+ * Courses tagged with any of the terms `ids`, or with a descendant of one of them
+ * (`ancestor_ids`, obsolete descendants included; any term, assignable or not), on a course aliased `c`. No ids:
+ * nothing matches.
+ */
+export function competenceCondition(ids: readonly string[]): RawBuilder<unknown> {
+  if (ids.length === 0) return sql`false`;
+  const list = [...ids];
+  // The terms are expanded once (ids and their descendants, GIN index on
+  // `ancestor_ids`); the course side is a plain membership test.
+  return sql`EXISTS (SELECT 1 FROM course_competences cc
+    WHERE cc.course_id = c.id AND cc.term_id = ANY(
+      SELECT id FROM competence_terms
+      WHERE id = ANY(${list}::uuid[]) OR ancestor_ids && ${list}::uuid[]))`;
+}
 
 /**
  * `c.attributes @> {key: value}` per accepted value, OR-ed (GIN jsonb_path_ops).
@@ -130,12 +152,31 @@ export class CourseSearchSql {
   /** `attr_<key>` filters whose key has a definition (others are ignored). */
   readonly attributeFilters: readonly { definition: AttributeDefinition; values: string[] }[];
 
+  /** Enabled competence frameworks by key (disabled ones are ignored). */
+  private readonly frameworks: ReadonlyMap<string, LoadedCompetenceFramework>;
+  /**
+   * `competence` filters of enabled frameworks (filterable or not): the ids of the
+   * ACTIVE terms the codes resolve to; none resolved means nothing matches.
+   */
+  readonly competenceFilters: readonly { framework: string; termIds: string[] }[];
+
   constructor(
     readonly search: NormalizedCourseSearch,
     /** `YYYY-MM-DD`; offerings with `end_date >= today` are upcoming. */
     readonly today: string,
     definitions: readonly AttributeDefinition[] = [],
+    frameworks: readonly LoadedCompetenceFramework[] = [],
   ) {
+    this.frameworks = new Map(frameworks.filter((f) => f.enabled).map((f) => [f.key, f]));
+    this.competenceFilters = Object.entries(search.competences ?? {}).flatMap(([key, codes]) => {
+      const framework = this.frameworks.get(key);
+      if (!framework || codes.length === 0) return [];
+      const wanted = new Set(codes);
+      const termIds = framework.terms
+        .filter((t) => t.status === 'active' && wanted.has(t.code))
+        .map((t) => t.id);
+      return [{ framework: key, termIds }];
+    });
     this.text = search.q ? parseTextQuery(search.q) : null;
     this.definitions = new Map(definitions.map((d) => [d.key, d]));
     this.attributeFilters = Object.entries(search.attributes ?? {}).flatMap(([key, values]) => {
@@ -156,6 +197,9 @@ export class CourseSearchSql {
       ...[...this.definitions.values()]
         .filter((d) => d.filterable)
         .map((d) => attributeFacetKey(d.key)),
+      ...[...this.frameworks.values()]
+        .filter((f) => f.filterable)
+        .map((f) => competenceFacetKey(f.key)),
     ];
   }
 
@@ -216,6 +260,9 @@ export class CourseSearchSql {
       if (omit !== attributeFacetKey(definition.key)) {
         conds.push(attributeCondition(definition, values));
       }
+    }
+    for (const { framework, termIds } of this.competenceFilters) {
+      if (omit !== competenceFacetKey(framework)) conds.push(competenceCondition(termIds));
     }
     if (s.ectsMin !== undefined) conds.push(sql`c.ects >= ${s.ectsMin}`);
     if (s.ectsMax !== undefined) conds.push(sql`c.ects <= ${s.ectsMax}`);
@@ -286,6 +333,19 @@ export class CourseSearchSql {
           return sql`${this.with()}SELECT c.attributes ->> ${definition.key}::text AS value, count(*) AS count ${from}
             WHERE ${where} AND jsonb_typeof(${value}) = 'string' GROUP BY 1 ${order}`;
       }
+    }
+    if (facet.startsWith('comp:')) {
+      const key = facet.slice(5);
+      if (!this.frameworks.has(key)) throw new Error(`Unknown competence facet ${facet}`);
+      // A course counts under each term it is tagged with and under every active
+      // ancestor of it; an obsolete tag has no entry of its own.
+      return sql`${this.with()}SELECT t2.code AS value, count(DISTINCT c.id) AS count ${from}
+        JOIN course_competences cc ON cc.course_id = c.id
+        JOIN competence_terms t ON t.id = cc.term_id
+        CROSS JOIN LATERAL unnest(array_append(t.ancestor_ids, t.id)) AS a(id)
+        JOIN competence_terms t2 ON t2.id = a.id AND t2.status = 'active'
+        WHERE t.framework_key = ${key} AND ${this.courseConditions({ omit: facet })}
+        GROUP BY t2.id, t2.code, t2.sort_order ORDER BY t2.sort_order ASC, t2.code ASC`;
     }
     switch (facet) {
       case 'partner':

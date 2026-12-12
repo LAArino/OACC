@@ -291,6 +291,56 @@ describe('CSV console', () => {
     expect(callsTo(CSV_REFERENCE)).toHaveLength(2);
   });
 
+  it('checks the competences column with the frameworks of the organization reference', async () => {
+    serve({
+      [CSV_REFERENCE]: ok(
+        fixtures.csvReference({
+          competence_frameworks: [
+            {
+              key: 'testcomp',
+              version: '1',
+              title: { en: 'Test' },
+              enabled: true,
+              sort_order: 0,
+              terms: [
+                {
+                  code: '1.1',
+                  kind: 'competence',
+                  assignable: true,
+                  parents: [],
+                  uri: null,
+                  label: { en: 'One' },
+                  description: null,
+                  status: 'active',
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    });
+    const w = await mountPage(CsvPage, '/en/admin/csv');
+    const courses =
+      'template_version,course_code,status,ects,isced_codes,title_en,competences\n' +
+      '1.4,TEST-101,draft,5,0521,Test course,testcomp:1.1\n' +
+      '1.4,TEST-102,draft,5,0521,Another course,testcomp:7.7\n';
+    await drop(w, [csvFile(courses, 'courses.csv')]);
+    const rows = w
+      .find('[aria-labelledby="report-heading"]')
+      .findAll('tbody tr')
+      .map((r) => r.findAll('td').map((td) => td.text()));
+    expect(rows).toEqual([
+      [
+        'Error',
+        'courses.csv',
+        '3',
+        'competences',
+        'oecp.content.unknown_competence',
+        expect.stringContaining('testcomp:7.7'),
+      ],
+    ]);
+  });
+
   it('falls back to the public lists when the organization reference fails', async () => {
     serve({ [CSV_REFERENCE]: () => ({ status: 403, body: problem(403, 'oecp.auth.forbidden') }) });
     const w = await mountPage(CsvPage, '/en/admin/csv');
@@ -572,7 +622,7 @@ describe('CSV console', () => {
     );
   });
 
-  it('offers template 1.3 and explains its new course columns [DL 21, DL 27]', async () => {
+  it('offers template 1.4 and explains its new course columns [DL 21, DL 27, ADR-0019]', async () => {
     serve({
       'GET /api/admin/v1/csv-template/schema.json': ok(
         new Blob(['{}'], { type: 'application/schema+json' }),
@@ -587,18 +637,21 @@ describe('CSV console', () => {
       saved.push(this.download);
     });
     const w = await mountPage(CsvPage, '/en/admin/csv');
-    expect(w.text()).toContain('(template 1.3, at most 5 MB');
+    expect(w.text()).toContain('(template 1.4, at most 5 MB');
     expect(w.text()).toContain(
       'Template 1.2 adds optional course columns: instructors (names separated by |) and, per language, methods_xx',
     );
     expect(w.text()).toContain(
       'Template 1.3 adds the course image: image_url (https), image_alt_en (empty for a decorative image) and image_credit.',
     );
+    expect(w.text()).toContain(
+      'Template 1.4 adds the optional course column competences: references of the form framework:code',
+    );
     const links = w.findAll('[aria-labelledby="templates-heading"] a');
-    expect(links[2]!.text()).toBe('Download the JSON Schema of template 1.3');
+    expect(links[2]!.text()).toBe('Download the JSON Schema of template 1.4');
     await links[2]!.trigger('click');
     await flushPromises();
-    expect(saved).toEqual(['oecp-csv-1.3.schema.json']);
+    expect(saved).toEqual(['oecp-csv-1.4.schema.json']);
     expect(await axeViolations(w.html())).toEqual([]);
   });
 

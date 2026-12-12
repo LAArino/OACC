@@ -271,5 +271,25 @@
     "width": 1600,
     "height": 900
   },
-  "updated_at": "2026-10-12T09:30:00Z"
+  "updated_at": "2026-10-12T09:30:00Z",
+  "competences": [
+    {
+      "framework": "greencomp",
+      "code": "1.1",
+      "uri": null,
+      "label": {
+        "en": "Valuing sustainability"
+      },
+      "status": "active"
+    },
+    {
+      "framework": "greencomp",
+      "code": "2.9",
+      "uri": null,
+      "label": {
+        "en": "Retired competence"
+      },
+      "status": "obsolete"
+    }
+  ]
 }

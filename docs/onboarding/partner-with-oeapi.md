@@ -165,6 +165,7 @@ Not available from OEAPI in 0.12:
 
 - **Course kind**: every harvested course is `course`; BIPs and lecture series must be set by override.
 - **Alliance attributes** (for example educational hub or SDGs): always empty; set by override.
+- **Competence tags** (when the alliance has enabled a competence framework such as GreenComp): never harvested; set by override, in the *Competences* step of the course page.
 - **"How to apply" instructions**: set by override, or, if your IT can add it, the optional extension `ext.oecp.applicationInstructions` on the offering.
 - Teaching hours, campus and seats reserved for the alliance: override only.
 

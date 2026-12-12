@@ -24,21 +24,22 @@ Uploads are refused (409 `oecp.sync.channel_disabled`) for organizations whose a
 
 ### `template_version`
 
-Every row declares `1.0`, `1.1`, `1.2` or `1.3`. Generated templates are **1.3**. Each version only adds optional columns:
+Every row declares `1.0`, `1.1`, `1.2`, `1.3` or `1.4`. Generated templates are **1.4**. Each version only adds optional columns:
 
 | Version | Adds |
 |---|---|
 | 1.1 | `kind`, `levels` and `attr_<key>` in `courses.csv`; `application_instructions_<lang>` in `offerings.csv` |
 | 1.2 | `instructors` and, per language, `mode_of_repetition_<lang>`, `methods_<lang>`, `literature_<lang>`, `privacy_notice_<lang>`, `remarks_<lang>` in `courses.csv` (Aurora IT Handbook, decision 21); `offerings.csv` is unchanged |
 | 1.3 | `image_url`, `image_alt_en` and `image_credit` in `courses.csv` ([course image](#course-image-image_url), decision 27); `offerings.csv` is unchanged |
+| 1.4 | `competences` in `courses.csv` ([competence tags](#competences-competences), decision 32); `offerings.csv` is unchanged |
 
-A row must declare at least the version of every column in the header (filled or not): a row declaring `1.0` in a file with any 1.1, 1.2 or 1.3 column, `1.1` in a file with any 1.2 or 1.3 column, or `1.2` in a file with any 1.3 column, fails with `oecp.csv.invalid_template_version`, as does an empty or other value. Older files stay valid as they are, and rows may declare a newer version than their columns need. `level` (single value) is kept for 1.0 files; use `levels` from 1.1 on, never both. The JSON Schema of the console is `oecp-csv-1.3.schema.json`; those of 1.0, 1.1 and 1.2 are frozen.
+A row must declare at least the version of every column in the header (filled or not): a row declaring `1.0` in a file with any 1.1 to 1.4 column, `1.1` in a file with any 1.2 to 1.4 column, `1.2` in a file with any 1.3 or 1.4 column, or `1.3` in a file with the `competences` column, fails with `oecp.csv.invalid_template_version`, as does an empty or other value. Files of versions 1.0 to 1.3 stay valid as they are (the server accepts 1.0 to 1.4), and rows may declare a newer version than their columns need. `level` (single value) is kept for 1.0 files; use `levels` from 1.1 on, never both. The JSON Schema of the console is `oecp-csv-1.4.schema.json`; those of 1.0, 1.1, 1.2 and 1.3 are frozen and never change.
 
 ## `courses.csv` columns
 
 | Column | Req. | Format | Example | Notes |
 |---|---|---|---|---|
-| `template_version` | yes | `1.0`, `1.1`, `1.2` or `1.3` | `1.3` | per row |
+| `template_version` | yes | `1.0`, `1.1`, `1.2`, `1.3` or `1.4` | `1.4` | per row |
 | `course_code` | yes | `^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$` | `AVC-GIS-SOCIETY` | natural key; once per file; never changes |
 | `status` | yes | `draft`, `published`, `withdrawn`, `cancelled` | `published` | see [Status](#status-and-omission) |
 | `ects` | yes | ≤ 3 digits, ≤ 2 decimals, 0 < x ≤ 120 | `7.5` | |
@@ -61,6 +62,7 @@ A row must declare at least the version of every column in the header (filled or
 | `image_url` | 1.3 | `https://…`, ≤ 2,048 | `https://www.urv.cat/img/course-gis.jpg` | the course image, fetched after the upload ([below](#course-image-image_url)); empty: the image stays as it is |
 | `image_alt_en` | 1.3 | text ≤ 300 | `Students mapping a river with GPS receivers` | English alternative text; empty with a URL: decorative image |
 | `image_credit` | 1.3 | text ≤ 300 | `Photo: URV / A. Example, CC BY 4.0` | shown in small print under the image |
+| `competences` | 1.4 | references `<framework>:<code>` or term URIs, `\|`-separated, at most 200 | `greencomp:1.1\|greencomp:2.3` | the course's competence tags ([below](#competences-competences)); a missing column leaves the tags as they are, an empty cell removes them |
 
 **Languages in a row.** A language whose cells are all empty on a row is **deleted** from that course (warning `oecp.csv.language_deleted`; English never). Text in a language whose `title_<lang>` cell is empty is an error (`oecp.csv.text_without_title`). Languages without columns in the header are untouched.
 
@@ -82,7 +84,7 @@ One image per course (decision 27), shown on the course card and above *About th
 
 | Column | Req. | Format | Example | Notes |
 |---|---|---|---|---|
-| `template_version` | yes | `1.0`, `1.1`, `1.2` or `1.3` | `1.1` | 1.2 and 1.3 add no offering column |
+| `template_version` | yes | `1.0`, `1.1`, `1.2`, `1.3` or `1.4` | `1.1` | 1.2, 1.3 and 1.4 add no offering column |
 | `course_code` | yes | code | `AVC-SPARK-SOCIAL` | in your catalogue (not deleted) or in `courses.csv` of the same upload |
 | `offering_code` | yes | code | `2026-27-S2` | key together with `course_code`; once per file |
 | `status` | yes | as for courses | `published` | `cancelled` keeps a labelled entry until the start date |
@@ -113,6 +115,19 @@ Aurora's definitions (`apps/api/db/seed/attribute-definitions.aurora.json`, alig
 | `attr_competence_framework` | enum | `louis`, `seizmic`, `bevi`, `none` |
 | `attr_micro_credential`, `attr_free_course`, `attr_enrolled_only`, `attr_open_to_alliance` | boolean | `true`, `false` |
 | `attr_target_audience` | multi_enum | `students`, `academics`, `administrative_staff`, `other` |
+
+## Competences (`competences`)
+
+From template 1.4, `courses.csv` can tag each course with the competences it develops, taken from the **competence frameworks** the alliance has switched on (for example GreenComp; decision 32). A competence framework is a published list of competences with a fixed code for each, loaded by the hosting operator; it is not the same as the alliance attributes above. Tags are optional and never affect publication: a course without tags is published as before.
+
+- **A reference** is `<framework>:<code>`, for example `greencomp:1.1`: the framework's key, a colon and the term's code. The URI of a term is accepted instead (OACC stores it as the reference). Separate several with `|`, spaces around the separator ignored and repeats dropped: `greencomp:1.1|greencomp:2.3`. At most 200 references per cell (`oecp.content.invalid_value`).
+- **Where to find the codes.** A generated `courses.csv` template includes the column, with an example of two codes of the first enabled framework, when at least one framework is enabled. The full list is in `GET /api/public/v1/reference` (`competence_frameworks`, every term with its code and URI), and in the framework's file in the repository (`apps/api/db/frameworks/`). The codes are also in the address of the public catalogue when you filter by a competence (`competence=greencomp:1.1`). The admin page *Competence frameworks* is for alliance administrators only; ask them if a framework you expect is missing.
+- **Missing column or empty cell.** A file without the column leaves the tags of every course as they are. An empty cell **removes** the course's tags of the enabled frameworks. Tags a course has in a framework that has been switched off stay as they are: an upload neither removes nor changes them. A cell that still names a term of a switched-off framework is an error, though (next bullet), so take those references out of the file when the alliance switches a framework off.
+- **Only assignable terms.** The areas of a framework (for example `greencomp:1`) group competences and cannot be used as tags: use the competences under them (`oecp.content.competence_not_assignable`).
+- **Only enabled frameworks.** A term of a framework the alliance has not switched on is refused (`oecp.content.competence_framework_disabled`); a reference to a framework or term that does not exist, or one that is not written as a reference, is `oecp.content.unknown_competence`.
+- **Obsolete terms.** When a new version of a framework drops or retires a term, the term becomes *obsolete*. A course that already has it keeps it, and a file that repeats it is accepted; a course that does not have it cannot be given it (`oecp.content.obsolete_competence`). Replace such tags with current ones when the alliance asks you to.
+- **Tags belong to the course.** Every offering of the course inherits them; there is no column in `offerings.csv`.
+- **Not the attribute `attr_competence_framework`.** The default attribute file includes `competence_framework`, which says *which of the alliance's own frameworks* a course follows (`louis`, `seizmic`, `bevi`, `none`). It has no terms and is unrelated to `competences`, which says *which competences* the course develops. Both columns can be in the same file.
 
 ## Status and omission
 
@@ -170,24 +185,24 @@ The **CSV upload** page of the admin console (`/{locale}/admin/csv`) offers the 
 
 The report shows rows, errors and warnings per file and a table (filter all, errors or warnings) with severity, file, row, column, code and message; **Download report as CSV** saves it. After uploading, the server's result replaces it; a queued upload is polled every 3 seconds.
 
-The browser cannot check everything: it checks ISCED broad fields and delivery modes from the public reference data, but **not** offering course codes against the catalogue, `teaching_unit_code`, or `attr_<key>` columns and values. A file that passes in the browser can therefore still fail on the server with `oecp.content.unknown_course`, `unknown_teaching_unit`, `unknown_attribute`, `invalid_attribute_value` or `unknown_attribute_option`. For `image_url` both check only the shape (`https://`, length) and the lengths of `image_alt_en` and `image_credit`; whether the image can be fetched is known only after the upload ([`oecp.media.fetch_failed`](#course-image-image_url)).
+The browser cannot check everything: it checks ISCED broad fields and delivery modes from the public reference data, but **not** offering course codes against the catalogue, `teaching_unit_code`, or `attr_<key>` columns and values. It does check the `competences` column against the competence frameworks loaded for your organization (an unknown reference, an area, a framework that is not enabled), but it cannot know which obsolete tags a course already has: only the server knows, and it refuses an obsolete term the course does not have (`oecp.content.obsolete_competence`). If the framework list cannot be loaded, the browser checks only that each item is written as a reference or a URI. A file that passes in the browser can therefore still fail on the server with `oecp.content.unknown_course`, `unknown_teaching_unit`, `unknown_attribute`, `invalid_attribute_value`, `unknown_attribute_option` or `obsolete_competence`. For `image_url` both check only the shape (`https://`, length) and the lengths of `image_alt_en` and `image_credit`; whether the image can be fetched is known only after the upload ([`oecp.media.fetch_failed`](#course-image-image_url)).
 
 ### JSON Schema
 
-`GET /api/admin/v1/csv-template/schema.json` serves `packages/schemas/json/csv/oecp-csv-1.3.schema.json` (JSON Schema 2020-12, `$id` `urn:oecp:schema:csv:1.3`, row definitions `#/$defs/courseRow` and `#/$defs/offeringRow`). Cells that hold exactly one canonical value reference the canonical schema instead of repeating its rules: `status` → `lifecycleStatus`, `kind` → `courseKind`, `level` → `courseLevel`, `start_date`, `end_date`, `enrol_start_date`, `application_deadline` → `isoDate` (a real calendar date), each as `urn:oecp:schema:canonical:1#/$defs/<name>`; optional cells accept `""` or the referenced value. Multi-value cells (`isced_codes`, `levels`, `teaching_languages`, `delivery_modes`) keep a pattern, because JSON Schema cannot split a `|`-separated string; the patterns are built from the same primitives (`ISCED_CODE_PATTERN`, `LANGUAGE_TAG_PATTERN`, `DELIVERY_MODE_CODE_PATTERN`).
+`GET /api/admin/v1/csv-template/schema.json` serves `packages/schemas/json/csv/oecp-csv-1.4.schema.json` (JSON Schema 2020-12, `$id` `urn:oecp:schema:csv:1.4`, row definitions `#/$defs/courseRow` and `#/$defs/offeringRow`). Cells that hold exactly one canonical value reference the canonical schema instead of repeating its rules: `status` → `lifecycleStatus`, `kind` → `courseKind`, `level` → `courseLevel`, `start_date`, `end_date`, `enrol_start_date`, `application_deadline` → `isoDate` (a real calendar date), each as `urn:oecp:schema:canonical:1#/$defs/<name>`; optional cells accept `""` or the referenced value. Multi-value cells (`isced_codes`, `levels`, `teaching_languages`, `delivery_modes`) keep a pattern, because JSON Schema cannot split a `|`-separated string; the patterns are built from the same primitives (`ISCED_CODE_PATTERN`, `LANGUAGE_TAG_PATTERN`, `DELIVERY_MODE_CODE_PATTERN`).
 
 The document is **self-contained**: the canonical schema (`oecp-canonical-1.schema.json`) is embedded under `$defs["oecp-canonical-1"]` with its own `$id`, as JSON Schema 2020-12 bundling allows, so the references resolve without fetching anything and a browser or CI validator needs only this one file. The embedded copy is generated from the canonical schema at build time (`packages/schemas/scripts/generate-json.mjs`), byte-for-byte the same definitions. Do not add `oecp-canonical-1.schema.json` to the same validator instance as well (Ajv refuses a second schema with the same `$id`). `isoDate` declares `format: "date"` besides its pattern: with Ajv, add `ajv-formats` or turn format validation off (the pattern alone is exact); in strict mode set `allowMatchingProperties: true` (`title_en` is a fixed column and also matches the language-column pattern). The admin console does not use this document: it runs the Zod validator of `@oecp/schemas`. The schema checks the shape of single rows only; header checks, date order and seats, IANA time zones, BCP 47 subtags, ISCED duplicates, template versions per column and every reference check are the validator's.
 
 ## Codes
 
-Every `oecp.csv.*` code of `packages/schemas/errors.json` (144 codes in all; spec [Appendix A](../spec-v4.1.md#appendix-a-error-codes)) and every `oecp.content.*` code a data file can meet, in its order; the eleven content codes that only the admin API and the web form raise on single records and organizations (`invalid_parent`, `duplicate_identifier`, `duplicate_ext_id`, `unsupported_language`, `slug_immutable`, `ext_id_immutable`, `override_not_allowed`, `harvested_not_deletable`, `published_not_deletable`, `has_published_offerings`, `organization_in_use`) are in Appendix A and the [web form guide](web-form.md). **Sev.** is the catalogue's severity, which is the one every channel reports (spec §6.6): E = error (the upload fails, nothing is written), W = warning (reported, never blocks). Codes that CSV cannot raise are listed with the channel that does.
+Every `oecp.csv.*` code of `packages/schemas/errors.json` (148 codes in all; spec [Appendix A](../spec-v4.1.md#appendix-a-error-codes)) and every `oecp.content.*` code a data file can meet, in its order; the eleven content codes that only the admin API and the web form raise on single records and organizations (`invalid_parent`, `duplicate_identifier`, `duplicate_ext_id`, `unsupported_language`, `slug_immutable`, `ext_id_immutable`, `override_not_allowed`, `harvested_not_deletable`, `published_not_deletable`, `has_published_offerings`, `organization_in_use`) are in Appendix A and the [web form guide](web-form.md). **Sev.** is the catalogue's severity, which is the one every channel reports (spec §6.6): E = error (the upload fails, nothing is written), W = warning (reported, never blocks). Codes that CSV cannot raise are listed with the channel that does.
 
 | Code | Sev. | Cause | Fix |
 |---|---|---|---|
 | `oecp.csv.missing_column` | E | required column absent; or `title_<lang>` absent while other `_<lang>` columns exist | add the column |
 | `oecp.csv.unknown_column` | E | column not in the template: typo, wrong case, unnamed column, invalid `attr_` key | rename or remove |
 | `oecp.csv.missing_value` | E | required cell empty (also an empty `title_en`) | fill it |
-| `oecp.csv.invalid_template_version` | E | not `1.0`/`1.1`/`1.2`/`1.3`, or a version older than a column of the header (`1.0` with 1.1–1.3 columns, `1.1` with 1.2 or 1.3 columns, `1.2` with 1.3 columns) | write `1.3` |
+| `oecp.csv.invalid_template_version` | E | not `1.0`/`1.1`/`1.2`/`1.3`/`1.4`, or a version older than a column of the header (`1.0` with 1.1–1.4 columns, `1.1` with 1.2 to 1.4 columns, `1.2` with 1.3 or 1.4 columns, `1.3` with the `competences` column) | write `1.4` |
 | `oecp.csv.conflicting_columns` | E | both `level` and `levels` | keep `levels` |
 | `oecp.csv.invalid_code` | E | `course_code`, `offering_code`, `teaching_unit_code` or `academic_session_code` breaks the code pattern | letters, digits, `. _ / -`, ≤ 200, starting with a letter or digit |
 | `oecp.csv.invalid_status` | E | not one of the four statuses | lower case value |
@@ -219,7 +234,7 @@ Every `oecp.csv.*` code of `packages/schemas/errors.json` (144 codes in all; spe
 | `oecp.csv.unexpected_file` | E | other multipart field or a second file in a field (HTTP 400) | only the two fields |
 | `oecp.csv.write_failed` | E | the database refused the write; nothing saved | report the run id |
 | `oecp.content.english_missing` | E | not raised by CSV (`title_en` is required on every row); web form and admin API: publishing without an English title | |
-| `oecp.content.invalid_value` | E | `title_en` or `title_<lang>` > 500, `campus` > 200, `image_alt_en` or `image_credit` > 300, `instructors` (an entry over 200 characters, more than 50 entries, or an empty entry between separators), or another canonical rule (message tells) | correct the value |
+| `oecp.content.invalid_value` | E | `title_en` or `title_<lang>` > 500, `campus` > 200, `image_alt_en` or `image_credit` > 300, `instructors` (an entry over 200 characters, more than 50 entries, or an empty entry between separators), more than 200 references in `competences`, or another canonical rule (message tells) | correct the value |
 | `oecp.content.date_order` | E | end before start, deadline after end, enrolment start after deadline | fix the dates |
 | `oecp.content.seats_exceed_capacity` | E | `alliance_seats` or `seats_available` > `max_students` | lower them |
 | `oecp.content.seats_without_timestamp` | E | not raised by CSV (the upload time is stamped) | |
@@ -235,6 +250,10 @@ Every `oecp.csv.*` code of `packages/schemas/errors.json` (144 codes in all; spe
 | `oecp.content.unknown_attribute_option` | E | value not among the definition's options | use an option value (lower case) |
 | `oecp.content.invalid_code` · `unsupported_language` · `duplicate_ext_id` · `ext_id_immutable` · `override_not_allowed` · `has_published_offerings` · `published_not_deletable` · `harvested_not_deletable` | E | web form and admin API only, see [Web form](web-form.md#errors) | |
 | `oecp.content.duplicate_slug` · `duplicate_identifier` · `slug_immutable` · `invalid_parent` · `organization_in_use` | E | *Organizations* page and admin API only (alliance administrators) | |
+| `oecp.content.unknown_competence` | E | a `competences` item that is not written as `<framework>:<code>` or a URI, names a framework that is not loaded, or a code or URI no term has | check the code against the framework's list; write `greencomp:1.1` |
+| `oecp.content.competence_not_assignable` | E | the term is an area or a group, not a competence | use one of its competences |
+| `oecp.content.obsolete_competence` | E | the term is obsolete and the course does not already have it (reported by the server, not by the browser check) | use a current term |
+| `oecp.content.competence_framework_disabled` | E | the term belongs to a framework the alliance has not switched on | ask an alliance administrator to enable it, or remove the item |
 | `oecp.content.handbook_incomplete` | W | a `published` course misses fields the Aurora IT Handbook requires; in `enforce` mode it is stored as `draft` | fill the listed fields ([publication rule](#publication-rule-handbook-completeness)) |
 | `oecp.media.fetch_failed` | W | the `image_url` of an accepted row could not be fetched or is not a usable image (added to the run after it finished; the course keeps its image) | fix the URL or the file, or upload the image in the web form |
 | `oecp.media.too_large` · `unsupported_type` · `invalid_image` · `alt_required` · `not_found` | E | web form and admin API only (`PUT`/`PATCH`/`DELETE …/courses/{id}/image`); in CSV the same causes are reported as `oecp.media.fetch_failed` | |

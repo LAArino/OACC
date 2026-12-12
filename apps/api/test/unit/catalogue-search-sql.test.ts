@@ -2,6 +2,10 @@
 import { type AttributeDefinition, courseSearchQuery, normalizeCourseSearch } from '@oecp/schemas';
 import { describe, expect, it } from 'vitest';
 import { CourseSearchSql, parseTextQuery, TS_CONFIGS } from '../../src/catalogue/search-sql.js';
+import type {
+  LoadedCompetenceFramework,
+  LoadedCompetenceTerm,
+} from '../../src/competences/competence-frameworks.js';
 import { createFakeDb } from '../support/fake-kysely.js';
 
 const { db } = createFakeDb();
@@ -37,11 +41,59 @@ const DEFINITIONS: AttributeDefinition[] = [
     sort_order: 2,
   },
 ];
-const plan = (query: Record<string, unknown>) =>
+const term = (
+  id: string,
+  code: string,
+  over: Partial<LoadedCompetenceTerm> = {},
+): LoadedCompetenceTerm => ({
+  id,
+  code,
+  uri: null,
+  kind: 'competence',
+  assignable: true,
+  label: { en: code },
+  description: null,
+  status: 'active',
+  parents: [],
+  replaced_by: [],
+  sort_order: 0,
+  ancestor_ids: [],
+  ...over,
+});
+const framework = (
+  key: string,
+  over: Partial<LoadedCompetenceFramework> = {},
+): LoadedCompetenceFramework => ({
+  key,
+  version: '1.0',
+  title: { en: key },
+  source_url: 'https://example.org/f',
+  licence: 'CC-BY-4.0',
+  attribution: { text: { en: key }, licence_url: null, changes: null },
+  enabled: true,
+  filterable: true,
+  show_as_tag: true,
+  sort_order: 0,
+  terms: [
+    term('00000000-0000-4000-8000-000000000001', '1', { kind: 'area', assignable: false }),
+    term('00000000-0000-4000-8000-000000000002', '1.1', {
+      ancestor_ids: ['00000000-0000-4000-8000-000000000001'],
+    }),
+    term('00000000-0000-4000-8000-000000000003', '1.9', { status: 'obsolete' }),
+  ],
+  ...over,
+});
+const FRAMEWORKS = [
+  framework('gc'),
+  framework('dc', { filterable: false }),
+  framework('off', { enabled: false }),
+];
+const plan = (query: Record<string, unknown>, frameworks: LoadedCompetenceFramework[] = []) =>
   new CourseSearchSql(
     normalizeCourseSearch(courseSearchQuery.parse(query)),
     '2026-10-14',
     DEFINITIONS,
+    frameworks,
   );
 const compile = (b: { compile(db: never): { sql: string; parameters: readonly unknown[] } }) =>
   b.compile(db as never);
@@ -180,6 +232,60 @@ describe('CourseSearchSql', () => {
     expect(level).toContain('unnest(c.levels)');
     expect(level).not.toContain('c.levels &&');
     expect(squash(compile(p.facetQuery('kind')).sql)).toContain('GROUP BY c.kind');
+  });
+
+  describe('competences', () => {
+    it('adds one facet per enabled, filterable framework after the attribute facets', () => {
+      expect(plan({}, FRAMEWORKS).facetKeys().slice(-3)).toEqual([
+        'attr:free_course',
+        'attr:sdg',
+        'comp:gc',
+      ]);
+      expect(
+        plan({})
+          .facetKeys()
+          .some((k) => k.startsWith('comp:')),
+      ).toBe(false);
+    });
+
+    it('resolves codes to active term ids, ORs values and ANDs frameworks', () => {
+      const p = plan({ competence: ['gc:1', 'gc:1.1', 'dc:1.1'] }, FRAMEWORKS);
+      expect(p.competenceFilters).toEqual([
+        {
+          framework: 'gc',
+          termIds: ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'],
+        },
+        { framework: 'dc', termIds: ['00000000-0000-4000-8000-000000000002'] },
+      ]);
+      const { sql, parameters } = compile(p.countQuery());
+      expect(squash(sql)).toContain('WHERE id = ANY($1::uuid[]) OR ancestor_ids && $2::uuid[]');
+      expect(squash(sql).match(/FROM course_competences cc/g)).toHaveLength(2);
+      expect(parameters).toHaveLength(5); // two uuid arrays per framework, plus today
+    });
+
+    it('ignores disabled and unknown frameworks, and matches nothing for unresolved codes', () => {
+      const ignored = plan({ competence: ['off:1.1', 'nope:1'] }, FRAMEWORKS);
+      expect(ignored.competenceFilters).toEqual([]);
+      expect(squash(compile(ignored.countQuery()).sql)).not.toContain('course_competences');
+      const none = plan({ competence: ['gc:1.9', 'gc:7'] }, FRAMEWORKS);
+      expect(none.competenceFilters).toEqual([{ framework: 'gc', termIds: [] }]);
+      expect(squash(compile(none.countQuery()).sql)).toContain('AND false');
+    });
+
+    it('omits the facet own filter only', () => {
+      const p = plan({ competence: ['gc:1.1'], kind: 'bip' }, FRAMEWORKS);
+      const facet = compile(p.facetQuery('comp:gc'));
+      expect(squash(facet.sql)).not.toContain('course_competences cc WHERE');
+      expect(squash(facet.sql)).toContain('t.framework_key = $1');
+      expect(squash(facet.sql)).toContain("t2.status = 'active'");
+      expect(squash(facet.sql)).toContain('ORDER BY t2.sort_order ASC, t2.code ASC');
+      expect(facet.parameters).toContain('gc');
+      expect(facet.parameters).toContainEqual(['bip']);
+      expect(facet.parameters).not.toContainEqual(['00000000-0000-4000-8000-000000000002']);
+      const kind = compile(p.facetQuery('kind'));
+      expect(squash(kind.sql)).toContain('course_competences cc');
+      expect(() => p.facetQuery('comp:off')).toThrow();
+    });
   });
 
   it('sorts by the next upcoming application deadline, courses without one last', () => {

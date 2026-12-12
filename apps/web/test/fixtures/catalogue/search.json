@@ -116,7 +116,27 @@
         "credit": "Universitat Rovira i Virgili, CC BY 4.0",
         "width": 1600,
         "height": 900
-      }
+      },
+      "competences": [
+        {
+          "framework": "greencomp",
+          "code": "1.1",
+          "uri": null,
+          "label": {
+            "en": "Valuing sustainability"
+          },
+          "status": "active"
+        },
+        {
+          "framework": "greencomp",
+          "code": "1.2",
+          "uri": null,
+          "label": {
+            "en": "Supporting fairness"
+          },
+          "status": "active"
+        }
+      ]
     },
     {
       "id": "6f1d2c3b-0000-4000-8000-000000000002",
@@ -184,7 +204,8 @@
         "credit": null,
         "width": 1200,
         "height": 1200
-      }
+      },
+      "competences": []
     },
     {
       "id": "6f1d2c3b-0000-4000-8000-000000000003",
@@ -212,7 +233,8 @@
       "teaching_languages": ["de", "en"],
       "next_offering": null,
       "offerings_count": 0,
-      "image": null
+      "image": null,
+      "competences": []
     }
   ],
   "page": 1,
@@ -390,6 +412,31 @@
           "count": 2,
           "label": {
             "en": "No"
+          }
+        }
+      ]
+    },
+    "competences": {
+      "greencomp": [
+        {
+          "value": "1",
+          "count": 2,
+          "label": {
+            "en": "Embodying sustainability values"
+          }
+        },
+        {
+          "value": "1.1",
+          "count": 2,
+          "label": {
+            "en": "Valuing sustainability"
+          }
+        },
+        {
+          "value": "1.2",
+          "count": 1,
+          "label": {
+            "en": "Supporting fairness"
           }
         }
       ]

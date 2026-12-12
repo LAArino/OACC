@@ -23,9 +23,8 @@ const IMAGE_HEADER = `${HEADER},image_url,image_alt_en,image_credit`;
 const ID = '0c000000-0000-4000-8000-000000000001';
 
 describe('CSV template 1.3', () => {
-  it('is the current template and still accepts 1.0, 1.1 and 1.2 rows', () => {
-    expect(CSV_TEMPLATE_VERSION).toBe('1.3');
-    expect(CSV_TEMPLATE_VERSIONS).toEqual(['1.0', '1.1', '1.2', '1.3']);
+  it('is still accepted, with 1.0, 1.1 and 1.2 rows', () => {
+    expect(CSV_TEMPLATE_VERSIONS).toContain('1.3');
     for (const version of ['1.0', '1.1', '1.2', '1.3']) {
       expect(
         validateCsvText('courses', `${HEADER}\n${version},C1,draft,5,0613,T\n`).errors,
@@ -105,12 +104,12 @@ describe('CSV template 1.3', () => {
     expect(csvColumnVersion('courses', 'image_credit')).toBe('1.3');
   });
 
-  it('generates a 1.3 template with the image columns (empty in the example)', () => {
+  it('generates a template with the image columns (empty in the example)', () => {
     const parsed = parseCsvText(csvTemplate('courses').replace(/^\uFEFF/, ''));
     expect(parsed.header).toEqual(
       expect.arrayContaining(['image_url', 'image_alt_en', 'image_credit']),
     );
-    expect(parsed.rows[0]?.['template_version']).toBe('1.3');
+    expect(parsed.rows[0]?.['template_version']).toBe(CSV_TEMPLATE_VERSION);
     expect(parsed.rows[0]?.['image_url']).toBe('');
   });
 });
@@ -164,6 +163,7 @@ describe('course image shapes', () => {
       level: null,
       levels: [],
       attributes: [],
+      competences: [],
       isced_broad_fields: [],
       delivery_modes: [],
       teaching_languages: [],

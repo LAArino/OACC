@@ -803,6 +803,7 @@ describe('CatalogueFilters', () => {
       'Sustainable Development Goals',
       'Target audience',
       'Course features',
+      'GreenComp',
       'ECTS credits',
     ]);
     expect((w.find('input[name="ects_max"]').element as HTMLInputElement).value).toBe('6');
@@ -885,8 +886,13 @@ describe('CatalogueFilters', () => {
   });
 
   it('shows no kind or attribute groups with an older API', async () => {
-    const { kind: _k, attributes: _a, ...oldFacets } = facets;
-    const { kinds: _kinds, attribute_definitions: _d, ...oldReference } = reference;
+    const { kind: _k, attributes: _a, competences: _c, ...oldFacets } = facets;
+    const {
+      kinds: _kinds,
+      attribute_definitions: _d,
+      competence_frameworks: _f,
+      ...oldReference
+    } = reference;
     const w = await mountSuspended(CatalogueFilters, {
       props: {
         state: emptySearchState(),

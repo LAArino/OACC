@@ -313,5 +313,100 @@
       "show_as_tag": false,
       "sort_order": 80
     }
+  ],
+  "competence_frameworks": [
+    {
+      "key": "greencomp",
+      "version": "2022",
+      "title": {
+        "en": "GreenComp"
+      },
+      "source_url": "https://publications.jrc.ec.europa.eu/repository/handle/JRC128040",
+      "licence": "CC-BY-4.0",
+      "attribution": {
+        "text": {
+          "en": "GreenComp, the European sustainability competence framework, European Union, 2022."
+        },
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": {
+          "en": "Labels transcribed from the official PDF."
+        }
+      },
+      "filterable": true,
+      "show_as_tag": true,
+      "sort_order": 10,
+      "term_count": 4,
+      "terms": [
+        {
+          "code": "1",
+          "kind": "area",
+          "assignable": false,
+          "parents": [],
+          "uri": null,
+          "label": {
+            "en": "Embodying sustainability values"
+          },
+          "description": null
+        },
+        {
+          "code": "1.1",
+          "kind": "competence",
+          "assignable": true,
+          "parents": ["1"],
+          "uri": null,
+          "label": {
+            "en": "Valuing sustainability"
+          },
+          "description": {
+            "en": "To reflect on personal values."
+          }
+        },
+        {
+          "code": "1.2",
+          "kind": "competence",
+          "assignable": true,
+          "parents": ["1"],
+          "uri": null,
+          "label": {
+            "en": "Supporting fairness"
+          },
+          "description": null
+        },
+        {
+          "code": "2",
+          "kind": "area",
+          "assignable": false,
+          "parents": [],
+          "uri": null,
+          "label": {
+            "en": "Embracing complexity in sustainability"
+          },
+          "description": null
+        }
+      ]
+    },
+    {
+      "key": "digcomp",
+      "version": "2022",
+      "title": {
+        "en": "DigComp"
+      },
+      "source_url": "https://publications.jrc.ec.europa.eu/repository/handle/JRC128040",
+      "licence": "CC-BY-4.0",
+      "attribution": {
+        "text": {
+          "en": "GreenComp, the European sustainability competence framework, European Union, 2022."
+        },
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": {
+          "en": "Labels transcribed from the official PDF."
+        }
+      },
+      "filterable": false,
+      "show_as_tag": false,
+      "sort_order": 20,
+      "term_count": 0,
+      "terms": []
+    }
   ]
 }

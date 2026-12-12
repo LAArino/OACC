@@ -40,7 +40,7 @@ const canonical = {
     courseAttributes: def(s.courseAttributes),
     languageTag: def(s.languageTag),
     iscedCode: def(s.iscedCode),
-    // Single values shared with the CSV template (referenced by oecp-csv-1.3).
+    // Single values shared with the CSV template (referenced by oecp-csv-1.4).
     lifecycleStatus: def(s.lifecycleStatus),
     courseKind: def(s.courseKind),
     courseLevel: def(s.courseLevel),
@@ -82,16 +82,16 @@ function csvRow(key, schema) {
   return referenceCanonical(row, CSV_CANONICAL_CELLS[key], row.required ?? []);
 }
 
-// json/csv/oecp-csv-1.0.schema.json, 1.1 and 1.2 are frozen (templates 1.0, 1.1 and
-// 1.2); 1.3 accepts 1.0, 1.1 and 1.2 files too. The canonical schema is embedded
+// json/csv/oecp-csv-1.0.schema.json to 1.3 are frozen (one per released template;
+// never regenerated or edited, see docs/RELEASING.md); 1.4 accepts 1.0 to 1.3 files too. The canonical schema is embedded
 // (JSON Schema 2020-12 bundling: an embedded resource with its own `$id`), so the
 // document is self-contained: `$ref`s to `urn:oecp:schema:canonical:1#/$defs/…`
 // resolve without fetching anything (the API serves this file as is).
 const { $schema: _canonicalDialect, ...embeddedCanonical } = canonical;
-write('json/csv/oecp-csv-1.3.schema.json', {
+write('json/csv/oecp-csv-1.4.schema.json', {
   $schema: DRAFT,
-  $id: 'urn:oecp:schema:csv:1.3',
-  title: 'OECP CSV template 1.3 (accepts 1.0, 1.1 and 1.2)',
+  $id: 'urn:oecp:schema:csv:1.4',
+  title: 'OECP CSV template 1.4 (accepts 1.0 to 1.3)',
   $defs: {
     courseRow: csvRow('courseRow', s.csvCourseRow),
     offeringRow: csvRow('offeringRow', s.csvOfferingRow),

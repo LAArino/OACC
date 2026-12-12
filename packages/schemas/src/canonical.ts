@@ -7,6 +7,7 @@
  */
 import { z } from 'zod';
 import { courseAttributes } from './attributes.js';
+import { courseCompetences } from './competences.js';
 import {
   courseKind,
   courseLevel,
@@ -180,6 +181,14 @@ export const course = z
     texts: z.record(primaryLanguage, courseText),
     /** Alliance attributes; checked against `attribute_definitions` by the writer. */
     attributes: courseAttributes.default({}),
+    /**
+     * Competence tags (ADR-0019): `<framework>:<code>` or a term's URI, checked
+     * against the loaded frameworks by the writer. Deliberately without a
+     * default: absent means the source said nothing and the course's tags stay
+     * (and the content hash of a source that never sends them does not change);
+     * a list, even empty, replaces the tags of the enabled frameworks.
+     */
+    competences: courseCompetences.optional(),
   })
   .superRefine((c, ctx) => {
     if (new Set(c.levels).size !== c.levels.length) {

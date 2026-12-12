@@ -62,7 +62,7 @@ The technical companions, written for the people who prepare the data, are:
 
 ## The model on one page
 
-**One deployment per alliance.** An alliance runs one OACC instance: one public catalogue at its own hostname, one Keycloak realm for administrators, one database. Alliance name, member universities and course attributes are configuration, not code.
+**One deployment per alliance.** An alliance runs one OACC instance: one public catalogue at its own hostname, one Keycloak realm for administrators, one database. Alliance name, member universities, course attributes and competence frameworks are configuration, not code.
 
 **Organizations.** Every university is an *organization* with a short `slug` (for example `uibk`), names in English and its own languages, a country, a default time zone and its `schacHomeOrganization` domain. The alliance itself is also an organization (for example `aurora`); it can publish its own courses. Organizations are created from a seed file by the hosting operator (`oecp seed-organizations`) or by an alliance admin on the *Organizations* page.
 
@@ -86,6 +86,8 @@ Nobody signs up. Administrators are **invited** by e-mail; the first alliance ad
 | **C. Web form** | Someone enters each course and offering in a step-by-step wizard | Medium per course; no IT needed |
 
 All three end in the same canonical model, so the public catalogue cannot tell them apart.
+
+**Competence frameworks.** A competence framework (GreenComp, DigComp, or one of the alliance's own) is a versioned list of competences loaded from a file by the hosting operator and switched on by the alliance administrator, who also decides whether it is a filter and whether its tags are shown. Courses are tagged with its competences, by the form or CSV; tags are optional and never part of the publication rule. They are not the same as course attributes. Guide A, [step 5a](alliance.md#5a-choose-the-competence-frameworks).
 
 **One authoritative channel per organization.** Each organization chooses the channel that owns its records: `oeapi`, `csv` or `form` (the default). CSV and form can be mixed freely, because they write the same records. If the channel is `oeapi`, CSV uploads are refused and the form can only add overrides.
 

@@ -57,9 +57,9 @@ Choose (a) if your university wants an OEAPI endpoint anyway (national registrie
 
 **Who:** partner IT builds the export; partner admin uploads and checks.
 
-1. **Download the templates** from the admin console (*CSV upload* > Templates): `courses.csv`, `offerings.csv` and the JSON Schema of template 1.3. The courses template has one `attr_<key>` column for each alliance attribute, so download it from your own deployment.
+1. **Download the templates** from the admin console (*CSV upload* > Templates): `courses.csv`, `offerings.csv` and the JSON Schema of template 1.4. The courses template has one `attr_<key>` column for each alliance attribute, and a `competences` column when the alliance has enabled a competence framework, so download it from your own deployment.
 
-   ![CSV upload page: limits, what templates 1.2 and 1.3 add, the template download links, the drop area and the Upload button](../images/manual-csv-console.png)
+   ![CSV upload page: limits, what templates 1.2, 1.3 and 1.4 add, the template download links, the drop area and the Upload button](../images/manual-csv-console.png)
 
 2. **Map your SIS fields** to the columns, using the [CSV authoring guide](../guides/csv-authoring.md). Required course columns: `template_version`, `course_code`, `status`, `ects`, `isced_codes`, `title_en`. Required offering columns: `template_version`, `course_code`, `offering_code`, `status`, `start_date`, `end_date`, `teaching_languages`, `delivery_modes`.
 3. **Keep codes stable.** `course_code` and `offering_code` identify records forever; never reuse a code for a different course.

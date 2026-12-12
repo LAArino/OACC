@@ -74,7 +74,7 @@ const context = (channel: SourceChannel): WriteContext => ({
   syncRunId: RUN_ID,
   organizationId: ORG_ID,
   channel,
-  schemaVersion: channel === 'oeapi' ? 'oeapi-5.0' : 'csv-1.3',
+  schemaVersion: channel === 'oeapi' ? 'oeapi-5.0' : 'csv-1.4',
   actor: channel === 'oeapi' ? 'system:harvester' : 'kc-partner-admin',
   now: new Date('2026-10-16T08:00:00Z'),
 });

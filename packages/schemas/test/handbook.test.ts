@@ -308,7 +308,7 @@ describe('CSV template 1.2', () => {
         'remarks_en',
       ]),
     );
-    expect(example?.startsWith('1.3,')).toBe(true);
+    expect(example?.startsWith('1.4,')).toBe(true);
   });
 });
 

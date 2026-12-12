@@ -44,6 +44,7 @@ import {
   type CourseOverrideChange,
   type OverrideChange,
 } from '../../ingestion/canonical-writer.service.js';
+import { checkCourseCompetences } from '../../ingestion/course-competences.js';
 import { CsvAdapter } from '../../ingestion/csv/csv.adapter.js';
 import type { WriteContext } from '../../ingestion/ports/canonical-writer.js';
 import { teachingUnits } from '../../ingestion/teaching-units.js';
@@ -960,6 +961,16 @@ export class CoursesService {
         const codes = iscedList(value as { code: string; is_primary: boolean }[]);
         errors.push(...(await this.iscedErrors(trx, codes, `/set/${key}`)));
         change.set[key] = codes;
+      } else if (parsed.field === 'competences') {
+        // New input: strict, against the tags the course has now (an obsolete one is kept).
+        const checked = await checkCourseCompetences(
+          trx,
+          value as string[],
+          course.competences.map((c) => `${c.framework}:${c.code}`),
+          `/set/${key}`,
+        );
+        if (checked.ok) change.set[key] = checked.value;
+        else errors.push(...checked.errors);
       } else {
         if (parsed.field === 'attributes') {
           errors.push(...(await this.attributeErrors(trx, value, `/set/${key}`)));

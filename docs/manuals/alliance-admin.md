@@ -30,8 +30,9 @@ The screenshots come from the development stack: simulated data for the Universi
   - [9. Network status](#9-network-status)
   - [10. Maintenance: jobs and runs](#10-maintenance-jobs-and-runs)
   - [11. Reviewing the dormancy and account clean-up dry runs](#11-reviewing-the-dormancy-and-account-clean-up-dry-runs)
-  - [12. Branding: what the office gives the operator](#12-branding-what-the-office-gives-the-operator)
-  - [13. Routine and go-live](#13-routine-and-go-live)
+  - [12. Competence frameworks: switching and reviewing](#12-competence-frameworks-switching-and-reviewing)
+  - [13. Branding: what the office gives the operator](#13-branding-what-the-office-gives-the-operator)
+  - [14. Routine and go-live](#14-routine-and-go-live)
 
 ## Part 1: the organization modules
 
@@ -41,7 +42,7 @@ Sign in exactly as a partner administrator does ([partner manual, section 1](par
 
 ![Dashboard of an alliance administrator: Your account, the Organization list set to University of Iceland, the organization modules and the Alliance administration tiles](../images/manual-dashboard.png)
 
-**What you see:** *Your account* (role *Alliance administrator*, *Signed in through* `local`), an **Organization** list, the organization modules (Courses, CSV upload, Sync history, Integration settings, Invitations) and, below, **Alliance administration**: *Network status*, *Organizations*, *Maintenance*.
+**What you see:** *Your account* (role *Alliance administrator*, *Signed in through* `local`), an **Organization** list, the organization modules (Courses, CSV upload, Sync history, Integration settings, Invitations) and, below, **Alliance administration**: *Network status*, *Organizations*, *Competence frameworks*, *Maintenance*.
 
 **What to do:** choose the organization you want to work on. The choice is kept in the address (`?org=…`), so a bookmark or a link from another page opens the same organization; every module page has the same list at the top.
 
@@ -52,7 +53,7 @@ Everything in sections 3–10 and 12 of the [partner manual](partner-admin.md) a
 - **Courses**, the wizard, images, offerings, status actions and completeness: [sections 3–8](partner-admin.md#3-your-courses-the-list). The alliance organization can publish courses of its own (for example the alliance-wide programmes).
 - **CSV upload** on behalf of a partner: [section 9](partner-admin.md#9-csv-files-the-csv-upload-console). The rate limit (10 uploads per hour) counts per organization, yours included.
 - **Sync history**: [section 10](partner-admin.md#10-sync-history-reading-what-happened). OACC sends no notification for data warnings, so look at the runs of each partner regularly, starting from the [network status](#9-network-status).
-- **Overrides** on harvested courses: [section 12](partner-admin.md#12-harvested-courses-overrides). Use them for alliance attributes, course types, instructors and instructions; ask the partner to fix the rest at the source.
+- **Overrides** on harvested courses: [section 12](partner-admin.md#12-harvested-courses-overrides). Use them for alliance attributes, competences, course types, instructors and instructions; ask the partner to fix the rest at the source.
 
 ### 3. Integration settings: approving a partner's host
 
@@ -242,7 +243,47 @@ Both jobs remove access, so they run in **dry run** until the alliance decides o
 
 The first dormant administrators can appear 180 days after the upgrade that introduced the job at the earliest, so early runs list nobody (as in the screenshot).
 
-### 12. Branding: what the office gives the operator
+### 12. Competence frameworks: switching and reviewing
+
+A **competence framework** is a published list of competences with a fixed code for each, for example GreenComp (sustainability) or DigComp (digital skills). Partners tag their courses with the competences a course develops, and the portal can then offer a filter by competence and show the tags on course cards and course pages. It is not the same as a **course attribute**: attributes are the alliance's own flat lists (educational hub, SDGs…), defined in the alliance's seed file; a framework has areas and competences, a version and a licence, and is loaded from a file. The attribute `competence_framework` of the default attribute file only says which of the alliance's own frameworks a course follows; it has no terms and is unrelated to the tags described here.
+
+**Who does what.** The hosting operator **loads** a framework, or a new version of one, with a command (`import-competence-framework`, [Guide E](../onboarding/hosting-operator.md#26-database-schema-and-seeds)); GreenComp and DigComp ship with the release, and the alliance can have a framework of its own loaded from a file. Nothing is loaded automatically. You, the alliance administrator, **switch** loaded frameworks on and off in the panel. Open **Competence frameworks** from the dashboard (*Alliance administration*); partner administrators do not see the page.
+
+**What you see:** one card per loaded framework, with its version and import date, licence, source and number of terms (active, assignable, obsolete), the **coverage**, the three switches and the display order, the attribution as the portal shows it, the report of the last import and the obsolete terms still in use. When no framework is loaded the page says so and names the operator's command.
+
+![Competence frameworks page of an alliance administrator: the GreenComp card with version, licence, terms, coverage of 6 of 10 published courses, the three switches on, display order and attribution, and the DigComp card with all switches off](../images/manual-competence-frameworks.png)
+
+**The switches**
+
+| Switch | Effect on the public portal |
+|---|---|
+| **Enabled** | Partners can tag courses with the framework (the *Competences* step of the course form, the `competences` column of CSV). Without *Offered as filter* or *Shown as tag* the tags are stored but not visible to visitors. |
+| **Offered as filter** | The catalogue gets a filter group for the framework, with the number of courses per area and per competence. Switching it on also switches *Enabled* on. |
+| **Shown as tag** | Course cards show the course's tags of this framework (at most three, then "+n") and the course page shows all of them, each linking to the catalogue filtered by it. Switching it on also switches *Enabled* on. |
+
+![Public course list filtered by the GreenComp area Acting for sustainability: the filter group with counts per area and competence, the active filter chip, course cards with their competence tags and, under the filters, the opened About the competence frameworks credit](../images/public-catalogue-competences.png)
+
+Switching **Enabled** off switches both others off. Disabling does not delete anything: courses keep their tags, which are neither shown nor changed while the framework is off (a CSV upload does not remove them either) and reappear when you enable it again. One consequence for partners: while a framework is off, a CSV file whose `competences` column still names its terms is refused as a whole (`oecp.content.competence_framework_disabled`), so tell the partners before you switch off a framework they already use in their files. **Display order** is a whole number; lower numbers come first, and it is saved when you leave the field. Each change is saved at once and written to the audit log; the page repeats what was saved. A change reaches the public portal **within about five minutes**.
+
+**Coverage and when to offer the filter.** *Coverage* is the number of published courses tagged with at least one term of the framework out of all published courses, and the percentage. There is no automatic threshold: you decide when to switch *Offered as filter* on. A filter with few tagged courses misleads visitors, because it silently leaves out the untagged courses; wait until the courses that matter are tagged, and keep the filter off, or the framework as tags only, until then.
+
+**Obsolete terms.** When a new version of a framework no longer has a term, the term becomes *obsolete*. Courses that have it keep it (it still shows on the course, marked as no longer current), but it is no longer offered as a filter and cannot be added to other courses. The card shows the report of the last import (terms created, updated, unchanged, made obsolete, brought back, with the replacement the new version names, if any) and the list **Obsolete terms still in use**: for each term the number of courses and the first of them, by organization and code. Nothing is replaced automatically, because a replacement changes the course of a partner: ask each partner to open the course and tag it with the current competence (for a harvested organization this is an override of its own, [partner manual, section 12](partner-admin.md#12-harvested-courses-overrides)).
+
+**A newer version in the release.** When the release you run ships a newer version of a loaded framework than the one in the database, the card shows *Version … available*. Nothing changes until the operator imports it. Ask the operator to do so when you are ready to review the courses with terms that the new version retires: the operator first reads a trial run (`--dry-run`) that lists them, and the import is refused if courses would be left with an obsolete term unless the operator confirms it.
+
+**Attribution is a condition of the licence.** The portal shows the credit and licence of every framework that is offered as a filter or shown as a tag, next to the filters (*About the competence frameworks*) and on the course pages that show its tags; the card shows it as the portal does. The licences of the frameworks that ship with the release (CC BY 4.0) require it. If the alliance redesigns the portal or its filters, the attribution must stay visible.
+
+**Suggested rollout**
+
+1. The operator loads the framework (a trial run first) and tells you.
+2. Enable it **without** the filter or the tag. Partners now see the *Competences* step and the CSV column.
+3. Ask the partners to tag their courses, with a short note on which framework and why.
+4. Watch the coverage.
+5. When enough of the courses that matter are tagged, switch **Shown as tag** and **Offered as filter** on.
+
+**If something goes wrong:** a framework you expect is missing, or a page that says *No competence framework is loaded yet*, is the operator's to fix. A save that fails leaves the switches as they were.
+
+### 13. Branding: what the office gives the operator
 
 The portal shows the alliance's own pictures, which the alliance (and each partner, for its logo) holds the rights to. They are not uploaded in the panel: the office delivers the files to the hosting operator, who places them in the server's branding directory and sets the variables. Nothing of this goes into the code repository.
 
@@ -256,13 +297,14 @@ The portal shows the alliance's own pictures, which the alliance (and each partn
 
 Clear the rights first (for Aurora: the alliance's own images and the Aurora logo with the Foundation's permission [DL 25]), use lower-case file names, and give a changed picture a new file name (browsers keep the old one for up to a day). Exact rules: [branding README](../../deploy/compose/branding/README.md). How the result looks: [public home page](../images/public-home.png).
 
-### 13. Routine and go-live
+### 14. Routine and go-live
 
 **Weekly**
 
 - [ ] [Network status](#9-network-status): no *Error* or *Warning* left unexplained; open the sync history of every partner with warnings.
 - [ ] [Maintenance](#10-maintenance-jobs-and-runs): the latest run of every job *Succeeded*.
 - [ ] [Invitations](#8-invitations-invite-resend-revoke): pending invitations followed up, expired ones resent or dropped.
+- [ ] [Competence frameworks](#12-competence-frameworks-switching-and-reviewing) (once frameworks are in use): the coverage of each, the obsolete terms still in use, and whether the release ships a newer version.
 
 **Quarterly** (Aurora pilot): review the dormancy and account clean-up dry runs ([section 11](#11-reviewing-the-dormancy-and-account-clean-up-dry-runs)).
 

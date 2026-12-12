@@ -100,7 +100,7 @@ OECP_IMAGE_TAG=X.Y.Z docker compose run --rm api pnpm db:migrate
 OECP_IMAGE_TAG=X.Y.Z docker compose up -d --wait
 ```
 
-Back up = `docker compose exec backup oecp-backup backup full` (or `diff`), and note the time: rollback = restore the backup taken before the upgrade (down migrations are a development aid). Only the latest minor is supported. After the upgrade check worker health, `maintenance_runs` and the next harvest. With the `observability` profile, also `docker compose restart prometheus`: it mounts `alert-rules.yml` as a single file and does not see the one the checkout wrote until it restarts (Grafana re-reads its dashboards within a minute).
+Back up = `docker compose exec backup oecp-backup backup full` (or `diff`), and note the time: rollback = restore the backup taken before the upgrade (down migrations are a development aid). Only the latest minor is supported. After the upgrade check worker health, `maintenance_runs` and the next harvest. A release never loads or updates a competence framework by itself: when the CHANGELOG announces a new framework version, import it only when the alliance asks, after `import-competence-framework --file … --dry-run` (`--confirm-obsolete` when courses would keep an obsolete term; [Guide E, step 2.6](../onboarding/hosting-operator.md#26-database-schema-and-seeds)). With the `observability` profile, also `docker compose restart prometheus`: it mounts `alert-rules.yml` as a single file and does not see the one the checkout wrote until it restarts (Grafana re-reads its dashboards within a minute).
 
 ## 6. Identity operations
 

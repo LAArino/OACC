@@ -6,6 +6,9 @@
 // "Apply" button remains for the ECTS range. Alliance attributes [DL 18] that
 // are `filterable` add one group per enum (`attr_<key>=<value>`) and a
 // "Course features" group of single checkboxes for booleans (`attr_<key>=true`).
+// Competence frameworks (ADR-0019) that are `filterable` add one group each with
+// the framework's hierarchy (`competence=<framework>:<code>`), and their
+// attribution closes the panel.
 import type {
   AttributeDefinition,
   FacetValue,
@@ -15,6 +18,7 @@ import type {
   SearchState,
 } from '../types/catalogue';
 import type { MaybeReference } from '../composables/useCatalogueLabels';
+import type { CompetenceNode } from '../utils/catalogue';
 
 const props = defineProps<{
   state: SearchState;
@@ -141,6 +145,34 @@ const groups = computed<Group[]>(() => {
   return list.filter((g) => g.options.length > 0);
 });
 
+interface CompetenceGroup {
+  key: string;
+  legend: string;
+  nodes: CompetenceNode[];
+}
+
+/** One group per filterable framework, in reference order; none when nothing is left to offer. */
+const competenceGroups = computed<CompetenceGroup[]>(() =>
+  (props.reference?.competence_frameworks ?? [])
+    .filter((f) => f.filterable)
+    .map((f) => ({
+      key: f.key,
+      legend: labelText(f.title, locale.value) ?? f.key,
+      nodes: competenceFilterTree(
+        f,
+        props.facets?.competences ? (props.facets.competences[f.key] ?? []) : undefined,
+        props.state.competences,
+        locale.value,
+      ),
+    }))
+    .filter((g) => g.nodes.length > 0),
+);
+
+/** Frameworks whose terms appear in the portal (filters or tags): they must be credited. */
+const creditedFrameworks = computed(() =>
+  (props.reference?.competence_frameworks ?? []).filter((f) => f.filterable || f.show_as_tag),
+);
+
 const activeCount = computed(() => activeFilterCount(props.state));
 
 // The panel is a disclosure on narrow screens. It is server-rendered open (so it
@@ -225,6 +257,16 @@ const optionId = (key: string, value: string) =>
           </ul>
         </fieldset>
 
+        <fieldset
+          v-for="group in competenceGroups"
+          :key="`competence-${group.key}`"
+          class="filters__group"
+          :data-framework="group.key"
+        >
+          <legend>{{ group.legend }}</legend>
+          <CompetenceFilterTree :nodes="group.nodes" :form-id="props.formId" />
+        </fieldset>
+
         <fieldset class="filters__group">
           <legend>{{ t('filters.ects') }}</legend>
           <div class="filters__range">
@@ -280,6 +322,11 @@ const optionId = (key: string, value: string) =>
         </button>
       </div>
     </details>
+    <CompetenceAttribution
+      v-if="creditedFrameworks.length"
+      :frameworks="creditedFrameworks"
+      collapsible
+    />
   </section>
 </template>
 

@@ -12,6 +12,7 @@ import type {
   PublicDeliveryMode,
   PublicAttribute,
   PublicAttributeDefinition,
+  PublicCompetence,
   PublicCourseImage,
   PublicIscedField,
   ReferenceResponse,
@@ -25,6 +26,8 @@ import {
   sortAttributeDefinitions,
   toPublicCourseImage,
 } from '@oecp/schemas';
+import type { CourseCompetenceRow } from '../competences/competence-frameworks.js';
+import { toPublicCompetenceFrameworks } from '../competences/competence-frameworks.js';
 import type {
   CardOfferingRow,
   CourseDetailRows,
@@ -123,6 +126,16 @@ function toFacets(rows: SearchResultRows): CourseSearchFacets {
       return { value: f.value, count: f.count, label };
     });
   }
+  const competences: CourseSearchFacets['competences'] = {};
+  for (const framework of rows.frameworks) {
+    if (!framework.filterable) continue;
+    const labels = new Map(framework.terms.map((t) => [t.code, t.label]));
+    competences[framework.key] = get(`comp:${framework.key}`).map((f) => ({
+      value: f.value,
+      count: f.count,
+      label: labels.get(f.value) ?? { en: f.value },
+    }));
+  }
   return {
     partner: get('partner'),
     mode: get('mode'),
@@ -131,7 +144,19 @@ function toFacets(rows: SearchResultRows): CourseSearchFacets {
     level: get('level'),
     kind: get('kind'),
     attributes,
+    competences,
   };
+}
+
+/** Tags as the public API shows them. */
+export function toPublicCompetences(rows: readonly CourseCompetenceRow[]): PublicCompetence[] {
+  return rows.map((r) => ({
+    framework: r.framework,
+    code: r.code,
+    uri: r.uri,
+    label: r.label,
+    status: r.status,
+  }));
 }
 
 function publicMode(m: ModeRef): PublicDeliveryMode {
@@ -210,6 +235,7 @@ export function toSearchResponse(
       level: asLevel(c.level),
       levels: asLevels(c.levels),
       attributes: resolveAttributes(rows.definitions, c.attributes, { tags: true }),
+      competences: toPublicCompetences(rows.competences.get(id) ?? []),
       isced_broad_fields: broadFields(isced.get(id) ?? []),
       delivery_modes: [...modes.entries()]
         .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
@@ -299,6 +325,7 @@ export function toCourseDetail(rows: CourseDetailRows): PublicCourseDetail {
       label: i.label,
     })),
     attributes: resolveAttributes(rows.definitions, c.attributes),
+    competences: toPublicCompetences(rows.competences),
     offerings: rows.offerings.map((o) => ({
       id: o.id,
       ext_offering_id: o.ext_offering_id,
@@ -364,6 +391,7 @@ export function toReference(
     levels: [...courseLevel.options],
     kinds: courseKind.options.map((code) => ({ code, label: { en: COURSE_KIND_LABELS[code] } })),
     attribute_definitions: sortAttributeDefinitions(rows.definitions).map(publicDefinition),
+    competence_frameworks: toPublicCompetenceFrameworks(rows.frameworks),
   };
 }
 

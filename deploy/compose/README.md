@@ -92,6 +92,9 @@ docker compose run --rm api pnpm db:migrate
 # 5. Organizations and the first alliance admin (spec §2.1 "Bootstrap")
 docker compose run --rm -T api node dist/cli.js seed-organizations
 docker compose run --rm -T api node dist/cli.js bootstrap-alliance-admin --email admin@example.org --org aurora
+
+# 6. Optional: a competence framework (loaded switched off; an alliance admin enables it in the panel)
+docker compose run --rm -T api node dist/cli.js import-competence-framework --file db/frameworks/greencomp.json
 ```
 
 Step 5 needs an `api` image that contains the CLI (`apps/api/src/cli.ts`);

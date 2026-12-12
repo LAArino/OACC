@@ -270,6 +270,7 @@ const bundle: CourseBundle = {
     },
   ],
   isced: [{ course_id: 'c', isced_code: '061301', is_primary: true }],
+  competences: [],
   offerings: [
     {
       id: 'o1',
@@ -344,6 +345,7 @@ describe('courses and offerings', () => {
           level: 'short_cycle',
           levels: ['short_cycle', 'bachelor'],
           attributes: { free_course: true, sdg: ['sdg04'] },
+          competences: [],
           instructors: ['Course team, University of Innsbruck'],
           texts: {
             modeOfRepetition: [{ language: 'en', value: 'Every winter semester.' }],
@@ -368,6 +370,33 @@ describe('courses and offerings', () => {
     expect(Object.keys(v5.ext.oecp.texts ?? {})).toEqual(['modeOfRepetition', 'methods']);
     expect(v5.ext.oecp_image).toBeNull();
     expect(oeapiV5Course.safeParse(v5).success).toBe(true);
+    const tagged = toV5Course(
+      {
+        ...bundle,
+        competences: [
+          {
+            framework: 'greencomp',
+            frameworkVersion: '2022',
+            code: '1.1',
+            uri: null,
+            label: { en: 'Valuing sustainability' },
+            status: 'active',
+          },
+        ],
+      },
+      ctx,
+    );
+    expect(tagged.ext.oecp.competences).toEqual([
+      {
+        framework: 'greencomp',
+        frameworkVersion: '2022',
+        code: '1.1',
+        uri: null,
+        label: { en: 'Valuing sustainability' },
+        status: 'active',
+      },
+    ]);
+    expect(oeapiV5Course.safeParse(tagged).success).toBe(true);
   });
 
   it('puts the course image in ext.oecp_image with absolute URLs', () => {

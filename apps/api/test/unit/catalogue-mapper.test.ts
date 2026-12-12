@@ -22,6 +22,10 @@ import type {
   CourseDetailRows,
   SearchResultRows,
 } from '../../src/catalogue/catalogue.repository.js';
+import type {
+  LoadedCompetenceFramework,
+  LoadedCompetenceTerm,
+} from '../../src/competences/competence-frameworks.js';
 
 const COURSE = '0c000000-0000-4000-8000-000000000001';
 const ORG = '0a000000-0000-4000-8000-000000000002';
@@ -151,6 +155,8 @@ const rows: SearchResultRows = {
     ['attr:sdg', [{ value: 'sdg13', count: 2 }]],
   ]),
   definitions: DEFINITIONS,
+  frameworks: [],
+  competences: new Map(),
   courses: [
     {
       id: COURSE,
@@ -312,6 +318,7 @@ describe('toSearchResponse', () => {
 describe('toCourseDetail', () => {
   const detail: CourseDetailRows = {
     definitions: DEFINITIONS,
+    competences: [],
     course: {
       id: COURSE,
       ext_id: 'X1',
@@ -386,6 +393,28 @@ describe('toCourseDetail', () => {
     ],
   };
 
+  it('carries every competence tag of the course, always as an array', () => {
+    const withTags = publicCourseDetail.parse(
+      toCourseDetail({
+        ...detail,
+        competences: [
+          {
+            course_id: COURSE,
+            framework: 'a',
+            framework_version: '1.0',
+            show_as_tag: true,
+            code: '1.1',
+            uri: null,
+            label: { en: 'Term 1.1' },
+            status: 'obsolete',
+          },
+        ],
+      }),
+    );
+    expect(withTags.competences.map((c) => c.code)).toEqual(['1.1']);
+    expect(toCourseDetail(detail).competences).toEqual([]);
+  });
+
   it('maps rows to a valid course page with the latest change as updated_at', () => {
     const body = publicCourseDetail.parse(toCourseDetail(detail));
     expect(body).toMatchObject({
@@ -424,6 +453,7 @@ describe('toCourseDetail image', () => {
   it('maps a decorative image without credit', () => {
     const rows: CourseDetailRows = {
       definitions: [],
+      competences: [],
       course: {
         id: COURSE,
         ext_id: 'X1',
@@ -512,6 +542,7 @@ describe('attribute helpers', () => {
         isced: [],
         languages: [],
         definitions: DEFINITIONS,
+        frameworks: [],
       }),
     );
     expect(body.kinds.map((k) => k.code)).toEqual(['course', 'bip', 'lecture_series', 'other']);
@@ -543,5 +574,100 @@ describe('toSitemap', () => {
       `<url><loc>https://campus.example.org/a&amp;b/en/courses/${COURSE}</loc><lastmod>2026-10-01T12:00:00.000Z</lastmod></url>`,
     );
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset')).toBe(true);
+  });
+});
+
+describe('competences', () => {
+  const term = (
+    id: string,
+    code: string,
+    over: Partial<LoadedCompetenceTerm> = {},
+  ): LoadedCompetenceTerm => ({
+    id,
+    code,
+    uri: null,
+    kind: 'competence',
+    assignable: true,
+    label: { en: `Term ${code}` },
+    description: null,
+    status: 'active',
+    parents: [],
+    replaced_by: [],
+    sort_order: 0,
+    ancestor_ids: [],
+    ...over,
+  });
+  const framework = (key: string, over: Partial<LoadedCompetenceFramework> = {}) => ({
+    key,
+    version: '1.0',
+    title: { en: key },
+    source_url: 'https://example.org/f',
+    licence: 'CC-BY-4.0',
+    attribution: { text: { en: key }, licence_url: null, changes: null },
+    enabled: true,
+    filterable: true,
+    show_as_tag: true,
+    sort_order: 0,
+    terms: [term('t1', '1.1'), term('t2', '1.2')],
+    ...over,
+  });
+  const tag = (framework_key: string, code: string, status: 'active' | 'obsolete' = 'active') => ({
+    course_id: COURSE,
+    framework: framework_key,
+    framework_version: '1.0',
+    show_as_tag: true,
+    code,
+    uri: null,
+    label: { en: `Term ${code}` },
+    status,
+  });
+
+  it('answers facets only for filterable frameworks, with the term labels, never undefined', () => {
+    const facets = new Map(rows.facets);
+    facets.set('comp:a', [{ value: '1.2', count: 4 }]);
+    const body = courseSearchResponse.parse(
+      toSearchResponse(
+        {
+          ...rows,
+          facets,
+          frameworks: [framework('a'), framework('b'), framework('c', { filterable: false })],
+        },
+        search({}),
+      ),
+    );
+    expect(body.facets.competences).toEqual({
+      a: [{ value: '1.2', count: 4, label: { en: 'Term 1.2' } }],
+      b: [],
+    });
+    expect(
+      courseSearchResponse.parse(toSearchResponse(rows, search({}))).facets.competences,
+    ).toEqual({});
+  });
+
+  it('puts the tags of the page on the cards, always as an array', () => {
+    const card = toSearchResponse(
+      { ...rows, competences: new Map([[COURSE, [tag('a', '1.1'), tag('a', '2.9', 'obsolete')]]]) },
+      search({}),
+    ).items[0]!;
+    expect(card.competences).toEqual([
+      { framework: 'a', code: '1.1', uri: null, label: { en: 'Term 1.1' }, status: 'active' },
+      { framework: 'a', code: '2.9', uri: null, label: { en: 'Term 2.9' }, status: 'obsolete' },
+    ]);
+    expect(toSearchResponse(rows, search({})).items[0]!.competences).toEqual([]);
+  });
+
+  it('lists the enabled frameworks in /reference', () => {
+    const body = referenceResponse.parse(
+      toReference({
+        organizations: [],
+        modes: [],
+        isced: [],
+        languages: [],
+        definitions: [],
+        frameworks: [framework('a'), framework('off', { enabled: false })],
+      }),
+    );
+    expect(body.competence_frameworks.map((f) => f.key)).toEqual(['a']);
+    expect(body.competence_frameworks[0]!.terms.map((t) => t.code)).toEqual(['1.1', '1.2']);
   });
 });

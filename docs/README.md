@@ -104,7 +104,7 @@ See the [ADR index](adr/README.md) for the process and template.
 - [0015 — Withdrawal by absence after N complete harvests, with a mass-absence guard](adr/0015-withdrawal-by-absence-with-mass-absence-guard.md)
 - [0016 — Handbook publish rule with `warn` and `enforce` modes](adr/0016-handbook-publish-rule-with-warn-and-enforce.md)
 - [0017 — IdP metadata refresh from a pinned-signature aggregate](adr/0017-idp-metadata-refresh-from-pinned-signature-aggregate.md)
-- [0019 — Competence frameworks as versioned vocabularies in PostgreSQL, loaded from files](adr/0019-competence-frameworks-as-versioned-vocabularies.md) (Proposed)
+- [0019 — Competence frameworks as versioned vocabularies in PostgreSQL, loaded from files](adr/0019-competence-frameworks-as-versioned-vocabularies.md)
 
 ## Project documents
 
