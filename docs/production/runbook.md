@@ -15,7 +15,7 @@ One Docker Compose project on one host (spec §3): `traefik` (TLS, routing, rate
 | Staging | `[TO COMPLETE: or "none"]` | Upgrade rehearsal, restore drills |
 | Development | `oecp.localhost` (profile `dev`) | Never with real data |
 
-Server: `[TO COMPLETE: host name, OS, CPU, RAM ≥ 4 GB with 2 GB for the worker, disk]`. Public outbound IP (given to partners for their allowlists): `[TO COMPLETE]`. Never enable the `dev` profile (Mailpit, OEAPI mock, test IdP) or `OECP_ALLOW_INSECURE_PARTNER_HTTP` in production.
+Server: `[TO COMPLETE: host name, OS, CPU, RAM, disk]` (recommended: 4 vCPU, 8 GB of RAM with 2 GB free for the worker, 60 GB of disk; [Compose README, Requirements](../../deploy/compose/README.md#requirements)). Public outbound IP (given to partners for their allowlists): `[TO COMPLETE]`. Never enable the `dev` profile (Mailpit, OEAPI mock, test IdP) or `OECP_ALLOW_INSECURE_PARTNER_HTTP` in production.
 
 ## 2. Secrets inventory and rotation
 
@@ -204,7 +204,7 @@ Record every incident: `[TO COMPLETE: incident register]`.
 
 ## 9. Capacity
 
-Worker ≥ **2 GB** RAM when the IdP metadata refresh uses the eduGAIN aggregate (about 750 MB measured for 75 MB; eduGAIN about 94 MB); Compose sets no limit; if needed `NODE_OPTIONS=--max-old-space-size=3072`. Uploads ≤ 5 MiB per file, 10 per hour per organization, kept 90 days. Raw payload history grows with changes only, 12–13 months kept. Search target p95 < 300 ms at 50 req/s is not measured. Backup repository (volume `pgbackrest-repo`, and repo2): about six compressed full backups plus differentials and 35 days of compressed WAL (development: 5.5 MB per full of a 47 MB cluster); keep it on a different disk from `postgres_data` if possible. `[TO COMPLETE: measured sizes after the first months]`.
+Sizes of the host and what they are based on: [Compose README, Requirements](../../deploy/compose/README.md#requirements) (3.8 GiB of memory at rest with the profiles `backup` and `observability`, measured on 2026-12-15 with release 0.13.0). Worker ≥ **2 GB** RAM when the IdP metadata refresh uses the eduGAIN aggregate (about 750 MB measured for 75 MB; eduGAIN about 94 MB); Compose sets no limit; if needed `NODE_OPTIONS=--max-old-space-size=3072`. Uploads ≤ 5 MiB per file, 10 per hour per organization, kept 90 days. Raw payload history grows with changes only, 12–13 months kept. Search target p95 < 300 ms at 50 req/s is not measured. Backup repository (volume `pgbackrest-repo`, and repo2): about six compressed full backups plus differentials and 35 days of compressed WAL (development: 5.5 MB per full of a 47 MB cluster); keep it on a different disk from `postgres_data` if possible. On a host that builds each release, Docker's build cache and the images of earlier releases outgrow the data (pilot host on 2026-12-15: 41 GB of cache and 24 GB of unused images, against 4.9 GB of images in use and 1.4 GB of volumes): clean them up after each upgrade (section 11). `[TO COMPLETE: measured sizes after the first months]`.
 
 ## 10. Log and data retention
 
@@ -221,7 +221,7 @@ Worker ≥ **2 GB** RAM when the IdP metadata refresh uses the eduGAIN aggregate
 ## 11. Housekeeping checklist
 
 **Weekly:** no alert left firing or silenced without a reason (Grafana, *OECP overview*); `pgbackrest info` shows the Sunday full; worker log errors.
-**Monthly:** test alert delivered (section 7); uploads archives copied to the second site; certificate expiry (row *Certificates* of *OECP overview*; the auth host's certificate from outside); review `Administrators` panels; on the *Maintenance* page, review the latest `account-cleanup` run (dry run: the accounts it would delete and the kept ones with their reason; enabled: the deleted accounts); check the log volumes against the rotation sizes (section 10); apply OS and image security updates; check for a new OACC patch release.
+**Monthly:** test alert delivered (section 7); uploads archives copied to the second site; certificate expiry (row *Certificates* of *OECP overview*; the auth host's certificate from outside); review `Administrators` panels; on the *Maintenance* page, review the latest `account-cleanup` run (dry run: the accounts it would delete and the kept ones with their reason; enabled: the deleted accounts); check the log volumes against the rotation sizes (section 10); apply OS and image security updates; check for a new OACC patch release. Disk taken by Docker (`docker system df`): after an upgrade has been checked, empty the build cache (`docker builder prune`) and remove the images of releases older than the previous one.
 **Quarterly:** restore drill (section 4, `scripts/restore-drill.sh`, report filed); review the dormancy dry run on the *Maintenance* page until it is switched on; secrets offline copy current.
 **Yearly:** renew the institution-issued TLS certificates, if any (section 6; the alert only fires at 21 days); rotate database and client secrets; review this runbook, the RoPA and the DPIA; recertify administrators with the Foundation (manual review of every *Administrators* panel, [administrator lifecycle](../onboarding/administrator-lifecycle.md), [DL 26]).
 

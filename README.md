@@ -145,6 +145,11 @@ The reference deployment is Docker Compose; the verified first-run path
 (services, secrets, migrations, first alliance administrator, optional
 `dev` profile with a mail sink, a simulated OEAPI partner and a test SAML
 identity provider) is in [deploy/compose/README.md](deploy/compose/README.md).
+It runs on one Linux server with Docker: 4 vCPU, 8 GB of RAM and 60 GB of
+disk are recommended for a pilot or for production, and 2 vCPU, 4 GB and 20 GB
+are the least for trying it out; the measurements behind these sizes and the
+network requirements (two DNS names, port 443, outbound HTTPS, an SMTP relay)
+are in [Requirements](deploy/compose/README.md#requirements).
 To onboard an alliance or a university, start from
 [docs/onboarding/README.md](docs/onboarding/README.md). A company or team asked
 to assess, host or support OACC for an alliance can start from

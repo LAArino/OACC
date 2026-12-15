@@ -50,11 +50,97 @@ the portal host they fall through to Nuxt and return its 404.
 
 ## Requirements
 
-- Docker Engine 25+ with Compose v2.24+ (verified with Docker Desktop 29.8 on
-  macOS, Compose v5.5).
-- Ports 80 and 443 free on the host (change `OECP_HTTP_PORT`/`OECP_HTTPS_PORT`
-  only behind another proxy: the public URLs assume 443).
-- `openssl` to generate secrets.
+One server, physical or virtual, runs the whole stack. The sizes are for one
+alliance: tens of organizations and up to a few thousand courses.
+
+### Server
+
+| | To try it out (core services and the `dev` profile) | Pilot or production (profiles `backup` and `observability`) |
+|---|---|---|
+| CPU | 2 vCPU | 4 vCPU |
+| Memory | 4 GB | 8 GB |
+| Disk | 20 GB free | 60 GB, on SSD |
+| Operating system | Linux with Docker Engine 25+ and Compose v2.24+, or Docker Desktop | Linux with Docker Engine 25+ and Compose v2.24+ |
+
+The second column is the recommendation. The first one is the least that the
+measurements below leave room for; no host of that size has been tried yet.
+Everything has been built and run on x86-64 only; arm64 has not been tried.
+Also needed: `git` (the images are built on the server from the release tag),
+`openssl` (secrets), a synchronised clock (one-time codes and SAML assertions
+depend on it; every schedule is in UTC) and an account allowed to run
+`docker compose`.
+
+Where the sizes come from (measured on 2026-12-15 with the code of release
+0.13.0, on a freshly installed stack with the default seed, after the
+end-to-end suite had run; Docker Desktop 29.10 on x86-64):
+
+- **Memory at rest.** Core services 1.7 GiB (Keycloak 1.0 GiB, Traefik
+  0.2 GiB, PostgreSQL 0.17 GiB; `api`, `worker`, `web` and Valkey under
+  0.1 GiB each); profile `observability` 2.2 GiB more (Grafana 0.7 GiB, Alloy
+  0.5 GiB, the OpenTelemetry Collector 0.4 GiB, Loki 0.24 GiB, Prometheus
+  0.16 GiB); profile `backup` under 0.01 GiB; profile `dev` 0.2 GiB. Core,
+  `backup` and `observability` together: **3.8 GiB**.
+- **Memory peaks.** The `worker` needs about 1 GiB more while it verifies the
+  signature of a large federation metadata aggregate (750 MB measured for a
+  75 MB aggregate; eduGAIN is about 94 MB): keep 2 GB free for it
+  ([runbook §9](../../docs/production/runbook.md#9-capacity)). The image build
+  is the heaviest moment and its peak has not been measured. Compose sets no
+  memory limits.
+- **CPU.** Every container stays under 3 % of one core at rest. The cores are
+  for the image build, the harvests and search under load (the target of spec
+  §10, p95 under 300 ms at 50 requests per second, has not been measured).
+- **Disk.** Images: 3.1 GB for the core services, 4.3 GB more for
+  `observability`, 1.2 GB more for `dev`. Volumes of a new installation:
+  0.6 GB (Grafana 0.5 GB, PostgreSQL 0.1 GB). What grows afterwards: the
+  database and its backup repository (35 days of backups and WAL; plan for
+  several times the size of the database), logs in Loki (90 days) and metrics
+  in Prometheus (30 days), the container logs kept by Docker (at most 50 MB
+  per service, 200 MB for Traefik, with the defaults of
+  [Log retention](#log-retention)), uploads (5 MiB per file, kept 90 days) and, most of
+  all, what building on the server leaves behind: Docker's build cache and the
+  images of earlier releases. The 60 GB assume that both are cleaned up after
+  an upgrade has been checked (`docker builder prune` empties the cache, at
+  the price of a slower next build; `docker image rm` removes the images of an
+  old tag); `docker system df` shows what each takes. Keep the backup
+  repository on another disk than the database if possible.
+
+A running reference: the pilot instance runs release 0.13.0 with the profiles
+`backup` and `observability` on a Linux host (AlmaLinux) with 4 CPU cores and
+15 GiB of memory. On 2026-12-15, a few hours after its upgrade, the whole host
+had 2.9 GiB of memory in use and 6.9 GiB of file cache (`free -h`): less than
+the 3.8 GiB measured above on Docker Desktop right after the end-to-end suite,
+and well inside the recommendation. Its disk shows why the clean-up matters:
+Docker held 71 GB there (`docker system df`), of which 41 GB of build cache
+and 24 GB of images no longer in use, left by the releases built on that host;
+the images in use took 4.9 GB and the volumes 1.4 GB.
+
+### Network
+
+- **Two DNS names** on the same registrable domain, both pointing at the
+  server: the portal host and the auth host (for example `catalogue.example.eu`
+  and `auth.catalogue.example.eu`; spec §4 explains why the same domain).
+- **Inbound:** TCP 443 for both names, from wherever visitors and
+  administrators are. TCP 80 only redirects to HTTPS. Both ports must be free
+  on the host (change `OECP_HTTP_PORT`/`OECP_HTTPS_PORT` only behind another
+  proxy: the public URLs assume 443).
+- **TLS certificates** for both names: Let's Encrypt (needs port 443 reachable
+  from the internet) or certificates issued by the hosting institution
+  ([Production checklist](#production-checklist), item 1).
+- **Outbound:** HTTPS (443) to each partner's OEAPI endpoint and, when partner
+  identity providers are connected, to the federation's metadata aggregate;
+  the SMTP relay of the hosting institution; Let's Encrypt, if used; the second
+  backup site, if configured; and, while building the images, the container
+  registries (Docker Hub, quay.io), the npm registry and the Debian and
+  PostgreSQL package repositories.
+- **A fixed public outbound address**, which partners with an OEAPI endpoint
+  put on their allowlist.
+- **An SMTP relay** that accepts mail from the server by its address, without
+  authentication (Keycloak's e-mails cannot authenticate).
+
+No bandwidth figure has been measured: the traffic is catalogue pages, API
+answers and one harvest per partner per day. The complete list of what to
+arrange before installing, with who provides each item, is in
+[Guide E, section 1](../../docs/onboarding/hosting-operator.md#1-day-0-before-touching-the-server).
 
 ## Quick start (local development)
 
