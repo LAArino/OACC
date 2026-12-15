@@ -43,15 +43,44 @@ Settle these with the institution's network, mail, identity and security teams a
 
 ### 1.2 The host
 
-**Sizing.** A host with **4 vCPU, 8 GB of RAM and 60 GB of disk** is the recommendation for a pilot or for production with the profiles `backup` and `observability`; the figures and where they come from are in the [Compose README, Requirements](../../deploy/compose/README.md#requirements). In short, measured on 2026-12-15 with the code of release 0.13.0 on a new installation: the containers use **3.8 GiB of memory** at rest (core services 1.7 GiB, of which Keycloak 1.0 GiB; `observability` 2.2 GiB, of which Grafana 0.7 GiB and Alloy 0.5 GiB) and under 3 % of a core each; the worker needs about 1 GiB more while it verifies the eduGAIN aggregate (runbook [§9](../production/runbook.md#9-capacity)); the images take **7.4 GB** of disk without the `dev` profile and the volumes of a new installation 0.6 GB, growing with the 35-day backup window, 90 days of logs and 30 days of metrics. On a host that builds each release, the build cache and the images of earlier releases take far more than that unless they are cleaned up (65 GB on the pilot host by 2026-12-15). An earlier measurement, of 2026-10-16 on 0.7.0, gave 1.7 GiB of memory for the whole stack; it is superseded. The image build of step 2.5 is the heaviest moment and its peak has not been measured. Record the real sizes in runbook [§9](../production/runbook.md#9-capacity) after the first months.
+**Sizing.** One server, physical or virtual, runs the whole stack. The recommendation is the right-hand column; the reasoning is in the [Compose README, Requirements](../../deploy/compose/README.md#requirements).
+
+| Resource | To try it out (core services and the `dev` profile) | Pilot or production (profiles `backup` and `observability`) |
+|---|---|---|
+| CPU | 2 vCPU | **4 vCPU** |
+| Memory | 4 GB | **8 GB** |
+| Disk | 20 GB free | **60 GB**, on SSD |
+
+No host of the smaller size has been tried yet, and everything has been built and run on x86-64 only.
+
+What the sizes are based on, measured on 2026-12-15 with the code of release 0.13.0 on a new installation:
+
+| What | Measured | Notes |
+|---|---|---|
+| Memory at rest, core services | 1.7 GiB | Keycloak 1.0 GiB; Traefik 0.2 GiB; PostgreSQL 0.17 GiB; `api`, `worker`, `web` and Valkey under 0.1 GiB each |
+| Memory at rest, profile `observability` | 2.2 GiB | Grafana 0.7 GiB; Alloy 0.5 GiB; OpenTelemetry Collector 0.4 GiB; Loki 0.24 GiB; Prometheus 0.16 GiB |
+| Memory at rest, profile `backup` | under 0.01 GiB | |
+| **Memory at rest, all of the above** | **3.8 GiB** | Supersedes the 1.7 GiB for the whole stack measured on 2026-10-16 with 0.7.0 |
+| Memory peak of the `worker` | about 1 GiB more | While it verifies the eduGAIN aggregate: keep 2 GB free for it (runbook [§9](../production/runbook.md#9-capacity)) |
+| CPU at rest | under 3 % of a core per container | The cores are for the image build, the harvests and search under load |
+| Disk, images | 7.4 GB | Core services 3.1 GB, `observability` 4.3 GB; the `dev` profile would add 1.2 GB |
+| Disk, volumes of a new installation | 0.6 GB | Grows with the 35-day backup window, 90 days of logs and 30 days of metrics |
+| Disk, left behind by building each release on the host | 65 GB on the pilot host by 2026-12-15 | Build cache 41 GB and images of earlier releases 24 GB: clean them up after each upgrade (runbook [§11](../production/runbook.md#11-housekeeping-checklist)) |
+| Image build (step 2.5) | not measured | The heaviest moment for CPU and memory |
+
+Record the real sizes in runbook [§9](../production/runbook.md#9-capacity) after the first months.
 
 **Operating system.** One Linux host with:
 
-- Docker Engine 25+ and Compose v2.24+ ([Compose README, Requirements](../../deploy/compose/README.md#requirements)), `openssl` (secrets) and `git`.
-- A dedicated operator account that runs the `docker compose` commands. The sources do not specify this account; keep in mind that access to the Docker daemon is equivalent to root on the host.
-- Disk: every named volume (`postgres_data`, `pgbackrest-repo`, `uploads`, `idp-metadata`, `traefik_acme`, `valkey_data`, and with the profiles `prometheus_data`, `loki_data`, `alloy_data`, `grafana_data`, `alertmanager_data`) lives under Docker's data directory. Runbook §9 recommends keeping `pgbackrest-repo` on a different disk from `postgres_data` if possible; the sources do not describe how.
-- A synchronised clock. The sources do not mention it, but every schedule is in UTC (backups 02:00, maintenance jobs 00:10 to 05:15), and TOTP codes and SAML assertions depend on the time.
-- Two file ownership rules from the sources: the branding directory and its files must be readable by **uid 1000** (the `web` container, [branding/README.md](../../deploy/compose/branding/README.md)); an SFTP private key for the second backup site must be mode 0600 and readable by **uid 999** (`postgres` and `backup`, [pgbackrest-repo2.env.example](../../deploy/compose/postgres/pgbackrest-repo2.env.example)).
+| What | Requirement | Reason or source |
+|---|---|---|
+| Container runtime | Docker Engine 25+ and Compose v2.24+ | [Compose README, Requirements](../../deploy/compose/README.md#requirements) |
+| Tools | `git` and `openssl` | The images are built from the release tag; `openssl` generates the secrets |
+| Operator account | A dedicated account that runs the `docker compose` commands | The sources do not specify this account. Access to the Docker daemon is equivalent to root on the host |
+| Disk layout | Every named volume lives under Docker's data directory: `postgres_data`, `pgbackrest-repo`, `uploads`, `idp-metadata`, `traefik_acme`, `valkey_data`, and with the profiles `prometheus_data`, `loki_data`, `alloy_data`, `grafana_data`, `alertmanager_data` | Runbook §9 recommends keeping `pgbackrest-repo` on a different disk from `postgres_data` if possible; the sources do not describe how |
+| Clock | Synchronised (NTP) | The sources do not mention it, but every schedule is in UTC (backups 02:00, maintenance jobs 00:10 to 05:15), and TOTP codes and SAML assertions depend on the time |
+| File ownership: branding | The branding directory and its files readable by **uid 1000** | The `web` container reads them ([branding/README.md](../../deploy/compose/branding/README.md)) |
+| File ownership: backup key | An SFTP private key for the second backup site with mode 0600, readable by **uid 999** | `postgres` and `backup` use it ([pgbackrest-repo2.env.example](../../deploy/compose/postgres/pgbackrest-repo2.env.example)) |
 
 Check: `docker version` and `docker compose version` report at least 25 and v2.24.
 
