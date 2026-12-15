@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Platform overview:** [`docs/overview/oacc-overview.pdf`](docs/overview/oacc-overview.pdf) regenerated as the edition for release 0.13 (cover and status page; the alliance office page and the Discussions example now mention competence frameworks). The README, the documentation index and the overview page state the new edition.
+- **Architecture overview:** [`docs/architecture.md`](docs/architecture.md) shows the competence frameworks of 0.13.0: the `competence-frameworks` part of the admin module, the four tables of migration 0011 and who writes them (diagrams 3 and 4 and their notes), and the `competences` and `attributes` directories in the list of modules.
 
 ## [0.13.0] - 2026-12-12
 

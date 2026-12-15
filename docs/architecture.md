@@ -162,7 +162,7 @@ flowchart LR
   subgraph apiP["api process: AppModule, dist/main.js"]
     catalogue["CatalogueModule<br/>/api/public/v1"]
     oeapi["OeapiModule<br/>/oeapi/v5"]
-    admin["AdminModule /api/admin/v1<br/>auth, courses, uploads, integrations,<br/>organizations, network, InvitationsModule"]
+    admin["AdminModule /api/admin/v1<br/>auth, courses, uploads, integrations,<br/>organizations, network, competence-frameworks,<br/>InvitationsModule"]
     csvApi["CsvIngestionModule<br/>inline uploads"]
     maintApi["MaintenanceApiModule"]
     mediaApi["MediaApiModule<br/>/media"]
@@ -184,7 +184,8 @@ flowchart LR
   end
   subgraph pg["PostgreSQL"]
     tOrg[("organizations, partner_integrations,<br/>secrets, attribute_definitions")]
-    tCourse[("courses, course_texts, course_offerings,<br/>academic_sessions, course_isced_codes,<br/>course_offering_delivery_modes")]
+    tComp[("competence_frameworks, competence_terms,<br/>competence_term_broader")]
+    tCourse[("courses, course_texts, course_offerings,<br/>academic_sessions, course_isced_codes,<br/>course_offering_delivery_modes, course_competences")]
     tSync[("sync_runs, sync_errors,<br/>ext_metadata_history")]
     tAudit[("audit_log, admin_invitations,<br/>admin_activity, maintenance_runs")]
   end
@@ -211,16 +212,18 @@ flowchart LR
   csvW --> tSync
   admin -- "organizations, integrations,<br/>credentials" --> tOrg
   admin -- "audit, invitations" --> tAudit
+  admin -- "framework switches" --> tComp
   maintW -- "retention, partitions,<br/>dormancy, metadata refresh" --> tAudit
   catalogue -- "reads published" --> tCourse
   oeapi -- "reads published" --> tCourse
+  catalogue -- "enabled frameworks,<br/>filters and facets" --> tComp
   mediaW -- "image columns" --> tCourse
 ```
 
-- **Modules** are the directories of `apps/api/src/`: `catalogue`, `oeapi`, `admin` (subdirectories `auth`, `courses`, `uploads`, `integrations`, `organizations`, `network`, `invitations`; only `invitations` is a module of its own), `ingestion` (`oeapi/` harvester client and adapter, `csv/`, `canonical-writer.service.ts`), `identity` (Keycloak admin client, `metadata-refresh/`), `maintenance`, `media`, `secrets`, `health`, `openapi`, `metrics`, `db`, `config`, `logging`, `common` (problem details) and `cli` (the `oecp` command, not loaded by either process).
+- **Modules** are the directories of `apps/api/src/`: `catalogue`, `oeapi`, `admin` (subdirectories `auth`, `courses`, `uploads`, `integrations`, `organizations`, `network`, `competence-frameworks`, `invitations`; only `invitations` is a module of its own), `ingestion` (`oeapi/` harvester client and adapter, `csv/`, `canonical-writer.service.ts`), `identity` (Keycloak admin client, `metadata-refresh/`), `maintenance`, `media`, `secrets`, `competences` (reading the loaded frameworks and planning an import), `attributes` (the alliance's attribute definitions), `health`, `openapi`, `metrics`, `db`, `config`, `logging`, `common` (problem details) and `cli` (the `oecp` command, not loaded by either process).
 - **The two root modules** are `app.module.ts` (`AppModule`) and `worker.module.ts` (`WorkerModule`); the worker has no public HTTP, only `/health`, `/ready` and `/metrics` on port 3001. `IngestionModule` registers the BullMQ connection and the `harvest` queues in both processes; the processors exist only in the worker.
 - **Queues** (constants in `harvest.constants.ts`, `csv/csv.constants.ts`, `media/media.constants.ts`, `maintenance/maintenance.constants.ts`): `harvest-schedule`, `harvest`, `csv` (uploads and the daily `csv-retention`), `media` (CSV `image_url` fetches) and `maintenance` (`history-partitions`, `idp-metadata-refresh`, `retention`, `dormancy`, `account-cleanup`). Schedules and job ids are in [spec §3, "Queues"](spec-v4.1.md#3-architecture).
-- **Tables** come from `apps/api/db/migrations/0001_init.sql` to `0010_sync_run_files.sql`. Administrators are Keycloak users, not a table; the IdP metadata cache is the `idp-metadata` volume, and the refresh writes Keycloak's IdP configuration and `audit_log`. Credentials in `secrets` are encrypted with the master key ([ADR-0008](adr/0008-partner-credentials-encrypted-in-postgresql.md)).
+- **Tables** come from `apps/api/db/migrations/0001_init.sql` to `0011_competence_frameworks.sql`. The competence framework tables are filled by the operator with the CLI command `import-competence-framework`, never by either process; the admin API only changes a framework's switches, and course tags are written by `CanonicalWriter` with the rest of the course ([ADR-0019](adr/0019-competence-frameworks-as-versioned-vocabularies.md)). Administrators are Keycloak users, not a table; the IdP metadata cache is the `idp-metadata` volume, and the refresh writes Keycloak's IdP configuration and `audit_log`. Credentials in `secrets` are encrypted with the master key ([ADR-0008](adr/0008-partner-credentials-encrypted-in-postgresql.md)).
 - **Read paths** (`catalogue`, `oeapi`) only read published records; full-text search runs in PostgreSQL ([ADR-0007](adr/0007-full-text-search-in-postgresql.md)). Admin API detail: [spec §8.2](spec-v4.1.md#82-admin-api-apiadminv1-implemented) and the [OpenAPI documents](api/README.md).
 
 ## 4. Data flow of a course
@@ -239,7 +242,7 @@ flowchart LR
     canon["Canonical Zod schema<br/>packages/schemas canonical.ts"]
   end
   writer["CanonicalWriter<br/>content hash, natural key,<br/>overrides if authoritative = oeapi,<br/>withdrawal by absence (harvest)"]
-  tables[("courses, course_texts,<br/>course_offerings")]
+  tables[("courses, course_texts,<br/>course_offerings, course_competences")]
   rule{"Publication rule<br/>handbook completeness,<br/>OECP_PUBLISH_RULE warn | enforce"}
   subgraph outputs["Outputs: published courses only"]
     portal["Nuxt SSR portal"]
