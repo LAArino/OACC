@@ -1,6 +1,6 @@
 {
   "name": "oecp",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "private": true,
   "description": "Open Alliance Course Catalogue monorepo",
   "license": "EUPL-1.2",
