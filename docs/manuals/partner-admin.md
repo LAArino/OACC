@@ -76,7 +76,7 @@ Which mode applies to your university, and what its identity team must provide f
 3. **Through your university:** under *Sign in through your university*, choose your university and **Continue to your university**; sign in there, then enter the one-time code.
 4. You land on the dashboard ([section 2](#2-the-dashboard)).
 
-**Staying signed in.** The panel keeps you signed in while you work: a page reload restores your session without asking again as long as your login session is alive (30 minutes without activity, 8 hours at most). After that the page says *Your session has expired. Sign in again.* **Unsaved changes are lost** on a reload or an expired session, so save as you go. Choose **Sign out** on the dashboard when you finish.
+**Staying signed in.** The panel keeps you signed in while you work, as long as your login session is alive (30 minutes without activity, 8 hours at most): moving between pages, saving a form you have had open for a while and reloading a page do not ask you to sign in again. After that the page says *Your session has expired. Sign in again.* or shows the sign-in options. **Unsaved changes are lost** on a reload, and a form cannot be saved once the session has ended, so save as you go. Choose **Sign out** on the dashboard when you finish.
 
 **If something goes wrong:** *Your account has no administration role* means your role was removed (by the alliance, or after a long inactivity, [section 13](#13-your-account-what-oacc-keeps-and-when-access-ends)), or you have not signed in again after accepting the invitation. Lost your authenticator app or password? There is no self-service reset: ask the alliance office ([section 14](#14-who-to-ask)).
 

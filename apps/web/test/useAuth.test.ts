@@ -48,6 +48,15 @@ function fakeUser(state: unknown, expired = false) {
   return { access_token: 'access', id_token: 'id-token', expired, state, profile: { sub: 's' } };
 }
 
+/** A user as oidc-client-ts reports it `expiresIn` seconds before (or after) expiry. */
+function userExpiringIn(expiresIn: number, accessToken = 'access') {
+  return {
+    ...fakeUser(undefined, expiresIn <= 0),
+    access_token: accessToken,
+    expires_in: expiresIn,
+  };
+}
+
 // The composable keeps one client and one user per page load: start each test fresh.
 async function load() {
   vi.resetModules();
@@ -258,5 +267,140 @@ describe('restoreSession (silent renew after a reload)', () => {
     const { createAuth } = await load();
     await createAuth(config).handleSilentCallback();
     expect(oidc.signinSilentCallback).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('renewSession (access token expired while the page stays open)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** Signs in through the callback with a token that has `expiresIn` seconds left. */
+  async function signedIn(expiresIn: number) {
+    const { createAuth } = await load();
+    oidc.signinRedirectCallback.mockResolvedValue(userExpiringIn(expiresIn, 'first'));
+    const auth = createAuth(config);
+    await auth.handleCallback();
+    return { auth, createAuth };
+  }
+  const refused = (error: string) => Object.assign(new Error(error), { error });
+
+  it('leaves a token with more than 30 seconds left alone', async () => {
+    const { RENEW_MARGIN_SECONDS } = await load();
+    expect(RENEW_MARGIN_SECONDS).toBe(30);
+    const { auth } = await signedIn(31);
+    await expect(auth.renewSession()).resolves.toBe(true);
+    await expect(auth.freshAccessToken()).resolves.toBe('first');
+    expect(oidc.signinSilent).not.toHaveBeenCalled();
+  });
+
+  it('renews an expired token with the refresh token in memory, without an iframe', async () => {
+    const { auth, createAuth } = await signedIn(0);
+    expect(auth.isAuthenticated.value).toBe(false);
+    oidc.signinSilent.mockResolvedValue(userExpiringIn(300, 'second'));
+    await expect(auth.renewSession()).resolves.toBe(true);
+    expect(oidc.signinSilent).toHaveBeenCalledTimes(1);
+    expect(oidc.signinSilent).toHaveBeenCalledWith({ silentRequestTimeoutInSeconds: 10 });
+    // Shared state: every useAuth() sees the renewed user, pages included.
+    expect(auth.isAuthenticated.value).toBe(true);
+    expect(createAuth(config).accessToken.value).toBe('second');
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it('renews a token inside the margin before a request and hands out the new one', async () => {
+    const { auth } = await signedIn(20);
+    oidc.signinSilent.mockResolvedValue(userExpiringIn(300, 'second'));
+    await expect(auth.freshAccessToken()).resolves.toBe('second');
+    expect(oidc.signinSilent).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs one renewal at a time and a new one after the next expiry', async () => {
+    const { auth, createAuth } = await signedIn(0);
+    let finish: (user: unknown) => void = () => undefined;
+    oidc.signinSilent.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const tokens = Promise.all([
+      auth.freshAccessToken(),
+      createAuth(config).freshAccessToken(),
+      auth.renewSession(),
+    ]);
+    await vi.waitFor(() => expect(oidc.signinSilent).toHaveBeenCalledTimes(1));
+    finish(userExpiringIn(0, 'second'));
+    // The renewed token is already expired (as five minutes later): not handed out.
+    await expect(tokens).resolves.toEqual([undefined, undefined, false]);
+    oidc.signinSilent.mockResolvedValueOnce(userExpiringIn(300, 'third'));
+    await expect(auth.freshAccessToken()).resolves.toBe('third');
+    expect(oidc.signinSilent).toHaveBeenCalledTimes(2);
+  });
+
+  it('falls back to the hidden iframe when Keycloak refuses the refresh token', async () => {
+    const { auth } = await signedIn(0);
+    oidc.signinSilent
+      .mockRejectedValueOnce(refused('invalid_grant'))
+      .mockResolvedValueOnce(userExpiringIn(300, 'second'));
+    await expect(auth.freshAccessToken()).resolves.toBe('second');
+    expect(oidc.signinSilent).toHaveBeenNthCalledWith(2, {
+      silentRequestTimeoutInSeconds: 10,
+      forceIframeAuth: true,
+    });
+  });
+
+  it('keeps the expired user when the session has ended, and tries again next time', async () => {
+    const { auth } = await signedIn(0);
+    oidc.signinSilent
+      .mockRejectedValueOnce(refused('invalid_grant'))
+      .mockRejectedValueOnce(refused('login_required'))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await expect(auth.renewSession()).resolves.toBe(false);
+    await expect(auth.freshAccessToken()).resolves.toBeUndefined();
+    expect(auth.user.value).not.toBeNull();
+    expect(auth.isAuthenticated.value).toBe(false);
+    // The second call started again with the refresh token (third request).
+    expect(oidc.signinSilent).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not try the iframe after a network failure, and keeps a token inside the margin', async () => {
+    const { auth } = await signedIn(20);
+    oidc.signinSilent.mockRejectedValue(new TypeError('Failed to fetch'));
+    await expect(auth.renewSession()).resolves.toBe(true);
+    await expect(auth.freshAccessToken()).resolves.toBe('first');
+    expect(oidc.signinSilent).toHaveBeenCalledTimes(2);
+    expect(oidc.signinSilent).not.toHaveBeenCalledWith(
+      expect.objectContaining({ forceIframeAuth: true }),
+    );
+  });
+
+  it('gives up after 10 seconds when the token endpoint does not answer', async () => {
+    const { RENEW_TIMEOUT_SECONDS } = await load();
+    expect(RENEW_TIMEOUT_SECONDS).toBe(10);
+    const { auth } = await signedIn(0);
+    oidc.signinSilent.mockReturnValue(new Promise(() => undefined));
+    vi.useFakeTimers();
+    let result: boolean | undefined;
+    void auth.renewSession().then((r) => (result = r));
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(result).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(result).toBe(false);
+  });
+
+  it('does nothing when nobody has signed in, or inside a frame', async () => {
+    const { createAuth } = await load();
+    const auth = createAuth(config);
+    await expect(auth.renewSession()).resolves.toBe(false);
+    await expect(auth.freshAccessToken()).resolves.toBeUndefined();
+    const framed = await signedIn(0);
+    vi.stubGlobal('top', {});
+    await expect(framed.auth.renewSession()).resolves.toBe(false);
+    expect(oidc.signinSilent).not.toHaveBeenCalled();
+  });
+
+  it('restoreSession renews instead of restoring when the user in memory has expired', async () => {
+    const { auth } = await signedIn(0);
+    oidc.signinSilent.mockResolvedValue(userExpiringIn(300, 'second'));
+    await expect(auth.restoreSession()).resolves.toBe(true);
+    expect(auth.restoring.value).toBe(false);
+    expect(oidc.signinSilent).toHaveBeenCalledWith({ silentRequestTimeoutInSeconds: 10 });
+    expect(auth.accessToken.value).toBe('second');
   });
 });

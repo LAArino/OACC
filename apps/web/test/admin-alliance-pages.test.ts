@@ -53,6 +53,7 @@ const auth = vi.hoisted(() => ({
   login: vi.fn(async (..._args: unknown[]) => undefined),
   logout: vi.fn(async (..._args: unknown[]) => undefined),
   restoreSession: vi.fn(async () => false),
+  renewSession: vi.fn(async () => true),
   handleSilentCallback: vi.fn(async () => undefined),
 }));
 mockNuxtImport('useAuth', () => () => ({
@@ -75,6 +76,8 @@ mockNuxtImport('useAuth', () => () => ({
   login: auth.login,
   logout: auth.logout,
   handleCallback: async () => '/en/admin',
+  renewSession: auth.renewSession,
+  freshAccessToken: async () => (auth.signedIn ? auth.token : undefined),
   restoreSession: auth.restoreSession,
   handleSilentCallback: auth.handleSilentCallback,
 }));
@@ -128,6 +131,7 @@ beforeEach(() => {
   auth.restoreSession.mockReset();
   auth.restoreSession.mockResolvedValue(false);
   auth.handleSilentCallback.mockClear();
+  auth.renewSession.mockClear();
   window.sessionStorage.clear();
   window.localStorage.clear();
   resetAdminReference();
@@ -136,17 +140,26 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  // Unmounted so that nothing a component registered on the shared router
+  // (the admin layout's navigation guard) reaches the next test.
+  for (const w of [...mounted]) unmountPage(w);
   document.body.innerHTML = '';
 });
 
+const mounted = new Set<{ unmount(): void }>();
 async function mountPage(component: unknown, route: string, options: Record<string, unknown> = {}) {
   const w = await mountSuspended(component as never, {
     route,
     attachTo: document.body,
     ...options,
   });
+  mounted.add(w);
   await flushPromises();
   return w;
+}
+function unmountPage(w: { unmount(): void }) {
+  mounted.delete(w);
+  w.unmount();
 }
 type Wrapper = Awaited<ReturnType<typeof mountPage>>;
 
@@ -485,6 +498,35 @@ describe('session restore', () => {
     await flushPromises();
     expect(mounts).toBe(2);
     expect(w.text()).not.toContain('Still checking');
+  });
+
+  it('renews the session before each navigation to an admin page, and only while mounted', async () => {
+    const w = await mountPage(AdminLayout, '/en/admin', { slots });
+    expect(auth.renewSession).not.toHaveBeenCalled();
+    const router = useRouter();
+    let finish: () => void = () => undefined;
+    auth.renewSession.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          finish = () => resolve(true);
+        }),
+    );
+    const navigation = router.push('/en/admin/network');
+    await flushPromises();
+    // The navigation waits for the renewal: the page arrived at finds a valid token.
+    expect(auth.renewSession).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.path).toBe('/en/admin');
+    finish();
+    await navigation;
+    expect(router.currentRoute.value.path).toBe('/en/admin/network');
+    // Leaving the panel renews nothing.
+    await router.push('/en');
+    expect(auth.renewSession).toHaveBeenCalledTimes(1);
+    await router.push('/en/admin');
+    expect(auth.renewSession).toHaveBeenCalledTimes(2);
+    unmountPage(w);
+    await router.push('/en/admin/network');
+    expect(auth.renewSession).toHaveBeenCalledTimes(2);
   });
 
   it('does not restore when somebody is signed in', async () => {

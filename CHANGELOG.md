@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Admin panel: the session no longer seems to end after five minutes.** The access token lives 300 seconds and was never renewed while a page stayed open, so after five minutes a link such as *Back to the dashboard* led to a page showing the sign-in options (a reload brought the content back), and a request made from a page kept open that long was sent with the expired token. The panel now renews the token on demand with the refresh token it already keeps in memory: before each admin API request and before each navigation between admin pages; when Keycloak refuses the refresh token, the hidden iframe of the session restore is tried once. Nothing new is stored, there is still no background renewal, and the limits of the login session (30 minutes without activity, 8 hours at most) and the removal of an administrator work as before ([spec §4](docs/spec-v4.1.md#4-identity), [ADR-0013](docs/adr/0013-admin-tokens-in-memory-only.md) update of 2026-12-15). New end-to-end test `06-session-renewal` against Keycloak.
+
 ### Changed
 
 - **Platform overview:** [`docs/overview/oacc-overview.pdf`](docs/overview/oacc-overview.pdf) regenerated as the edition for release 0.13 (cover and status page; the alliance office page and the Discussions example now mention competence frameworks). The README, the documentation index and the overview page state the new edition.

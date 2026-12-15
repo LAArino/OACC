@@ -136,3 +136,27 @@ reference Traefik setting, instead of `DENY`). The "Bad (accepted)" consequence
 about reloads therefore applies only when those requirements are not met or
 the SSO session has ended. Details: spec §2.2 and §4
 (`docs/spec-v4.1.md`); tests in `apps/web/test/useAuth.test.ts`.
+
+## 2026-12-15 update: renewal on demand
+
+The second accepted consequence (after the 5-minute lifetime of the access
+token the dashboard asks for a new sign-in) no longer holds while the Keycloak
+SSO session is alive. Observed in a demonstration on 2026-12-15: after more
+than five minutes on a page, following *Back to the dashboard* showed the
+sign-in options until the page was reloaded (reproduced on the 0.13.0 web
+image with the page's clock moved six minutes ahead). By the same cause, as the
+code reads, a request made from a page kept open for more than five minutes
+was sent with the expired token. The decision is unchanged: tokens stay in
+memory only, nothing is persisted, and there is still no renew timer and no
+session-monitor iframe.
+
+The panel now renews the access token on demand, before an admin API request
+and before a navigation between admin pages, with the refresh token that the
+sign-in already left in memory (oidc-client-ts `signinSilent()`, which uses the
+refresh token when the user in memory has one); when Keycloak refuses it, the
+hidden iframe of the session restore is tried once. Because the renewal happens
+only when the administrator does something, the SSO idle limit (30 minutes)
+still ends an unattended session, which a renew timer would have kept alive.
+Details: spec §4 "Renewal while the page stays open"
+(`docs/spec-v4.1.md`); tests in `apps/web/test/useAuth.test.ts` and
+`tools/e2e-identity/tests/06-session-renewal.spec.ts`.

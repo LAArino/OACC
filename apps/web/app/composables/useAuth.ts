@@ -12,6 +12,18 @@
 //   server) and deletes it when the callback is processed. It holds no token.
 // - No automatic renew timer, no session monitor iframe, no userinfo call.
 //
+// Renewal while the page stays open (`renewSession`): an access token lives five
+// minutes (spec §2.2) and nothing renews it in the background. It is renewed on
+// demand instead, when the administrator does something: the admin layout calls
+// `renewSession` before each navigation between admin pages and the admin API
+// client asks for `freshAccessToken()` before each request. The renewal uses the
+// refresh token that the sign-in left in memory (one POST to Keycloak's token
+// endpoint; rotating and single-use, so one renewal at a time); when Keycloak
+// refuses it (for instance the administrator signed in again in another tab
+// after the session ended), the hidden iframe of the session restore is tried
+// once. Without activity nothing is renewed, so Keycloak's idle limit of the
+// SSO session (30 min) still ends the session.
+//
 // Session restore on reload (`restoreSession`): because tokens are never stored,
 // a reload starts without a user. The admin layout then asks Keycloak once, in a
 // hidden iframe, for a new code with `prompt=none` (oidc-client-ts
@@ -54,6 +66,12 @@ export const REQUIRED_ACR = 'mfa';
 
 /** Upper bound of a silent session restore (iframe with `prompt=none`). */
 export const SILENT_RENEW_TIMEOUT_SECONDS = 60;
+
+/** A token with this little time left is renewed before it is used (clock skew, request time). */
+export const RENEW_MARGIN_SECONDS = 30;
+
+/** Upper bound of each step of a renewal (token endpoint, then iframe): it holds a navigation or a request. */
+export const RENEW_TIMEOUT_SECONDS = 10;
 
 /** OIDC parameters sent to Keycloak (without the client-side stores). */
 export function oidcSettings(
@@ -112,6 +130,22 @@ const restoring = shallowRef(false);
 let manager: Promise<UserManager> | undefined;
 let callback: Promise<string> | undefined;
 let restore: Promise<boolean> | undefined;
+let renewal: Promise<boolean> | undefined;
+
+/** True when `user` holds an access token valid for more than `marginSeconds`. */
+function usable(user: User | null, marginSeconds = 0): user is User {
+  if (!user || user.expired) return false;
+  return user.expires_in === undefined || user.expires_in > marginSeconds;
+}
+
+/** True for an answer of Keycloak that refuses the request (oidc-client-ts `ErrorResponse`). */
+function refusedByKeycloak(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    typeof (error as { error?: unknown }).error === 'string'
+  );
+}
 
 /** Rejects when `promise` has not settled after `ms` (the iframe may never answer). */
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -156,6 +190,59 @@ export interface LogoutOptions {
 
 /** The auth API behind `useAuth()`, without Nuxt runtime dependencies (unit-testable). */
 export function createAuth(config: AuthConfig) {
+  /**
+   * Renews the tokens of an administrator who signed in during this page load
+   * when the access token has expired or has less than RENEW_MARGIN_SECONDS
+   * left (see the header comment): resolves to true when a usable token is in
+   * memory afterwards. Does nothing when nobody has signed in (that is
+   * `restoreSession`). One renewal at a time: concurrent callers share it. A
+   * failure leaves the expired user in place, so that the page keeps what it
+   * shows and the next call tries again.
+   */
+  function renewSession(): Promise<boolean> {
+    const user = currentUser.value;
+    if (usable(user, RENEW_MARGIN_SECONDS)) return Promise.resolve(true);
+    if (!user || import.meta.server || isFramed()) return Promise.resolve(false);
+    renewal ??= (async () => {
+      const timeout = { silentRequestTimeoutInSeconds: RENEW_TIMEOUT_SECONDS };
+      try {
+        const um = await userManager(config);
+        let renewed: User | null;
+        try {
+          // The user in memory has a refresh token: no iframe, one token request.
+          renewed = await withTimeout(um.signinSilent(timeout), RENEW_TIMEOUT_SECONDS * 1000);
+        } catch (error) {
+          // A network failure or a timeout would fail again: only a refusal goes on.
+          if (!refusedByKeycloak(error)) throw error;
+          renewed = await withTimeout(
+            um.signinSilent({ ...timeout, forceIframeAuth: true }),
+            RENEW_TIMEOUT_SECONDS * 1000,
+          );
+        }
+        if (!renewed || renewed.expired) return usable(currentUser.value);
+        currentUser.value = renewed;
+        return true;
+      } catch {
+        // Session ended, Keycloak unreachable: a token still inside the margin stays usable.
+        return usable(currentUser.value);
+      } finally {
+        renewal = undefined;
+      }
+    })();
+    return renewal;
+  }
+
+  /**
+   * The bearer token for a request about to be sent, renewed first when it has
+   * expired or is about to; undefined when nobody is signed in or the session
+   * could not be renewed. Never log or render it.
+   */
+  async function freshAccessToken(): Promise<string | undefined> {
+    await renewSession();
+    const user = currentUser.value;
+    return usable(user) ? user.access_token : undefined;
+  }
+
   return {
     user: computed(() => currentUser.value),
     isAuthenticated: computed(() => currentUser.value !== null && !currentUser.value.expired),
@@ -174,7 +261,9 @@ export function createAuth(config: AuthConfig) {
      * session, blocked cookies or framing, timeout) resolve to false.
      */
     restoreSession(): Promise<boolean> {
-      if (currentUser.value && !currentUser.value.expired) return Promise.resolve(true);
+      if (usable(currentUser.value)) return Promise.resolve(true);
+      // Signed in during this page load and expired since: a renewal, not a restore.
+      if (currentUser.value) return renewSession();
       if (import.meta.server || isFramed()) return Promise.resolve(false);
       restore ??= (async () => {
         restoring.value = true;
@@ -193,6 +282,9 @@ export function createAuth(config: AuthConfig) {
       })();
       return restore;
     },
+
+    renewSession,
+    freshAccessToken,
 
     /**
      * Runs on the silent-callback page inside the hidden iframe: hands the

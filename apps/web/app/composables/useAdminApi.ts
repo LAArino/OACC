@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: EUPL-1.2
 // Client for `/api/admin/v1` (client-rendered admin pages only): attaches the
 // in-memory access token as `Authorization: Bearer` and turns failures into
-// AdminApiError (parsed `application/problem+json`, spec §6.6).
+// AdminApiError (parsed `application/problem+json`, spec §6.6). The token lives
+// five minutes: before each request it is renewed when it has expired or is
+// about to (useAuth().freshAccessToken), so that a page left open, such as a
+// form filled in slowly, can still save while the Keycloak session is alive.
 
 export interface AdminRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -66,7 +69,7 @@ export function useAdminApi(): AdminApi {
     path: string,
     options: AdminRequestOptions,
   ): Promise<AdminRawResponse<T>> {
-    const token = auth.accessToken.value;
+    const token = await auth.freshAccessToken();
     if (!token) {
       throw new AdminApiError({
         status: 401,

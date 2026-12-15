@@ -38,6 +38,8 @@ mockNuxtImport('useAuth', () => () => ({
   login: async () => undefined,
   logout: async () => undefined,
   handleCallback: async () => '/en/admin',
+  renewSession: async () => true,
+  freshAccessToken: async () => 'token',
 }));
 
 const PUT = `PUT /api/admin/v1/courses/${COURSE_ID}`;

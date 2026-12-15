@@ -51,6 +51,8 @@ mockNuxtImport('useAuth', () => () => ({
   login: async () => undefined,
   logout: async () => undefined,
   handleCallback: async () => '/en/admin',
+  renewSession: async () => auth.signedIn,
+  freshAccessToken: async () => (auth.signedIn ? auth.token : undefined),
   restoreSession: async () => false,
   handleSilentCallback: async () => undefined,
 }));

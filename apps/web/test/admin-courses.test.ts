@@ -54,6 +54,8 @@ mockNuxtImport('useAuth', () => () => ({
   login: async () => undefined,
   logout: async () => undefined,
   handleCallback: async () => '/en/admin',
+  renewSession: async () => auth.signedIn,
+  freshAccessToken: async () => (auth.signedIn ? auth.token : undefined),
 }));
 
 const ME = 'GET /api/admin/v1/me';
