@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Platform overview:** [`docs/overview/oacc-overview.pdf`](docs/overview/oacc-overview.pdf) regenerated as the edition for release 0.13 (cover and status page; the alliance office page and the Discussions example now mention competence frameworks). The README, the documentation index and the overview page state the new edition.
+
 ## [0.13.0] - 2026-12-12
 
 Competence frameworks, phase 1 ([ADR-0019](docs/adr/0019-competence-frameworks-as-versioned-vocabularies.md), accepted on 2026-12-12; decision 32): the public catalogue can be filtered by European competence frameworks, with GreenComp and DigComp 3.0 shipped as loadable files, a new admin page for the alliance, tagging in the course form and in CSV template 1.4, and new members in the public API and in `/oeapi/v5`.
