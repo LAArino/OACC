@@ -10,6 +10,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-17
+
+Security patch: the development server of the web application no longer resolves a vulnerable `vite`. Nothing changes in a deployment.
+
+### Upgrade notes
+
+- **No migration**, no new environment variable or secret, no `BREAKING` change, no functional change.
+- **Images:** set `OECP_IMAGE_TAG=0.14.1` in `.env` and rebuild (`docker compose up -d --build --wait`; there are no published images yet). The images change only in their version label: the updated package is a development dependency and is not in the built output of `web`.
+- **Developers:** run `pnpm install` after pulling, so that the local `node_modules` follows the lockfile.
+
+### Changed
+
+- **Documentation:** the [onboarding index](docs/onboarding/README.md) names the six competence frameworks that ship with the release where it introduces them; it still named GreenComp and DigComp only.
+
 ### Security
 
 - **Dependencies (Dependabot alert 69, GHSA-p4f5-76q4-ffq7):** `vite` 8.3.6 to 8.4.2 for `vite-node`, the part of Nuxt that serves `apps/web` in development. The advisory allows remote code execution through a Vite development server that is exposed to the network (`--host`); it concerns whoever runs `pnpm dev` that way, not a deployment: the `web` image runs the built output, which contains no `vite`. The rest of the workspace already used 8.4.2, so only that one resolution of the lockfile changes.
@@ -1701,7 +1715,8 @@ First pre-production release: identity (Keycloak, eduGAIN-ready, MFA, invitation
 - web: `NUXT_PUBLIC_API_BASE` is the origin (the app appends `/api/...`);
   `NUXT_PUBLIC_I18N_BASE_URL` set for absolute hreflang links.
 
-[Unreleased]: https://github.com/LAArino/OACC/compare/v0.14.0...main
+[Unreleased]: https://github.com/LAArino/OACC/compare/v0.14.1...main
+[0.14.1]: https://github.com/LAArino/OACC/releases/tag/v0.14.1
 [0.14.0]: https://github.com/LAArino/OACC/releases/tag/v0.14.0
 [0.13.1]: https://github.com/LAArino/OACC/releases/tag/v0.13.1
 [0.13.0]: https://github.com/LAArino/OACC/releases/tag/v0.13.0
