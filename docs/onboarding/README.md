@@ -87,7 +87,7 @@ Nobody signs up. Administrators are **invited** by e-mail; the first alliance ad
 
 All three end in the same canonical model, so the public catalogue cannot tell them apart.
 
-**Competence frameworks.** A competence framework (GreenComp, DigComp, or one of the alliance's own) is a versioned list of competences loaded from a file by the hosting operator and switched on by the alliance administrator, who also decides whether it is a filter and whether its tags are shown. Courses are tagged with its competences, by the form or CSV; tags are optional and never part of the publication rule. They are not the same as course attributes. Guide A, [step 5a](alliance.md#5a-choose-the-competence-frameworks).
+**Competence frameworks.** A competence framework (GreenComp, DigComp, ResearchComp, RM Comp, EntreComp or LifeComp, which ship with the release, or one of the alliance's own) is a versioned list of competences loaded from a file by the hosting operator and switched on by the alliance administrator, who also decides whether it is a filter and whether its tags are shown. Courses are tagged with its competences, by the form or CSV; tags are optional and never part of the publication rule. They are not the same as course attributes. Guide A, [step 5a](alliance.md#5a-choose-the-competence-frameworks).
 
 **One authoritative channel per organization.** Each organization chooses the channel that owns its records: `oeapi`, `csv` or `form` (the default). CSV and form can be mixed freely, because they write the same records. If the channel is `oeapi`, CSV uploads are refused and the form can only add overrides.
 
