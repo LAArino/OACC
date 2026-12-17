@@ -10,12 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-17
+
 Four more European competence frameworks ship as loadable files: ResearchComp, RM Comp, EntreComp and LifeComp ([ADR-0019](docs/adr/0019-competence-frameworks-as-versioned-vocabularies.md), decision 32 (j)).
 
 ### Upgrade notes
 
 - **No migration**, no schema or API change, no new environment variable or secret, no `BREAKING` change.
-- **Nothing is loaded automatically.** A deployment that wants one of the new frameworks loads it once, trial run first: `docker compose run --rm -T api node dist/cli.js import-competence-framework --file db/frameworks/researchcomp.json --dry-run`, then the same command without `--dry-run` (the other files are `rmcomp.json`, `entrecomp.json` and `lifecomp.json`). The framework is then switched off until the alliance administrator enables it in *Competence frameworks*. The files ship inside the `api` image, so the image must be rebuilt first.
+- **Images must be rebuilt** (set `OECP_IMAGE_TAG=0.14.0` in `.env`, then `docker compose up -d --build --wait`; there are no published images yet): the new framework files ship inside the `api` image, in `db/frameworks/`. The other images change only in their version label.
+- **Nothing is loaded automatically.** A deployment that wants one of the new frameworks loads it once, trial run first: `docker compose run --rm -T api node dist/cli.js import-competence-framework --file db/frameworks/researchcomp.json --dry-run`, then the same command without `--dry-run` (the other files are `rmcomp.json`, `entrecomp.json` and `lifecomp.json`). The framework is then switched off until the alliance administrator enables it in *Competence frameworks*. A deployment that loads none of them behaves as before.
 - The versions of GreenComp and DigComp do not change: nothing to import again for them.
 
 ### Added
@@ -1694,7 +1697,8 @@ First pre-production release: identity (Keycloak, eduGAIN-ready, MFA, invitation
 - web: `NUXT_PUBLIC_API_BASE` is the origin (the app appends `/api/...`);
   `NUXT_PUBLIC_I18N_BASE_URL` set for absolute hreflang links.
 
-[Unreleased]: https://github.com/LAArino/OACC/compare/v0.13.1...main
+[Unreleased]: https://github.com/LAArino/OACC/compare/v0.14.0...main
+[0.14.0]: https://github.com/LAArino/OACC/releases/tag/v0.14.0
 [0.13.1]: https://github.com/LAArino/OACC/releases/tag/v0.13.1
 [0.13.0]: https://github.com/LAArino/OACC/releases/tag/v0.13.0
 [0.12.3]: https://github.com/LAArino/OACC/releases/tag/v0.12.3
