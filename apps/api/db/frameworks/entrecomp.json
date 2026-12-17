@@ -1,0 +1,175 @@
+{
+  "$comment": [
+    "EntreComp, the Entrepreneurship Competence Framework (2016). Copyright European Union, 2016; reproduction is authorised provided the source is acknowledged (see REUSE.toml and LICENSES/LicenseRef-EC-reuse.txt).",
+    "Transcribed by hand from Table 1 of the official report (EUR 27939 EN, doi:10.2791/593884); see entrecomp.md for the source, its checksum and how this file was produced.",
+    "Load with: oecp import-competence-framework --file db/frameworks/entrecomp.json"
+  ],
+  "framework": {
+    "key": "entrecomp",
+    "version": "2016",
+    "title": { "en": "EntreComp: the Entrepreneurship Competence Framework" },
+    "source_url": "https://doi.org/10.2791/593884",
+    "licence": "LicenseRef-EC-reuse",
+    "attribution": {
+      "text": {
+        "en": "Bacigalupo, M., Kampylis, P., Punie, Y. and Van den Brande, G., EntreComp: The Entrepreneurship Competence Framework, EUR 27939 EN, Publication Office of the European Union, Luxembourg, 2016, doi:10.2791/593884. © European Union, 2016. Reproduction is authorised provided the source is acknowledged."
+      },
+      "licence_url": "https://eur-lex.europa.eu/eli/dec/2011/833/oj",
+      "changes": {
+        "en": "The names of the areas and the names and descriptors of the competences were transcribed from Table 1 of the report; the descriptors of each competence, a list in the report, are joined into one text, each ending with a full stop. Nothing else of the report is reproduced. The European Commission is not responsible for this adaptation."
+      }
+    }
+  },
+  "terms": [
+    {
+      "code": "1",
+      "kind": "area",
+      "label": { "en": "Ideas and opportunities" }
+    },
+    {
+      "code": "1.1",
+      "parent": "1",
+      "kind": "competence",
+      "label": { "en": "Spotting opportunities" },
+      "description": {
+        "en": "Identify and seize opportunities to create value by exploring the social, cultural and economic landscape. Identify needs and challenges that need to be met. Establish new connections and bring together scattered elements of the landscape to create opportunities to create value."
+      }
+    },
+    {
+      "code": "1.2",
+      "parent": "1",
+      "kind": "competence",
+      "label": { "en": "Creativity" },
+      "description": {
+        "en": "Develop several ideas and opportunities to create value, including better solutions to existing and new challenges. Explore and experiment with innovative approaches. Combine knowledge and resources to achieve valuable effects."
+      }
+    },
+    {
+      "code": "1.3",
+      "parent": "1",
+      "kind": "competence",
+      "label": { "en": "Vision" },
+      "description": {
+        "en": "Imagine the future. Develop a vision to turn ideas into action. Visualise future scenarios to help guide effort and action."
+      }
+    },
+    {
+      "code": "1.4",
+      "parent": "1",
+      "kind": "competence",
+      "label": { "en": "Valuing ideas" },
+      "description": {
+        "en": "Judge what value is in social, cultural and economic terms. Recognise the potential an idea has for creating value and identify suitable ways of making the most out of it."
+      }
+    },
+    {
+      "code": "1.5",
+      "parent": "1",
+      "kind": "competence",
+      "label": { "en": "Ethical and sustainable thinking" },
+      "description": {
+        "en": "Assess the consequences of ideas that bring value and the effect of entrepreneurial action on the target community, the market, society and the environment. Reflect on how sustainable long-term social, cultural and economic goals are, and the course of action chosen. Act responsibly."
+      }
+    },
+    {
+      "code": "2",
+      "kind": "area",
+      "label": { "en": "Resources" }
+    },
+    {
+      "code": "2.1",
+      "parent": "2",
+      "kind": "competence",
+      "label": { "en": "Self-awareness and self-efficacy" },
+      "description": {
+        "en": "Reflect on your needs, aspirations and wants in the short, medium and long term. Identify and assess your individual and group strengths and weaknesses. Believe in your ability to influence the course of events, despite uncertainty, setbacks and temporary failures."
+      }
+    },
+    {
+      "code": "2.2",
+      "parent": "2",
+      "kind": "competence",
+      "label": { "en": "Motivation and perseverance" },
+      "description": {
+        "en": "Be determined to turn ideas into action and satisfy your need to achieve. Be prepared to be patient and keep trying to achieve your long-term individual or group aims. Be resilient under pressure, adversity, and temporary failure."
+      }
+    },
+    {
+      "code": "2.3",
+      "parent": "2",
+      "kind": "competence",
+      "label": { "en": "Mobilizing resources" },
+      "description": {
+        "en": "Get and manage the material, non-material and digital resources needed to turn ideas into action. Make the most of limited resources. Get and manage the competences needed at any stage, including technical, legal, tax and digital competences."
+      }
+    },
+    {
+      "code": "2.4",
+      "parent": "2",
+      "kind": "competence",
+      "label": { "en": "Financial and economic literacy" },
+      "description": {
+        "en": "Estimate the cost of turning an idea into a value-creating activity. Plan, put in place and evaluate financial decisions over time. Manage financing to make sure my value-creating activity can last over the long term."
+      }
+    },
+    {
+      "code": "2.5",
+      "parent": "2",
+      "kind": "competence",
+      "label": { "en": "Mobilizing others" },
+      "description": {
+        "en": "Inspire and enthuse relevant stakeholders. Get the support needed to achieve valuable outcomes. Demonstrate effective communication, persuasion, negotiation and leadership."
+      }
+    },
+    {
+      "code": "3",
+      "kind": "area",
+      "label": { "en": "Into action" }
+    },
+    {
+      "code": "3.1",
+      "parent": "3",
+      "kind": "competence",
+      "label": { "en": "Taking the initiative" },
+      "description": {
+        "en": "Initiate processes that create value. Take up challenges. Act and work independently to achieve goals, stick to intentions and carry out planned tasks."
+      }
+    },
+    {
+      "code": "3.2",
+      "parent": "3",
+      "kind": "competence",
+      "label": { "en": "Planning and management" },
+      "description": {
+        "en": "Set long-, medium- and short-term goals. Define priorities and action plans. Adapt to unforeseen changes."
+      }
+    },
+    {
+      "code": "3.3",
+      "parent": "3",
+      "kind": "competence",
+      "label": { "en": "Coping with uncertainty, ambiguity and risk" },
+      "description": {
+        "en": "Make decisions when the result of that decision is uncertain, when the information available is partial or ambiguous, or when there is a risk of unintended outcomes. Within the value-creating process, include structured ways of testing ideas and prototypes from the early stages, to reduce risks of failing. Handle fast-moving situations promptly and flexibly."
+      }
+    },
+    {
+      "code": "3.4",
+      "parent": "3",
+      "kind": "competence",
+      "label": { "en": "Working with others" },
+      "description": {
+        "en": "Work together and co-operate with others to develop ideas and turn them into action. Network. Solve conflicts and face up to competition positively when necessary."
+      }
+    },
+    {
+      "code": "3.5",
+      "parent": "3",
+      "kind": "competence",
+      "label": { "en": "Learning through experience" },
+      "description": {
+        "en": "Use any initiative for value creation as a learning opportunity. Learn with others, including peers and mentors. Reflect and learn from both success and failure (your own and other people’s)."
+      }
+    }
+  ]
+}

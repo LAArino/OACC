@@ -10,6 +10,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Four more European competence frameworks ship as loadable files: ResearchComp, RM Comp, EntreComp and LifeComp ([ADR-0019](docs/adr/0019-competence-frameworks-as-versioned-vocabularies.md), decision 32 (j)).
+
+### Upgrade notes
+
+- **No migration**, no schema or API change, no new environment variable or secret, no `BREAKING` change.
+- **Nothing is loaded automatically.** A deployment that wants one of the new frameworks loads it once, trial run first: `docker compose run --rm -T api node dist/cli.js import-competence-framework --file db/frameworks/researchcomp.json --dry-run`, then the same command without `--dry-run` (the other files are `rmcomp.json`, `entrecomp.json` and `lifecomp.json`). The framework is then switched off until the alliance administrator enables it in *Competence frameworks*. The files ship inside the `api` image, so the image must be rebuilt first.
+- The versions of GreenComp and DigComp do not change: nothing to import again for them.
+
+### Added
+
+- **ResearchComp, RM Comp, EntreComp and LifeComp as framework files** in [`apps/api/db/frameworks/`](apps/api/db/frameworks/README.md), each transcribed from the official PDF, with the names and descriptions of the source and nothing else of it:
+  - `researchcomp.json`: ResearchComp, the European Competence Framework for Researchers, 2025 edition (7 areas, 39 competences, including *Leverage Artificial Intelligence*). CC BY 4.0.
+  - `rmcomp.json`: RM Comp, the European Competence Framework for Research Managers, 2025 (7 areas, 50 competences). CC BY 4.0.
+  - `entrecomp.json`: EntreComp, the Entrepreneurship Competence Framework, 2016 (3 areas, 15 competences). Reused under the notice of the report, "Reproduction is authorised provided the source is acknowledged" (`LicenseRef-EC-reuse`).
+  - `lifecomp.json`: LifeComp, the European Framework for Personal, Social and Learning to Learn Key Competence, 2020 (3 areas, 9 competences). CC BY 4.0.
+
+  Proficiency levels and learning outcomes are not loaded, nor the 27 descriptors of LifeComp. EntreComp and LifeComp keep the publisher's codes (`entrecomp:3.4`, `lifecomp:L2`). ResearchComp and RM Comp do not number their areas, so their codes are letters chosen by OACC for the area followed by the publisher's number of the competence (`researchcomp:DR.6`, `rmcomp:TP.5`). Each file has a page recording its source, the SHA-256 of the PDF, what was transcribed, every difference from the source and a mechanical comparison with the text of the PDF. **The review of each transcription against its PDF by the maintainer is pending**; a correction found in that review changes texts only and keeps the version of the file.
+- **`LICENSES/LicenseRef-EC-reuse.txt`:** the reuse notice of EntreComp and the text of Commission Decision 2011/833/EU on the reuse of Commission documents; the four files are annotated in `REUSE.toml`.
+
+### Changed
+
+- **LifeComp is reused under CC BY 4.0**, as the imprint of its report states. ADR-0019 and decision 32 (c) expected the Commission's earlier reuse wording for it (`LicenseRef-EC-reuse`), which applies to EntreComp only; decision 32 (j) records it.
+- **Documentation:** the [guide to loading a competence framework](docs/guides/competence-frameworks.md) lists the six shipped frameworks with an example reference and the licence of each; the alliance administrator manual, the alliance and hosting operator guides, the Compose README, the specification (Appendix C and glossary), the backlog and decision 32 name the new files.
+- **Tests:** the unit test of the shipped framework files covers the six (version, licence, number of areas and competences, parents, descriptions, provenance page), and a new integration test, `shipped-competence-frameworks`, loads every file of `db/frameworks/` into PostgreSQL with the import command: the trial run writes nothing, the import creates every term with the switches off, and a second import changes none.
+
 ## [0.13.1] - 2026-12-15
 
 Patch release: the admin panel no longer shows the sign-in options after five minutes on a page, and the documentation states what a server needs.

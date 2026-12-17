@@ -179,7 +179,8 @@ docker compose run --rm api pnpm db:migrate
 docker compose run --rm -T api node dist/cli.js seed-organizations
 docker compose run --rm -T api node dist/cli.js bootstrap-alliance-admin --email admin@example.org --org aurora
 
-# 6. Optional: a competence framework (loaded switched off; an alliance admin enables it in the panel)
+# 6. Optional: a competence framework (loaded switched off; an alliance admin enables it in the panel).
+#    Shipped files: greencomp, digcomp, researchcomp, rmcomp, entrecomp, lifecomp (.json)
 docker compose run --rm -T api node dist/cli.js import-competence-framework --file db/frameworks/greencomp.json
 ```
 

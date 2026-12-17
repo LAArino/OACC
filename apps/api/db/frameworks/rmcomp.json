@@ -1,0 +1,516 @@
+{
+  "$comment": [
+    "RM Comp, the European Competence Framework for Research Managers (2025). Copyright European Union, 2025; CC BY 4.0 (see REUSE.toml).",
+    "Transcribed from the competence sheets of the official document; see rmcomp.md for the source, its checksum, the codes and how this file was produced.",
+    "Load with: oecp import-competence-framework --file db/frameworks/rmcomp.json"
+  ],
+  "framework": {
+    "key": "rmcomp",
+    "version": "2025",
+    "title": { "en": "RM Comp: the European Competence Framework for Research Managers" },
+    "source_url": "https://research-and-innovation.ec.europa.eu/jobs-research/rm-comp-european-competence-framework-research-managers_en",
+    "licence": "CC-BY-4.0",
+    "attribution": {
+      "text": {
+        "en": "European Commission, The European Competence Framework for Research Managers (RM Comp), 2025. © European Union, 2025."
+      },
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": {
+        "en": "The names and descriptors of the competences were transcribed from the competence sheets of the document, and the names of the areas from its page headings. The document does not number its areas: the letters that stand for each area in the codes were chosen by OACC, and the number after them is the one the document gives the competence within its area. The proficiency levels and their learning outcomes are not reproduced."
+      }
+    }
+  },
+  "terms": [
+    {
+      "code": "CA",
+      "kind": "area",
+      "label": { "en": "Cognitive Abilities/Personal Attributes" }
+    },
+    {
+      "code": "CA.1",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Creativity" },
+      "description": {
+        "en": "Foster innovative approaches and solutions to aid problem-solving, designing methodologies and/or procedures which encourage a dynamic research environment."
+      }
+    },
+    {
+      "code": "CA.2",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Critical Thinking" },
+      "description": {
+        "en": "Able to systematically analyse information, assess the validity of research methodologies and make informed decisions. Identify potential biases, evaluate evidence objectively, and strategically navigate complex research management challenges."
+      }
+    },
+    {
+      "code": "CA.3",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Cultural Sensitivity" },
+      "description": {
+        "en": "Awareness and respect for diverse cultural perspectives, values, and norms. Fostering an inclusive work environment, acknowledging the impact of cultural nuances on research design and implementation."
+      }
+    },
+    {
+      "code": "CA.4",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Problem Solving" },
+      "description": {
+        "en": "Develop and implement solutions to practical, operational or conceptual problems which arise in the execution of work in a wide range of contexts."
+      }
+    },
+    {
+      "code": "CA.5",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Strategic Planning" },
+      "description": {
+        "en": "The ability to envision and execute a comprehensive research plan aligned with agreed goals and broader organisational and or national/international strategies. Develop a vision to turn ideas into action. Obtain and synthesize information to identify and explore trends, opportunities, threats (also based on intuition and creativity) to achieve a long-term goal and to thrive in a competitive, changing environment. Identify alternative paths to turn ideas into action, select the most appropriate approach and adjust where necessary."
+      }
+    },
+    {
+      "code": "CA.6",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Decision Making" },
+      "description": {
+        "en": "Effective decision-making in this context is crucial for maintaining project momentum, achieving objectives, and navigating the complexities inherent in the research process."
+      }
+    },
+    {
+      "code": "CA.7",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Stress Management" },
+      "description": {
+        "en": "Stress management involves developing coping mechanisms and strategies, prioritizing tasks, and maintaining a healthy work-life balance."
+      }
+    },
+    {
+      "code": "CA.8",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Prioritisation, Time Management and Multitasking" },
+      "description": {
+        "en": "Involves identifying the most critical tasks and focusing on them first. This skill helps individuals focus on what is most crucial, manage their time and resources efficiently to achieve their goals."
+      }
+    },
+    {
+      "code": "CA.9",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Adaptability and Professional Flexibility" },
+      "description": {
+        "en": "Involves adjusting to new situations, technologies, and workflows. Adaptable individuals can thrive in dynamic environments, handle unexpected challenges, and maintain a competitive edge."
+      }
+    },
+    {
+      "code": "CA.10",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Conflict Management" },
+      "description": {
+        "en": "The practice of handling or resolving disputes and disagreements in a constructive manner. It involves identifying and addressing the underlying issues, employing strategies such as negotiation, mediation, and problem-solving to achieve mutually acceptable solutions."
+      }
+    },
+    {
+      "code": "CA.11",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Reliability and Trustfulness" },
+      "description": {
+        "en": "Involves being dependable and trustworthy in one’s work. Reliable individuals consistently deliver high-quality results, meet deadlines, and maintain a strong reputation. It involves demonstrating honesty, integrity, and transparency in actions and communications. Trustfulness is a foundational element in building and maintaining relationships, whether personal or professional."
+      }
+    },
+    {
+      "code": "TP",
+      "kind": "area",
+      "label": { "en": "Technical Proficiency" }
+    },
+    {
+      "code": "TP.1",
+      "parent": "TP",
+      "kind": "competence",
+      "label": { "en": "Research Data Collection and Collation" },
+      "description": {
+        "en": "Implement (and develop) robust data collection methodologies, coordinate data acquisition efforts among team members, and oversee the organised collation of diverse research datasets leading to evidence-based decision-making."
+      }
+    },
+    {
+      "code": "TP.2",
+      "parent": "TP",
+      "kind": "competence",
+      "label": { "en": "Data and Statistical Analysis" },
+      "description": {
+        "en": "Apply rigorous statistical methods to ensure the accuracy and reliability of data and its interpretation."
+      }
+    },
+    {
+      "code": "TP.3",
+      "parent": "TP",
+      "kind": "competence",
+      "label": { "en": "Legal Skills" },
+      "description": {
+        "en": "A nuanced understanding of legal concepts, ethical considerations, and a keen awareness of the legal landscape as it pertains to the research ecosystem."
+      }
+    },
+    {
+      "code": "TP.4",
+      "parent": "TP",
+      "kind": "competence",
+      "label": { "en": "IT for Research Activities" },
+      "description": {
+        "en": "Leveraging Information Technology (IT) and overseeing the integration of advanced technologies to enhance data management, analysis, security and collaboration. Implementation of robust IT infrastructure, such as data storage solutions, analytical tools, AI and collaborative platforms, to optimise research processes."
+      }
+    },
+    {
+      "code": "TP.5",
+      "parent": "TP",
+      "kind": "competence",
+      "label": { "en": "Artificial Intelligence" },
+      "description": {
+        "en": "Ability to leverage AI technologies and algorithms to optimize research processes, analyse complex datasets, and derive meaningful insights for informed decision-making."
+      }
+    },
+    {
+      "code": "RPO",
+      "kind": "area",
+      "label": { "en": "Research Project Oversight" }
+    },
+    {
+      "code": "RPO.1",
+      "parent": "RPO",
+      "kind": "competence",
+      "label": { "en": "Research Project Management" },
+      "description": {
+        "en": "Overseeing the entire lifecycle of research projects. Defining objectives, developing timelines, allocating resources including Human Resources, and ensuring the project stays on course. Coordinating diverse aspects of project execution, fostering collaboration, and adapting strategies to overcome challenges."
+      }
+    },
+    {
+      "code": "RPO.2",
+      "parent": "RPO",
+      "kind": "competence",
+      "label": { "en": "Managing Research Project Deliverables" },
+      "description": {
+        "en": "Ensure that project milestones and outcomes align with established goals. Establish clear deliverables, monitor progress, and address any deviations from the project plan promptly."
+      }
+    },
+    {
+      "code": "RPO.3",
+      "parent": "RPO",
+      "kind": "competence",
+      "label": { "en": "Monitoring and Evaluation Frameworks and Indicators" },
+      "description": {
+        "en": "Administering systematic processes to assess the progress and impact of research projects and initiatives. Define key performance indicators, establish data collection methods, and implement evaluation frameworks to measure project success. Ensure the effective tracking of research outcomes, facilitating data-driven decision-making and continuous improvement in the research process."
+      }
+    },
+    {
+      "code": "RPO.4",
+      "parent": "RPO",
+      "kind": "competence",
+      "label": { "en": "Establishing Research Project Plans" },
+      "description": {
+        "en": "Outline project objectives, timelines, and resource allocation. Collaborate with research team members to define clear goals, delineate tasks, and establish milestones. Develop comprehensive project plans to provide a roadmap for successful execution of the project. Facilitate effective coordination among research team members."
+      }
+    },
+    {
+      "code": "SE",
+      "kind": "area",
+      "label": { "en": "Stakeholder Engagement" }
+    },
+    {
+      "code": "SE.1",
+      "parent": "SE",
+      "kind": "competence",
+      "label": { "en": "Research Outreach" },
+      "description": {
+        "en": "Develop strategies to disseminate research findings and engage with diverse stakeholders. Create outreach plans that encompass effective communication channels, collaborations with external partners, and the dissemination of research outcomes to relevant audiences. Foster meaningful connections and promote the visibility of research initiatives thereby contributing to the broader impact and relevance of the research within the research community and beyond."
+      }
+    },
+    {
+      "code": "SE.2",
+      "parent": "SE",
+      "kind": "competence",
+      "label": { "en": "Academic Community Relationship Collaboration" },
+      "description": {
+        "en": "Building and maintaining strong relationships with academic institutions, scholars, and researchers. Facilitate partnerships, joint initiatives, and knowledge exchange, to enhance the research ecosystem. Contribute to a collaborative environment, fostering innovation, resource sharing, and the advancement of research agendas within and beyond the academic community."
+      }
+    },
+    {
+      "code": "SE.3",
+      "parent": "SE",
+      "kind": "competence",
+      "label": { "en": "Community Engagement with Research" },
+      "description": {
+        "en": "Establish meaningful connections with diverse communities affected by or interested in the research. Develop strategies for inclusive communication, solicit community input, and ensure the research aligns with community needs and values. Foster open dialogue and collaboration, contribute to the ethical and socially impactful conduct of research, promote community participation and the translation of research outcomes into tangible benefits for the broader community."
+      }
+    },
+    {
+      "code": "SE.4",
+      "parent": "SE",
+      "kind": "competence",
+      "label": { "en": "Engagement with Key Stakeholders" },
+      "description": {
+        "en": "Build and sustain collaborative relationships with influential partners, including academic institutions, industry leaders, policymakers, funders, industry, and community representatives."
+      }
+    },
+    {
+      "code": "SE.5",
+      "parent": "SE",
+      "kind": "competence",
+      "label": { "en": "Building Trust within Relevant Research and Strategic Partnerships" },
+      "description": {
+        "en": "Build trust within relevant research and strategic partnerships for successful collaboration. Deliver on commitments, foster transparent communication, and prioritise the mutual interests of partners."
+      }
+    },
+    {
+      "code": "SE.6",
+      "parent": "SE",
+      "kind": "competence",
+      "label": { "en": "Diplomacy, Negotiation, and Mediation Skills" },
+      "description": {
+        "en": "Employ tactful communication, adept negotiation strategies, and effective mediation to reconcile differing perspectives and align interests among research team members or stakeholders."
+      }
+    },
+    {
+      "code": "SE.7",
+      "parent": "SE",
+      "kind": "competence",
+      "label": { "en": "Handling Difficult Conversations and Partnerships" },
+      "description": {
+        "en": "Navigate challenging discussions with tact, empathy, and problem-solving skills. Address conflicts, manage expectations, and seek resolutions to maintain positive relationships within the research team/ organisation and or external partners."
+      }
+    },
+    {
+      "code": "SE.8",
+      "parent": "SE",
+      "kind": "competence",
+      "label": { "en": "Business and Commercial Liaison Management" },
+      "description": {
+        "en": "Facilitate collaborations between the research team and industry partners or commercial entities. Navigate the intersection of academia and business, identifying opportunities for knowledge valorisation, licensing, or joint ventures."
+      }
+    },
+    {
+      "code": "LMTD",
+      "kind": "area",
+      "label": { "en": "Line Management and Talent Development" }
+    },
+    {
+      "code": "LMTD.1",
+      "parent": "LMTD",
+      "kind": "competence",
+      "label": { "en": "People Management and Managing Team Performance" },
+      "description": {
+        "en": "Effectively leading and coordinating a team, providing guidance, and fostering a collaborative work environment to ensure the successful execution of research projects. Includes setting clear expectations, monitoring progress, offering constructive feedback, and implementing strategies to enhance individual and collective productivity within the context of the research objectives."
+      }
+    },
+    {
+      "code": "LMTD.2",
+      "parent": "LMTD",
+      "kind": "competence",
+      "label": { "en": "Team Building" },
+      "description": {
+        "en": "Cultivating a collaborative and high-performing research team by fostering a positive work culture, aligning team members with common goals, and recognising and utilising individual strengths."
+      }
+    },
+    {
+      "code": "LMTD.3",
+      "parent": "LMTD",
+      "kind": "competence",
+      "label": { "en": "Change Management" },
+      "description": {
+        "en": "Navigating and facilitating transitions within the research environment/organisation. Effectively communicate changes, address concerns, and facilitation the research team/organisation in adapting to new methodologies or project directions."
+      }
+    },
+    {
+      "code": "LMTD.4",
+      "parent": "LMTD",
+      "kind": "competence",
+      "label": { "en": "Coaching Skills" },
+      "description": {
+        "en": "Guide and develop the professional capabilities of research team members and or research leadership."
+      }
+    },
+    {
+      "code": "LMTD.5",
+      "parent": "LMTD",
+      "kind": "competence",
+      "label": { "en": "Research Talent Identification and Development" },
+      "description": {
+        "en": "Recognise and nurture the potential of individual researchers. Implement strategies for identifying key skills, provide targeted training, and create opportunities for professional growth within the team/organisation."
+      }
+    },
+    {
+      "code": "COM",
+      "kind": "area",
+      "label": { "en": "Communication" }
+    },
+    {
+      "code": "COM.1",
+      "parent": "COM",
+      "kind": "competence",
+      "label": {
+        "en": "Building and Maintaining Relationships with Research Funders, Partners, or other Stakeholders"
+      },
+      "description": {
+        "en": "Cultivate strong connections by ensuring clear communication, delivering on commitments, and understanding the needs of collaborators. Foster trust, secure ongoing support, and contribute to a collaborative research environment."
+      }
+    },
+    {
+      "code": "COM.2",
+      "parent": "COM",
+      "kind": "competence",
+      "label": { "en": "Designing and Implementing Research Communication Plans" },
+      "description": {
+        "en": "Design and implement research communication plans by crafting strategies to effectively disseminate research findings. Identify target audiences, select appropriate communication channels, and tailor messaging to maximise impact. Create clear and engaging communication, to enhance the visibility of research outcomes, foster collaboration, and contribute to the broader understanding and application of research within academic, research, professional, and public/private spheres."
+      }
+    },
+    {
+      "code": "COM.3",
+      "parent": "COM",
+      "kind": "competence",
+      "label": { "en": "Media Liaison and Associated Activities" },
+      "description": {
+        "en": "Establish and manage relationships with the media to promote research activities and results. Engage with journalists, facilitate interviews, and strategically communicate research findings to the public. Contribute to the dissemination of accurate information, enhance the visibility of research projects, and foster a positive public perception of the research group, institution, or organisation."
+      }
+    },
+    {
+      "code": "COM.4",
+      "parent": "COM",
+      "kind": "competence",
+      "label": {
+        "en": "Preparing and Writing Reports (Including Evaluation Reports and Funder Reports)"
+      },
+      "description": {
+        "en": "Synthesize complex research findings into clear and compelling narratives. Ensure reports align with guidelines, effectively communicate project outcomes, and demonstrate the impact of research initiatives."
+      }
+    },
+    {
+      "code": "COM.5",
+      "parent": "COM",
+      "kind": "competence",
+      "label": { "en": "Social Media Engagement" },
+      "description": {
+        "en": "Leverage digital platforms to disseminate research findings, engage with the public, and build a broader audience. Develop and implement strategies for effective communication on social media, including creating compelling content, participating in relevant discussions, and fostering connections with diverse stakeholders."
+      }
+    },
+    {
+      "code": "SME",
+      "kind": "area",
+      "label": { "en": "Subject Matter Expertise/Specialised Knowledge" }
+    },
+    {
+      "code": "SME.1",
+      "parent": "SME",
+      "kind": "competence",
+      "label": { "en": "Pre-Award" },
+      "description": {
+        "en": "Identify and disseminate funding opportunities; develop and implement funding optimisation strategies; facilitate the writing of funding proposals, including alignment with stakeholder requirements, budgeting and costing and review; coordination of approvals and submissions."
+      }
+    },
+    {
+      "code": "SME.2",
+      "parent": "SME",
+      "kind": "competence",
+      "label": { "en": "Post-Award" },
+      "description": {
+        "en": "Negotiate contracts, manages amendments, as well as the internal setup of the project, the consortium and communication within, liaises with funders, provides administrative facilitate, progress management, accounting, carries out project evaluation, funder reporting, legal advice."
+      }
+    },
+    {
+      "code": "SME.3",
+      "parent": "SME",
+      "kind": "competence",
+      "label": {
+        "en": "Managing Equality, Diversity and Inclusion (Including Gender, Disability and Racism)"
+      },
+      "description": {
+        "en": "Promote diversity in research teams, value varied perspectives, and ensure equal opportunities for all members. Champion EDI principles and contribute to a more inclusive research culture."
+      }
+    },
+    {
+      "code": "SME.4",
+      "parent": "SME",
+      "kind": "competence",
+      "label": { "en": "Data Stewardship" },
+      "description": {
+        "en": "Responsible and ethical handling of research data throughout its lifecycle. Robust data management practices, data security, compliance with privacy regulations, and transparent documentation."
+      }
+    },
+    {
+      "code": "SME.5",
+      "parent": "SME",
+      "kind": "competence",
+      "label": { "en": "Knowledge Valorisation (Technology Transfer)" },
+      "description": {
+        "en": "Facilitate the successful transition of research innovations from the academic, research or laboratory setting to practical applications in the market. Identify commercialisation opportunities, establish collaborations with industry partners, and navigate the legal and regulatory aspects of transferring technologies leading to societal impact and the economic value of research outcomes."
+      }
+    },
+    {
+      "code": "SME.6",
+      "parent": "SME",
+      "kind": "competence",
+      "label": { "en": "HR Research – Employment, Training and Terms & Conditions" },
+      "description": {
+        "en": "Ensure the effective functioning of the HR aspects facilitating research teams groups and/or organisations. This may include contract administration, salary administration, talent acquisition, performance management, training and development and fostering a positive work environment through initiatives aligning with HR Excellence in Research and others. Align organisational and research goals, optimise individual and research team dynamics, and facilitate the professional development of researchers."
+      }
+    },
+    {
+      "code": "SME.7",
+      "parent": "SME",
+      "kind": "competence",
+      "label": { "en": "Research Finance" },
+      "description": {
+        "en": "Oversee budgetary aspects, financial planning, and compliance within research projects and or at organisational level. Effective allocation of funds, monitor expenditure, and adhere to financial regulations, funding guidelines, having overall fiscal responsibility within research projects at local and or organisational level."
+      }
+    },
+    {
+      "code": "SME.8",
+      "parent": "SME",
+      "kind": "competence",
+      "label": { "en": "Clinical Research Management" },
+      "description": {
+        "en": "Oversee and coordinate clinical research activities within a healthcare or pharmaceutical setting. Ensure the successful implementation of research protocols, managing study budgets, and maintaining compliance with regulatory guidelines. Facilitate communication with stakeholders and contribute to the ethical and efficient execution of clinical trials."
+      }
+    },
+    {
+      "code": "SME.9",
+      "parent": "SME",
+      "kind": "competence",
+      "label": { "en": "Research Ethics and Integrity" },
+      "description": {
+        "en": "Ensure that all research activities adhere to ethical standards, protecting the rights and well-being of participants. Promote transparency, honesty and accountability whilst fostering a culture of integrity within the research team."
+      }
+    },
+    {
+      "code": "SME.10",
+      "parent": "SME",
+      "kind": "competence",
+      "label": { "en": "Research Infrastructure Management" },
+      "description": {
+        "en": "Responsible for security and risk management, plans research infrastructure & develops sustainable funding model, infrastructure, and resource management, as well as business development and innovation in research infrastructure."
+      }
+    },
+    {
+      "code": "SME.11",
+      "parent": "SME",
+      "kind": "competence",
+      "label": { "en": "Research, Strategy and Policy Development" },
+      "description": {
+        "en": "Facilitate and facilitate the development, implementation, monitoring and evaluation of research and/or knowledge valorisation policies and strategies."
+      }
+    },
+    {
+      "code": "SME.12",
+      "parent": "SME",
+      "kind": "competence",
+      "label": { "en": "Managing the Grant/Research Support Office" },
+      "description": {
+        "en": "Organise, structure, manage, monitor and review institutional Research Support service(s)."
+      }
+    }
+  ]
+}

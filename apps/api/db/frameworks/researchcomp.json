@@ -1,0 +1,411 @@
+{
+  "$comment": [
+    "ResearchComp, the European Competence Framework for Researchers (2025). Copyright European Union, 2025; CC BY 4.0 (see REUSE.toml).",
+    "Transcribed from the competence sheets of the official document; see researchcomp.md for the source, its checksum, the codes and how this file was produced.",
+    "Load with: oecp import-competence-framework --file db/frameworks/researchcomp.json"
+  ],
+  "framework": {
+    "key": "researchcomp",
+    "version": "2025",
+    "title": { "en": "ResearchComp: the European Competence Framework for Researchers" },
+    "source_url": "https://research-and-innovation.ec.europa.eu/jobs-research/researchcomp-european-competence-framework-researchers_en",
+    "licence": "CC-BY-4.0",
+    "attribution": {
+      "text": {
+        "en": "European Commission, The European Competence Framework for Researchers (ResearchComp), 2025. © European Union, 2025."
+      },
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": {
+        "en": "The names and descriptors of the competences were transcribed from the competence sheets of the document, and the names of the areas from its page headings. The document does not number its areas: the letters that stand for each area in the codes were chosen by OACC, and the number after them is the one the document gives the competence within its area. The proficiency levels and their learning outcomes are not reproduced."
+      }
+    }
+  },
+  "terms": [
+    {
+      "code": "MR",
+      "kind": "area",
+      "label": { "en": "Managing research" }
+    },
+    {
+      "code": "MR.1",
+      "parent": "MR",
+      "kind": "competence",
+      "label": { "en": "Mobilise resources" },
+      "description": {
+        "en": "Identify key relevant funding sources and prepare research grant applications in order to obtain funds and grants. Write research proposals and pitch ideas to convince potential investors (internal or external to the organisation) of the need to fund research initiatives."
+      }
+    },
+    {
+      "code": "MR.2",
+      "parent": "MR",
+      "kind": "competence",
+      "label": { "en": "Manage projects" },
+      "description": {
+        "en": "Manage and plan various resources, such as human resources, budget, deadline, results, and quality necessary for a specific project and for a project portfolio, and monitor the progress in order to achieve a specific goal within a set time and budget using project management tools."
+      }
+    },
+    {
+      "code": "MR.3",
+      "parent": "MR",
+      "kind": "competence",
+      "label": { "en": "Negotiate" },
+      "description": {
+        "en": "Exchange ideas while analysing issues and interests at stake, enabling opposing sides to resolve disputes and reach an agreement, or making decisions to resolve disputes."
+      }
+    },
+    {
+      "code": "MR.4",
+      "parent": "MR",
+      "kind": "competence",
+      "label": { "en": "Evaluate research" },
+      "description": {
+        "en": "Reflect on research activities and learn from successes and failures based on personal experience, feedback from others or monitoring and evaluation. Assess proposals, progress, impact and outcomes of peer researchers."
+      }
+    },
+    {
+      "code": "MR.5",
+      "parent": "MR",
+      "kind": "competence",
+      "label": { "en": "Promote open access publications" },
+      "description": {
+        "en": "Develop a strategy to publish your research and identify the appropriate publication channel(s) to implement that strategy. Use open publication strategies when possible. Be familiar with the use of information technology to support research, and with the development and management of CRIS (current research information systems) and institutional repositories. Provide licensing and copyright advice, use bibliometric indicators, and measure and report research impact."
+      }
+    },
+    {
+      "code": "MI",
+      "kind": "area",
+      "label": { "en": "Making an impact" }
+    },
+    {
+      "code": "MI.1",
+      "parent": "MI",
+      "kind": "competence",
+      "label": { "en": "Participate in the publication process" },
+      "description": {
+        "en": "Submit, revise and publish academic research through the most appropriate dissemination means and participate in peer review processes, including open peer review."
+      }
+    },
+    {
+      "code": "MI.2",
+      "parent": "MI",
+      "kind": "competence",
+      "label": { "en": "Disseminate results to the research community" },
+      "description": {
+        "en": "Publicly disclose research results by any appropriate means, including training, conferences, workshops, colloquia and research publications."
+      }
+    },
+    {
+      "code": "MI.3",
+      "parent": "MI",
+      "kind": "competence",
+      "label": { "en": "Teach in academic or vocational contexts" },
+      "description": {
+        "en": "Instruct students in the theory and practice of academic or vocational subjects, transferring the content of own and others’ research activities."
+      }
+    },
+    {
+      "code": "MI.4",
+      "parent": "MI",
+      "kind": "competence",
+      "label": { "en": "Communicate to the broad public" },
+      "description": {
+        "en": "Communicate about scientific findings to a non-scientific audience, including the general public. Tailor the communication of scientific concepts, debates, findings to the audience, using a variety of methods to different target groups, including visual presentations and various forms of written, spoken and digital communication."
+      }
+    },
+    {
+      "code": "MI.5",
+      "parent": "MI",
+      "kind": "competence",
+      "label": { "en": "Increase the impact of Science on Policy and Society" },
+      "description": {
+        "en": "Increase the impact and use of research findings in policy making, by providing input to and maintaining professional relationships with policymakers and other stakeholders."
+      }
+    },
+    {
+      "code": "MI.6",
+      "parent": "MI",
+      "kind": "competence",
+      "label": { "en": "Promote open innovation" },
+      "description": {
+        "en": "Apply techniques, models, methods, and strategies that contribute to the promotion of steps towards innovation through collaboration with external people and organizations."
+      }
+    },
+    {
+      "code": "MI.7",
+      "parent": "MI",
+      "kind": "competence",
+      "label": { "en": "Promote the transfer of knowledge" },
+      "description": {
+        "en": "Deploy broad awareness and knowledge of processes of knowledge valorisation aimed to maximise the two–way flow of tools, content material, technology, intellectual property, expertise and capability between the research base and relevant stakeholders within the research field."
+      }
+    },
+    {
+      "code": "SM",
+      "kind": "area",
+      "label": { "en": "Self-management" }
+    },
+    {
+      "code": "SM.1",
+      "parent": "SM",
+      "kind": "competence",
+      "label": { "en": "Manage personal professional development" },
+      "description": {
+        "en": "Take responsibility for lifelong learning and continuous professional development. Engage in learning to support and update professional competence and develop personal skills. Identify priority areas for professional development based on reflection about own practice and through contact with peers and stakeholders. Pursue a cycle of self-improvement and develop credible career plans."
+      }
+    },
+    {
+      "code": "SM.2",
+      "parent": "SM",
+      "kind": "competence",
+      "label": { "en": "Show entrepreneurial spirit" },
+      "description": {
+        "en": "Demonstrate a proactive mindset and determination to achieve success in business or successfully create it."
+      }
+    },
+    {
+      "code": "SM.3",
+      "parent": "SM",
+      "kind": "competence",
+      "label": { "en": "Plan self-organisation" },
+      "description": {
+        "en": "Identify the necessary tasks and prioritise them in order to develop an individual schedule and perform the work in an autonomous way, ensuring that the requirements are met. Understand how to behave and work in a sustainable way, including from the environmental point of view, and be mindful of impact of own activities on the environment."
+      }
+    },
+    {
+      "code": "SM.4",
+      "parent": "SM",
+      "kind": "competence",
+      "label": { "en": "Cope with pressure" },
+      "description": {
+        "en": "Handle challenges, disruption, and change and recover from set-backs and adversity."
+      }
+    },
+    {
+      "code": "CA",
+      "kind": "area",
+      "label": { "en": "Cognitive abilities" }
+    },
+    {
+      "code": "CA.1",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Abstract thinking" },
+      "description": {
+        "en": "Demonstrate the ability to use concepts in order to make and understand generalisations, and relate or connect them to other items, events, or experiences."
+      }
+    },
+    {
+      "code": "CA.2",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Critical thinking" },
+      "description": {
+        "en": "Exercise critical judgement and thinking, develop own assumptions, and establish a way of working based on critical thinking."
+      }
+    },
+    {
+      "code": "CA.3",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Analytical thinking" },
+      "description": {
+        "en": "Using logic and reasoning to develop alternative solutions, conclusions or approaches to problems and identify their strengths and weaknesses."
+      }
+    },
+    {
+      "code": "CA.4",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Strategic thinking" },
+      "description": {
+        "en": "Develop a vision to turn ideas into action. Obtain and synthesize information to identify and explore trends, opportunities, threats (also based on intuition and creativity) to achieve a long-term goal and to thrive in a competitive, changing environment. Identify alternative paths to turn ideas into action, select the most appropriate approach and adjust where necessary."
+      }
+    },
+    {
+      "code": "CA.5",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Systemic thinking" },
+      "description": {
+        "en": "Understand and take account of the characteristics of (inter)national research systems where researchers interact with all relevant stakeholders and of the position of individual researchers and their organisation within the system. Situate research activities within the wider context to improve the understanding of complex issues and identify linkages with related issues."
+      }
+    },
+    {
+      "code": "CA.6",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Problem solving" },
+      "description": {
+        "en": "Develop and implement solutions to practical, operational or conceptual problems which arise in the execution of work in a wide range of contexts."
+      }
+    },
+    {
+      "code": "CA.7",
+      "parent": "CA",
+      "kind": "competence",
+      "label": { "en": "Creativity" },
+      "description": {
+        "en": "Develop several ideas and opportunities to create value, including better solutions to existing and new challenges. Explore and experiment with innovative approaches. Combine knowledge and resources to achieve valuable effects."
+      }
+    },
+    {
+      "code": "WO",
+      "kind": "area",
+      "label": { "en": "Working with others" }
+    },
+    {
+      "code": "WO.1",
+      "parent": "WO",
+      "kind": "competence",
+      "label": { "en": "Interact professionally" },
+      "description": {
+        "en": "Show consideration to others and professional collegial behaviour. Listen, give and receive feedback and respond perceptively to others. Engage effectively and in a goal-directed manner with other people in a professional setting, also involving staff supervision and leadership."
+      }
+    },
+    {
+      "code": "WO.2",
+      "parent": "WO",
+      "kind": "competence",
+      "label": { "en": "Develop networks" },
+      "description": {
+        "en": "Develop alliances, contacts or partnerships, and exchange information with others. Foster integrated and open collaborations where different stakeholders co-create shared value research and innovations. Develop your personal profile or brand and make yourself visible and accessible in face-to-face and online networking environments."
+      }
+    },
+    {
+      "code": "WO.3",
+      "parent": "WO",
+      "kind": "competence",
+      "label": { "en": "Work in teams" },
+      "description": {
+        "en": "Work confidently within a group with each doing their part in the service of the whole."
+      }
+    },
+    {
+      "code": "WO.4",
+      "parent": "WO",
+      "kind": "competence",
+      "label": { "en": "Ensure wellbeing at work" },
+      "description": {
+        "en": "Understand the links between work, physical and mental health and wellbeing. Be adequately informed about health promotion and disease prevention to take responsibility for the personal work situation considering the impact on others to create a healthy work environment."
+      }
+    },
+    {
+      "code": "WO.5",
+      "parent": "WO",
+      "kind": "competence",
+      "label": { "en": "Build mentor-mentee relationships" },
+      "description": {
+        "en": "Mentor individuals by providing emotional support, sharing experiences and giving advice to the individual to help them in their personal development, as well as adapting the support and guidance to the specific needs of the individual and heeding their requests and expectations. Vice versa, as a mentee, seek support and advice provided by the mentor."
+      }
+    },
+    {
+      "code": "WO.6",
+      "parent": "WO",
+      "kind": "competence",
+      "label": { "en": "Promote inclusion & diversity" },
+      "description": {
+        "en": "Promote and ensure equality and diversity management, in words as well as in actions and conduct. Guide and advise colleagues about how to work in diverse teams and contexts."
+      }
+    },
+    {
+      "code": "MRT",
+      "kind": "area",
+      "label": { "en": "Managing research tools" }
+    },
+    {
+      "code": "MRT.1",
+      "parent": "MRT",
+      "kind": "competence",
+      "label": { "en": "Manage research data" },
+      "description": {
+        "en": "Produce and analyse research data originating from qualitative and quantitative research methods. Store and maintain the data in research databases. Support the re-use of research data and be familiar with data management principles, including FAIR (Findable, Accessible, Interoperable, and Reusable) principles. Make data as open as possible, and as closed as necessary."
+      }
+    },
+    {
+      "code": "MRT.2",
+      "parent": "MRT",
+      "kind": "competence",
+      "label": { "en": "Promote citizen science" },
+      "description": {
+        "en": "Engage citizens in scientific and research activities and promote their contribution in terms of knowledge, time or resources invested."
+      }
+    },
+    {
+      "code": "MRT.3",
+      "parent": "MRT",
+      "kind": "competence",
+      "label": { "en": "Manage intellectual property rights" },
+      "description": {
+        "en": "Deal with the private legal rights that protect the products of the intellect from unlawful infringement."
+      }
+    },
+    {
+      "code": "MRT.4",
+      "parent": "MRT",
+      "kind": "competence",
+      "label": { "en": "Operate open-source software" },
+      "description": {
+        "en": "Operate Open-Source software, beyond licensed software, knowing the main Open-Source models, licensing schemes, and the coding practices commonly adopted in the production of Open-Source software."
+      }
+    },
+    {
+      "code": "DR",
+      "kind": "area",
+      "label": { "en": "Doing research" }
+    },
+    {
+      "code": "DR.1",
+      "parent": "DR",
+      "kind": "competence",
+      "label": { "en": "Have disciplinary expertise" },
+      "description": {
+        "en": "Demonstrate deep knowledge and complex understanding of a specific research area, including responsible research, research ethics and integrity principles, privacy and GDPR requirements, related to research activities within a specific discipline."
+      }
+    },
+    {
+      "code": "DR.2",
+      "parent": "DR",
+      "kind": "competence",
+      "label": { "en": "Perform scientific research" },
+      "description": {
+        "en": "Gain, correct or improve knowledge about phenomena by selecting or developing the appropriate scientific approach and by using scientific methods and research techniques based on empirical or measurable observations."
+      }
+    },
+    {
+      "code": "DR.3",
+      "parent": "DR",
+      "kind": "competence",
+      "label": { "en": "Conduct interdisciplinary research" },
+      "description": {
+        "en": "Work and use research findings and data across disciplinary/functional boundaries, including in collaborative settings."
+      }
+    },
+    {
+      "code": "DR.4",
+      "parent": "DR",
+      "kind": "competence",
+      "label": { "en": "Write research documents" },
+      "description": {
+        "en": "Draft and edit research, academic or technical texts on different subjects."
+      }
+    },
+    {
+      "code": "DR.5",
+      "parent": "DR",
+      "kind": "competence",
+      "label": { "en": "Apply research ethics and integrity principles" },
+      "description": {
+        "en": "Apply fundamental ethical principles and legislation to research and innovation, including issues of research integrity. Perform, review, or report research avoiding misconducts such as fabrication, falsification, and plagiarism."
+      }
+    },
+    {
+      "code": "DR.6",
+      "parent": "DR",
+      "kind": "competence",
+      "label": { "en": "Leverage Artificial Intelligence" },
+      "description": {
+        "en": "Use, integrate and develop AI technologies and algorithms to optimise research processes, analyse complex datasets, and derive meaningful insights for informed decision-making."
+      }
+    }
+  ]
+}

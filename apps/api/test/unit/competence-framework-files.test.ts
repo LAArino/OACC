@@ -19,28 +19,48 @@ describe('framework files shipped in db/frameworks', () => {
     if (parsed.success) expect(`${parsed.data.framework.key}.json`).toBe(name);
   });
 
-  it('ships GreenComp and DigComp', () => {
-    expect(FILES).toEqual(expect.arrayContaining(['digcomp.json', 'greencomp.json']));
+  it('ships the six European frameworks, each with its provenance page', () => {
+    const shipped = ['digcomp', 'entrecomp', 'greencomp', 'lifecomp', 'researchcomp', 'rmcomp'];
+    expect(FILES).toEqual(expect.arrayContaining(shipped.map((key) => `${key}.json`)));
+    for (const key of shipped) expect(existsSync(`${DIR}${key}.md`), `${key}.md`).toBe(true);
   });
 
   it.each([
-    ['greencomp.json', '2022', 4, 12],
-    ['digcomp.json', '3.0', 5, 21],
-  ])('%s has version %s, %i areas and %i competences', (name, version, areas, competences) => {
-    const file = competenceFrameworkFile.parse(
-      JSON.parse(readFileSync(new URL(name, `file://${DIR}`), 'utf8')),
-    );
-    expect(file.framework.version).toBe(version);
-    expect(file.framework.licence).toBe('CC-BY-4.0');
-    expect(file.framework.attribution.changes).not.toBeNull();
-    const kinds = file.terms.map((t) => t.kind);
-    expect(kinds.filter((k) => k === 'area')).toHaveLength(areas);
-    expect(kinds.filter((k) => k === 'competence')).toHaveLength(competences);
-    // Areas are not assignable; each competence belongs to the area of its code.
-    for (const t of file.terms) {
-      expect(t.assignable).toBe(t.kind === 'competence');
-      expect(t.parents).toEqual(t.kind === 'area' ? [] : [t.code.split('.')[0]]);
-      expect(t.uri).toBeNull();
-    }
-  });
+    ['greencomp.json', '2022', 'CC-BY-4.0', 4, 12],
+    ['digcomp.json', '3.0', 'CC-BY-4.0', 5, 21],
+    ['researchcomp.json', '2025', 'CC-BY-4.0', 7, 39],
+    ['rmcomp.json', '2025', 'CC-BY-4.0', 7, 50],
+    ['entrecomp.json', '2016', 'LicenseRef-EC-reuse', 3, 15],
+    ['lifecomp.json', '2020', 'CC-BY-4.0', 3, 9],
+  ])(
+    '%s has version %s, licence %s, %i areas and %i competences',
+    (name, version, licence, areas, competences) => {
+      const file = competenceFrameworkFile.parse(
+        JSON.parse(readFileSync(new URL(name, `file://${DIR}`), 'utf8')),
+      );
+      expect(file.framework.version).toBe(version);
+      expect(file.framework.licence).toBe(licence);
+      expect(file.framework.attribution.licence_url).not.toBeNull();
+      expect(file.framework.attribution.changes).not.toBeNull();
+      const kinds = file.terms.map((t) => t.kind);
+      expect(kinds.filter((k) => k === 'area')).toHaveLength(areas);
+      expect(kinds.filter((k) => k === 'competence')).toHaveLength(competences);
+      // The area of a competence is the part of its code before the full stop
+      // (`1.1`, `DR.6`), or its first letter where the code has none (`P1`).
+      const areaOf = (code: string): string =>
+        code.includes('.') ? code.slice(0, code.indexOf('.')) : code.slice(0, 1);
+      const areaCodes = new Set(file.terms.filter((t) => t.kind === 'area').map((t) => t.code));
+      for (const t of file.terms) {
+        // Areas are not assignable; each competence belongs to the area of its code
+        // and carries the publisher's description.
+        expect(t.assignable).toBe(t.kind === 'competence');
+        expect(t.parents).toEqual(t.kind === 'area' ? [] : [areaOf(t.code)]);
+        if (t.kind === 'competence') {
+          expect(areaCodes.has(areaOf(t.code))).toBe(true);
+          expect((t.description?.en ?? '').trim()).not.toBe('');
+        }
+        expect(t.uri).toBeNull();
+      }
+    },
+  );
 });

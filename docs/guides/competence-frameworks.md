@@ -3,7 +3,7 @@
 
 # Loading a competence framework
 
-For the alliance office that decides which competence frameworks its catalogue uses, and for the hosting operator who loads them. It walks through the whole path twice: once with **GreenComp**, a European framework whose file ships with OACC, and once with **a framework of the alliance's own**, using Aurora's LOUIS as the example. Competence frameworks are built on `main` and not yet in a release (decision 32, [ADR-0019](../adr/0019-competence-frameworks-as-versioned-vocabularies.md)); the as-built rules are in [spec v4.1](../spec-v4.1.md).
+For the alliance office that decides which competence frameworks its catalogue uses, and for the hosting operator who loads them. It walks through the whole path twice: once with **GreenComp**, a European framework whose file ships with OACC, and once with **a framework of the alliance's own**, using Aurora's LOUIS as the example. Competence frameworks are part of OACC since release 0.13.0 (decision 32, [ADR-0019](../adr/0019-competence-frameworks-as-versioned-vocabularies.md)); the as-built rules are in [spec v4.1](../spec-v4.1.md).
 
 What happens after loading is covered elsewhere: switching a framework on, in the [alliance administrator manual](../manuals/alliance-admin.md#12-competence-frameworks-switching-and-reviewing); tagging courses, in the [web form](web-form.md) and [CSV authoring](csv-authoring.md#competences-competences) guides.
 
@@ -39,7 +39,18 @@ docker compose run --rm -T api node dist/cli.js import-competence-framework \
 
 ## Example 1: GreenComp, a framework that ships with OACC
 
-GreenComp is the European sustainability competence framework (Joint Research Centre, 2022): 4 areas and 12 competences, CC BY 4.0. Its file, [`greencomp.json`](../../apps/api/db/frameworks/greencomp.json), is inside the api image, with a [provenance page](../../apps/api/db/frameworks/greencomp.md) that says how it was transcribed. DigComp 3.0 ships the same way (`digcomp.json`).
+GreenComp is the European sustainability competence framework (Joint Research Centre, 2022): 4 areas and 12 competences, CC BY 4.0. Its file, [`greencomp.json`](../../apps/api/db/frameworks/greencomp.json), is inside the api image, with a [provenance page](../../apps/api/db/frameworks/greencomp.md) that says how it was transcribed. Five more European frameworks ship the same way:
+
+| File | Framework | Terms | A reference | Licence |
+|---|---|---|---|---|
+| `greencomp.json` | GreenComp (2022), sustainability | 4 areas, 12 competences | `greencomp:1.1` | CC BY 4.0 |
+| `digcomp.json` | DigComp 3.0 (2025), digital competence | 5 areas, 21 competences | `digcomp:1.1` | CC BY 4.0 |
+| `researchcomp.json` | ResearchComp (2025), researchers | 7 areas, 39 competences | `researchcomp:DR.6` | CC BY 4.0 |
+| `rmcomp.json` | RM Comp (2025), research managers | 7 areas, 50 competences | `rmcomp:TP.5` | CC BY 4.0 |
+| `entrecomp.json` | EntreComp (2016), entrepreneurship | 3 areas, 15 competences | `entrecomp:3.4` | reuse notice of the European Commission: reproduction authorised provided the source is acknowledged |
+| `lifecomp.json` | LifeComp (2020), personal, social and learning to learn | 3 areas, 9 competences | `lifecomp:L2` | CC BY 4.0 |
+
+Each has its provenance page next to it in [`apps/api/db/frameworks/`](../../apps/api/db/frameworks/README.md): the source and its checksum, what was transcribed, what differs from the source, and whether the transcription has been reviewed against the official PDF. ResearchComp and RM Comp do not number their areas, so the letters in their codes (`DR` for *Doing research*) are OACC's; their pages list them. The steps below are the same for the six; only the file name and the number of terms change.
 
 **1. Trial run.**
 
@@ -143,7 +154,7 @@ One JSON file per framework. The format is the same as for the shipped files ([r
 The complete file has one line per competence, sixteen in all. Decisions the alliance takes while writing it:
 
 - **`key`** (lower-case letters, digits and `_`, 2 to 40 characters) is permanent: it is the first half of every reference (`louis:critical-thinking`) that partners write in CSV files and that ends up in addresses of the public catalogue.
-- **`code`** is permanent too. GreenComp has official codes (`1.1`); a framework without them needs codes of the alliance's making. Letters, digits, `.`, `_` and `-` are allowed, no spaces and no colon. Choose codes that survive a rewording of the name: once courses are tagged, a changed code is a new term and the old one becomes obsolete.
+- **`code`** is permanent too. GreenComp has official codes (`1.1`); a framework without them needs codes of the alliance's making (the shipped ResearchComp and RM Comp files do the same for their areas, which the publisher does not number: `DR.6`). Letters, digits, `.`, `_` and `-` are allowed, no spaces and no colon. Choose codes that survive a rewording of the name: once courses are tagged, a changed code is a new term and the old one becomes obsolete.
 - **`version`** is the edition of the framework, in the alliance's own words (`2022`, `v3`). It only has to change when terms are added, removed or moved.
 - **`licence`** is an SPDX identifier (`CC-BY-4.0`) when the framework has a standard licence, and otherwise `LicenseRef-` followed by a name of the alliance's choosing; `licence_url` links the terms when there is a page for them.
 - **`label`** always has English (`en`). Another language is added to the same object (`"es": "…"`) only from the framework's official translation.
@@ -210,7 +221,7 @@ notice: the real import will be refused unless --confirm-obsolete is given (1 te
 
 (`updated 2` are the two terms listed after *Reading*, which move up one place.) Pass that report to the alliance office. When it agrees, load with `--confirm-obsolete`. The three courses keep the tag, shown as no longer current; nobody can add it to another course; and the admin page lists the obsolete terms still in use, so that the alliance can ask the partners to replace them. To tell partners what replaces a retired term, keep the term in the new file with `"replaced_by": ["<code>", …]`: it is loaded as obsolete and the report names the replacements.
 
-**A new version of a shipped framework.** A release can bring an updated `greencomp.json` or `digcomp.json`, announced in the CHANGELOG, but never applies it: the admin page shows that a newer version is available and the operator loads it, trial run first, as above.
+**A new version of a shipped framework.** A release can bring an updated file of a shipped framework (`greencomp.json`, `digcomp.json` and the others), announced in the CHANGELOG, but never applies it: the admin page shows that a newer version is available and the operator loads it, trial run first, as above.
 
 ## When the command refuses or fails
 

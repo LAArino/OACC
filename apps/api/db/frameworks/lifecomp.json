@@ -1,0 +1,121 @@
+{
+  "$comment": [
+    "LifeComp, the European Framework for Personal, Social and Learning to Learn Key Competence (2020). Copyright European Union, 2020; CC BY 4.0 (see REUSE.toml).",
+    "Transcribed by hand from Table 2 of the official report (EUR 30246 EN, doi:10.2760/302967); see lifecomp.md for the source, its checksum and how this file was produced.",
+    "Load with: oecp import-competence-framework --file db/frameworks/lifecomp.json"
+  ],
+  "framework": {
+    "key": "lifecomp",
+    "version": "2020",
+    "title": {
+      "en": "LifeComp: the European Framework for Personal, Social and Learning to Learn Key Competence"
+    },
+    "source_url": "https://doi.org/10.2760/302967",
+    "licence": "CC-BY-4.0",
+    "attribution": {
+      "text": {
+        "en": "Sala, A., Punie, Y., Garkov, V. and Cabrera Giraldez, M., LifeComp: The European Framework for Personal, Social and Learning to Learn Key Competence, EUR 30246 EN, Publications Office of the European Union, Luxembourg, 2020, doi:10.2760/302967. © European Union, 2020."
+      },
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": {
+        "en": "The names of the areas and the codes, names and definitions of the competences were transcribed from Table 2 of the report; the letter that stands for each area in the codes is the one the report puts before the codes of its competences. The descriptors of the competences and the rest of the report are not reproduced."
+      }
+    }
+  },
+  "terms": [
+    {
+      "code": "P",
+      "kind": "area",
+      "label": { "en": "Personal" }
+    },
+    {
+      "code": "P1",
+      "parent": "P",
+      "kind": "competence",
+      "label": { "en": "Self-regulation" },
+      "description": { "en": "Awareness and management of emotions, thoughts and behaviour" }
+    },
+    {
+      "code": "P2",
+      "parent": "P",
+      "kind": "competence",
+      "label": { "en": "Flexibility" },
+      "description": {
+        "en": "Ability to manage transitions and uncertainty, and to face challenges"
+      }
+    },
+    {
+      "code": "P3",
+      "parent": "P",
+      "kind": "competence",
+      "label": { "en": "Wellbeing" },
+      "description": {
+        "en": "Pursuit of life satisfaction, care of physical, mental and social health; and adoption of a sustainable lifestyle"
+      }
+    },
+    {
+      "code": "S",
+      "kind": "area",
+      "label": { "en": "Social" }
+    },
+    {
+      "code": "S1",
+      "parent": "S",
+      "kind": "competence",
+      "label": { "en": "Empathy" },
+      "description": {
+        "en": "The understanding of another person’s emotions, experiences and values, and the provision of appropriate responses"
+      }
+    },
+    {
+      "code": "S2",
+      "parent": "S",
+      "kind": "competence",
+      "label": { "en": "Communication" },
+      "description": {
+        "en": "Use of relevant communication strategies, domain-specific codes and tools, depending on the context and content"
+      }
+    },
+    {
+      "code": "S3",
+      "parent": "S",
+      "kind": "competence",
+      "label": { "en": "Collaboration" },
+      "description": {
+        "en": "Engagement in group activity and teamwork acknowledging and respecting others"
+      }
+    },
+    {
+      "code": "L",
+      "kind": "area",
+      "label": { "en": "Learning to Learn" }
+    },
+    {
+      "code": "L1",
+      "parent": "L",
+      "kind": "competence",
+      "label": { "en": "Growth mindset" },
+      "description": {
+        "en": "Belief in one’s and others’ potential to continuously learn and progress"
+      }
+    },
+    {
+      "code": "L2",
+      "parent": "L",
+      "kind": "competence",
+      "label": { "en": "Critical thinking" },
+      "description": {
+        "en": "Assessment of information and arguments to support reasoned conclusions and develop innovative solutions"
+      }
+    },
+    {
+      "code": "L3",
+      "parent": "L",
+      "kind": "competence",
+      "label": { "en": "Managing learning" },
+      "description": {
+        "en": "The planning, organising, monitoring and reviewing of one’s own learning"
+      }
+    }
+  ]
+}
