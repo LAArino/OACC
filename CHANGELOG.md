@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Platform overview:** [`docs/overview/oacc-overview.pdf`](docs/overview/oacc-overview.pdf) regenerated as the edition for release 0.14 (cover and status page; the alliance office page says that six European competence frameworks ship, naming GreenComp and DigComp). The README, the documentation index and the overview page state the new edition.
 
+### Security
+
+- **Dependencies (Dependabot alerts 70 and 71, GHSA-rfgr-cjwv-66j6):** `semver` 7.8.5 to 7.8.6 for `sharp`, which processes course images in the `api`, and 6.3.1 to 6.3.2 for the Babel packages of the Nuxt build. The advisory is a slow parse of a very long, crafted version range; neither use takes a range from outside (`sharp` compares versions with values of its own package when it loads, Babel with those of its packages at build time), and `semver` is not in the `web` output. The same lockfile refresh drops `rolldown` 1.2.16, left without its main user when `vite` 8.3.6 went in 0.14.1: `unplugin-swc`, used by the `api` tests, now takes the `rolldown` 1.4.0 that `vite` uses.
+
 ## [0.14.1] - 2026-12-17
 
 Security patch: the development server of the web application no longer resolves a vulnerable `vite`. Nothing changes in a deployment.
