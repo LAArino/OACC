@@ -78,9 +78,9 @@ PDF: it does not replace the review below.
 
 ## Review
 
-Pending. The maintainer reviews the transcription against Table 2 of the PDF
-with the checksum above (3 area names, 9 competence codes and names, 9
-definitions) and records the date and the result here.
+Reviewed by the maintainer on 2026-12-17 against Table 2 of the PDF with the
+checksum above: the 3 area names, the 9 competence codes and names and the 9
+definitions match, with no difference.
 
 ## Languages
 

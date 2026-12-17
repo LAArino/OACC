@@ -79,9 +79,10 @@ does not replace the review below.
 
 ## Review
 
-Pending. The maintainer reviews the transcription against Table 1 of the PDF
-with the checksum above (3 area names, 15 competence names with their numbers,
-44 descriptors) and records the date and the result here.
+Reviewed by the maintainer on 2026-12-17 against Table 1 of the PDF with the
+checksum above: the 3 area names, the 15 competence names, their numbers and
+the 44 descriptors match, with no difference other than the three listed
+above.
 
 ## Languages
 

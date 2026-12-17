@@ -99,9 +99,9 @@ layer of the PDF: it does not replace the review below.
 
 ## Review
 
-Pending. The maintainer reviews the transcription against the PDF with the
-checksum above (7 area names, 39 competence names with their numbers, 39
-descriptors) and records the date and the result here.
+Reviewed by the maintainer on 2026-12-17 against the PDF with the checksum
+above: the 7 area names, the 39 competence names, their numbers and the 39
+descriptors match, with no difference.
 
 ## Languages
 
