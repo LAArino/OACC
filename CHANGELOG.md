@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Dependencies (Dependabot alert 69, GHSA-p4f5-76q4-ffq7):** `vite` 8.3.6 to 8.4.2 for `vite-node`, the part of Nuxt that serves `apps/web` in development. The advisory allows remote code execution through a Vite development server that is exposed to the network (`--host`); it concerns whoever runs `pnpm dev` that way, not a deployment: the `web` image runs the built output, which contains no `vite`. The rest of the workspace already used 8.4.2, so only that one resolution of the lockfile changes.
+
 ## [0.14.0] - 2026-12-17
 
 Four more European competence frameworks ship as loadable files: ResearchComp, RM Comp, EntreComp and LifeComp ([ADR-0019](docs/adr/0019-competence-frameworks-as-versioned-vocabularies.md), decision 32 (j)).
