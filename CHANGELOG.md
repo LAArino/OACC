@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-17
+
+Security patch: the `api` image carries a corrected `semver`, and the platform overview PDF is the edition for release 0.14. No functional change.
+
+### Upgrade notes
+
+- **No migration**, no new environment variable or secret, no `BREAKING` change, no functional change.
+- **Images:** set `OECP_IMAGE_TAG=0.14.2` in `.env` and rebuild (`docker compose up -d --build --wait`; there are no published images yet). The `api` image changes in one package, `semver` 7.8.6 under `sharp`; the other images change only in their version label (`semver` is not in the built output of `web`).
+- **Developers:** run `pnpm install` after pulling, so that the local `node_modules` follows the lockfile.
+
 ### Changed
 
 - **Platform overview:** [`docs/overview/oacc-overview.pdf`](docs/overview/oacc-overview.pdf) regenerated as the edition for release 0.14 (cover and status page; the alliance office page says that six European competence frameworks ship, naming GreenComp and DigComp). The README, the documentation index and the overview page state the new edition.
@@ -1723,7 +1733,8 @@ First pre-production release: identity (Keycloak, eduGAIN-ready, MFA, invitation
 - web: `NUXT_PUBLIC_API_BASE` is the origin (the app appends `/api/...`);
   `NUXT_PUBLIC_I18N_BASE_URL` set for absolute hreflang links.
 
-[Unreleased]: https://github.com/LAArino/OACC/compare/v0.14.1...main
+[Unreleased]: https://github.com/LAArino/OACC/compare/v0.14.2...main
+[0.14.2]: https://github.com/LAArino/OACC/releases/tag/v0.14.2
 [0.14.1]: https://github.com/LAArino/OACC/releases/tag/v0.14.1
 [0.14.0]: https://github.com/LAArino/OACC/releases/tag/v0.14.0
 [0.13.1]: https://github.com/LAArino/OACC/releases/tag/v0.13.1
