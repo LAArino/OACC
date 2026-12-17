@@ -5,7 +5,7 @@
 
 [oacc-overview.pdf](oacc-overview.pdf) is an 11-page overview of OACC in slides, for people who decide whether it deserves a closer look: alliance offices, university IT and international offices, and service providers. It takes about ten minutes to read and needs no technical background.
 
-**Edition:** release 0.13, December 2026 (stated on the cover).
+**Edition:** release 0.14, December 2026 (stated on the cover).
 
 | Page | Content |
 |---|---|

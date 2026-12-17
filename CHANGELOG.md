@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Platform overview:** [`docs/overview/oacc-overview.pdf`](docs/overview/oacc-overview.pdf) regenerated as the edition for release 0.14 (cover and status page; the alliance office page says that six European competence frameworks ship, naming GreenComp and DigComp). The README, the documentation index and the overview page state the new edition.
+
 ## [0.14.1] - 2026-12-17
 
 Security patch: the development server of the web application no longer resolves a vulnerable `vite`. Nothing changes in a deployment.
