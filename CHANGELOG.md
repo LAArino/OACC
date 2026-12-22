@@ -16,6 +16,7 @@ ESCO, the European classification of skills, as a competence framework: imported
 
 - **Migration `0012_competence_search`** (additive: two columns, a function and an index on `competence_terms`; no existing data changes). Run `docker compose run --rm api pnpm db:migrate` as in every upgrade.
 - **Images must be rebuilt** (`api` and `web`), and Traefik takes one new router, `api-competences`, from the labels of `api` (`docker compose up -d` applies it). No new environment variable or secret, no `BREAKING` change.
+- **pgBackRest 2.60.2** in the `postgres` image, in place of 2.59.3; the existing backups stay valid. Since 2.60.0 a restore stops when it finds a page with a wrong checksum, and old backups are not expired while the oldest one kept has such errors; to be only warned, set `checksum-page-error=n` in `postgres/pgbackrest.conf`. PostgreSQL stays at 16.15 and restarts once with the new image.
 - **Nothing is loaded automatically**, and ESCO is not in the repository: the operator downloads the package and runs `import-esco` ([guide](docs/guides/competence-frameworks.md#example-3-esco-imported-from-the-official-package)).
 
 ### Added
@@ -32,6 +33,10 @@ ESCO, the European classification of skills, as a competence framework: imported
 - **Large frameworks no longer slow requests down:** saving a course, an upload and the catalogue read only the terms they need.
 - **CSV template:** the example in `competences` comes from the first enabled framework whose terms are listed.
 - **Documentation:** the guide to loading a competence framework has ESCO as its third example; the web form, CSV, manuals, alliance and hosting operator guides, architecture, Compose README and specification describe it.
+
+### Fixed
+
+- **The `postgres` image builds again:** pgBackRest is pinned to 2.60.2, because the PostgreSQL package repository no longer has 2.59.3 for amd64 and arm64. Checked on a throwaway stack: a backup made with 2.59.3 restored with 2.60.2, new full and differential backups, three restore drills and a restore in place.
 
 ## [0.14.2] - 2026-12-17
 

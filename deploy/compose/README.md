@@ -13,7 +13,7 @@ scripts.
 | `web` | built from `apps/web` | Nuxt: SSR public catalogue, client-rendered `/admin` |
 | `api` | built from `apps/api` | NestJS HTTP API: `/api/public`, `/api/admin`, `/oeapi/v5` |
 | `worker` | same image as `api` | BullMQ processors and schedules (harvester, metadata refresh) |
-| `postgres` | built from `postgres:16.15` + pgBackRest 2.59.3 (`dockerfiles/postgres.Dockerfile`) | databases `oecp` and `keycloak`; WAL archiving |
+| `postgres` | built from `postgres:16.15` + pgBackRest 2.60.2 (`dockerfiles/postgres.Dockerfile`) | databases `oecp` and `keycloak`; WAL archiving |
 | `valkey` | `valkey/valkey:8.1.10-alpine` (BSD-3) | BullMQ queues |
 | `keycloak` | built from `quay.io/keycloak/keycloak:26.8.1` | admin authentication (SAML brokering, MFA) |
 | `keycloak-config` | `adorsys/keycloak-config-cli:6.5.1-26.5.5` | one-shot: applies `identity/keycloak/realm-oecp.yaml` |

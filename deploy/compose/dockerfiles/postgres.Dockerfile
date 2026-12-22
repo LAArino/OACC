@@ -18,7 +18,7 @@ ARG POSTGRES_IMAGE=postgres:16.15
 
 FROM ${POSTGRES_IMAGE}
 
-ARG PGBACKREST_VERSION=2.59.3-1.pgdg13+1
+ARG PGBACKREST_VERSION=2.60.2-1.pgdg13+1
 ARG JQ_VERSION=1.7.1-6+deb13u4
 
 LABEL org.opencontainers.image.title="oecp-postgres" \
