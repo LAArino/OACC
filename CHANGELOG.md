@@ -10,12 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-22
+
 ESCO, the European classification of skills, as a competence framework: imported from the Commission's package by collections and languages, and searched instead of listed ([ADR-0019](docs/adr/0019-competence-frameworks-as-versioned-vocabularies.md) phase 2, decision 32 (k)).
 
 ### Upgrade notes
 
-- **Migration `0012_competence_search`** (additive: two columns, a function and an index on `competence_terms`; no existing data changes). Run `docker compose run --rm api pnpm db:migrate` as in every upgrade.
-- **Images must be rebuilt** (`api` and `web`), and Traefik takes one new router, `api-competences`, from the labels of `api` (`docker compose up -d` applies it). No new environment variable or secret, no `BREAKING` change.
+- **Migration `0012_competence_search`** (additive: two columns, a function and an index on `competence_terms`; no existing data changes). Run `docker compose run --rm api pnpm db:migrate` as in every upgrade. It rewrites `competence_terms` and locks that table meanwhile, which is immediate with the frameworks shipped so far (under 200 terms in all). Its down section drops the two columns; only ESCO's alternative names are lost, until the next import.
+- **Images must be rebuilt** (set `OECP_IMAGE_TAG=0.15.0` in `.env`, then `docker compose up -d --build --wait`; there are no published images yet): `api`, `web` and `postgres` change, and Traefik takes one new router, `api-competences`, from the labels of `api`, which the same command applies. No new environment variable or secret, no `BREAKING` change.
 - **pgBackRest 2.60.2** in the `postgres` image, in place of 2.59.3; the existing backups stay valid. Since 2.60.0 a restore stops when it finds a page with a wrong checksum, and old backups are not expired while the oldest one kept has such errors; to be only warned, set `checksum-page-error=n` in `postgres/pgbackrest.conf`. PostgreSQL stays at 16.15 and restarts once with the new image.
 - **Nothing is loaded automatically**, and ESCO is not in the repository: the operator downloads the package and runs `import-esco` ([guide](docs/guides/competence-frameworks.md#example-3-esco-imported-from-the-official-package)).
 
@@ -1761,7 +1763,8 @@ First pre-production release: identity (Keycloak, eduGAIN-ready, MFA, invitation
 - web: `NUXT_PUBLIC_API_BASE` is the origin (the app appends `/api/...`);
   `NUXT_PUBLIC_I18N_BASE_URL` set for absolute hreflang links.
 
-[Unreleased]: https://github.com/LAArino/OACC/compare/v0.14.2...main
+[Unreleased]: https://github.com/LAArino/OACC/compare/v0.15.0...main
+[0.15.0]: https://github.com/LAArino/OACC/releases/tag/v0.15.0
 [0.14.2]: https://github.com/LAArino/OACC/releases/tag/v0.14.2
 [0.14.1]: https://github.com/LAArino/OACC/releases/tag/v0.14.1
 [0.14.0]: https://github.com/LAArino/OACC/releases/tag/v0.14.0

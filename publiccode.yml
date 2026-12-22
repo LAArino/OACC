@@ -10,8 +10,8 @@ name: Open Alliance Course Catalogue
 url: "https://github.com/LAArino/OACC"
 
 # Updated at every release (docs/RELEASING.md).
-softwareVersion: "0.14.2"
-releaseDate: "2026-12-17"
+softwareVersion: "0.15.0"
+releaseDate: "2026-12-22"
 
 platforms:
   - web
