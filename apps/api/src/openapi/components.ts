@@ -70,8 +70,10 @@ import {
   publicAttribute,
   publicAttributeDefinition,
   publicAttributeValue,
+  competenceSearchResponse,
   publicCompetence,
   publicCompetenceFramework,
+  publicCompetenceSearchItem,
   publicCompetenceTerm,
   publicCourseCard,
   publicCourseDetail,
@@ -256,7 +258,7 @@ const RESPONSES: readonly ComponentDef[] = [
     id: 'PublicCompetenceFramework',
     schema: publicCompetenceFramework,
     description:
-      'An enabled competence framework with its attribution, which is to be shown wherever its terms are shown, and its active terms (none listed for a framework of more than 200 terms).',
+      'An enabled competence framework with its attribution, which is to be shown wherever its terms are shown, and its active terms (none listed for ESCO or a framework of more than 200 terms: see `GET /competences`).',
   },
   { id: 'PublicNextOffering', schema: publicNextOffering },
   {
@@ -290,6 +292,8 @@ const RESPONSES: readonly ComponentDef[] = [
     description: '`GET /api/public/v1/courses/{courseId}`.',
   },
   { id: 'SuggestResponse', schema: suggestResponse },
+  { id: 'CompetenceSearchItem', schema: publicCompetenceSearchItem },
+  { id: 'CompetenceSearchResponse', schema: competenceSearchResponse },
   { id: 'PublicAttributeDefinition', schema: publicAttributeDefinition },
   { id: 'ReferenceResponse', schema: referenceResponse },
   // Admin API (spec §8).

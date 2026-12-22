@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: EUPL-1.2
 import { Controller, Get, Header, Param, Query, UseInterceptors } from '@nestjs/common';
 import {
+  type CompetenceSearchQuery,
+  type CompetenceSearchResponse,
+  competenceSearchQuery,
   type CourseSearchQuery,
   type CourseSearchResponse,
   courseSearchQuery,
@@ -51,6 +54,15 @@ export class CatalogueController {
     @Query(new ZodValidationPipe(suggestQuery)) query: SuggestQuery,
   ): Promise<SuggestResponse> {
     return this.catalogue.suggest(query);
+  }
+
+  /** Terms of the enabled competence frameworks, by text or by reference (ADR-0019). */
+  @Get('competences')
+  @UseInterceptors(new CacheControlInterceptor(LIST_CACHE))
+  competences(
+    @Query(new ZodValidationPipe(competenceSearchQuery)) query: CompetenceSearchQuery,
+  ): Promise<CompetenceSearchResponse> {
+    return this.catalogue.competences(query);
   }
 
   /** Organizations, delivery modes, ISCED broad fields, languages and levels for filters. */

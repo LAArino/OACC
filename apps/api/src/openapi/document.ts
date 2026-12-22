@@ -357,7 +357,7 @@ function operationObject(api: ApiName, op: OperationSpec): Record<string, unknow
   }
   if (
     api === 'public' &&
-    (op.operationId === 'publicSearchCourses' || op.operationId === 'publicSuggest')
+    ['publicSearchCourses', 'publicSuggest', 'publicSearchCompetences'].includes(op.operationId)
   ) {
     responses['429'] = { $ref: '#/components/responses/TooManyRequests' };
   }

@@ -1164,7 +1164,9 @@ export function attributeExampleCell(definition: AttributeDefinition): string {
 export function competenceExampleCell(
   frameworks: readonly CompetenceIndexFramework[],
 ): string | null {
-  const framework = frameworks.find((f) => f.enabled);
+  const enabled = frameworks.filter((f) => f.enabled);
+  // A searched framework (ESCO) comes without its terms: the example is another's, if any.
+  const framework = enabled.find((f) => f.terms.length > 0) ?? enabled[0];
   if (!framework) return null;
   return framework.terms
     .filter((t) => t.assignable && t.status === 'active')

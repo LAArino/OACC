@@ -21,8 +21,8 @@ import {
 import { sql, type Transaction } from 'kysely';
 import { loadAttributeDefinitions } from '../attributes/attribute-definitions.js';
 import {
-  type LoadedCompetenceFramework,
-  loadCompetenceFrameworks,
+  type LoadedCompetenceIndex,
+  loadCompetenceIndex,
   loadCourseCompetences,
 } from '../competences/competence-frameworks.js';
 import type { Database, HistoryEntityType } from '../db/database.js';
@@ -292,7 +292,7 @@ export class CanonicalWriter {
   /** Definitions read once per bound transaction (an upload sees one consistent set). */
   private definitions: AttributeDefinition[] | null = null;
   /** Competence frameworks, read once per bound transaction likewise. */
-  private competenceFrameworks: LoadedCompetenceFramework[] | null = null;
+  private competenceFrameworks: LoadedCompetenceIndex[] | null = null;
   /** `OECP_PUBLISH_RULE` (decision 21c). */
   readonly publishRule: PublishRuleMode;
 
@@ -1361,12 +1361,14 @@ export class CanonicalWriter {
     }).map((e) => ({ ...e, pointer: `/attributes${e.pointer ?? ''}`, ext_id: course.ext_id }));
   }
 
-  /** Frameworks with their terms, read once per bound transaction. */
-  private async frameworks(trx: Trx): Promise<LoadedCompetenceFramework[]> {
-    if (this.bound && this.competenceFrameworks) return this.competenceFrameworks;
-    const loaded = await loadCompetenceFrameworks(trx);
-    if (this.bound) this.competenceFrameworks = loaded;
-    return loaded;
+  /**
+   * The index of every term, read once per bound transaction (many courses); undefined
+   * otherwise: a single course reads only the terms it names.
+   */
+  private async frameworks(trx: Trx): Promise<LoadedCompetenceIndex[] | undefined> {
+    if (!this.bound) return undefined;
+    this.competenceFrameworks ??= await loadCompetenceIndex(trx);
+    return this.competenceFrameworks;
   }
 
   private async writeTexts(

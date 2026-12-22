@@ -15,7 +15,7 @@
  */
 import { z } from 'zod';
 import type { ErrorCode } from './error-codes.js';
-import { httpsUrl, localizedLabel } from './primitives.js';
+import { httpsUrl, LANGUAGE_TAG_PATTERN, localizedLabel } from './primitives.js';
 
 /** DDL `competence_frameworks.key`; the part of a reference before the colon. */
 export const COMPETENCE_FRAMEWORK_KEY_PATTERN = /^[a-z][a-z0-9_]{1,39}$/;
@@ -30,6 +30,9 @@ export const COMPETENCES_MAX_PER_COURSE = 200;
 export const COMPETENCE_FRAMEWORK_LISTED_TERMS_MAX = 200;
 /** Terms of one framework file. */
 export const COMPETENCE_FRAMEWORK_FILE_TERMS_MAX = 20_000;
+
+/** Facet entries of a framework that is searched instead of listed: the terms most used. */
+export const COMPETENCE_FACET_TOP_TERMS = 20;
 
 export const COMPETENCE_TERM_KINDS = ['area', 'competence', 'skill', 'knowledge', 'group'] as const;
 export const competenceTermKind = z.enum(COMPETENCE_TERM_KINDS);
@@ -88,6 +91,72 @@ export function parseCompetenceRef(text: string): { framework: string; code: str
 }
 
 // ---------------------------------------------------------------------------
+// ESCO (`import-esco`): the skills pillar, by collections and languages
+// ---------------------------------------------------------------------------
+
+/** Key of the framework `import-esco` loads. */
+export const ESCO_FRAMEWORK_KEY = 'esco';
+
+/**
+ * Collections of the ESCO skills pillar an alliance can load, and the last
+ * segment of the concept scheme that marks their members in the `inScheme`
+ * column of the official package. `all` is the whole pillar.
+ */
+export const ESCO_COLLECTION_SCHEMES = {
+  digital: '6c930acd-c104-4ece-acf7-f44fd7333036',
+  digcomp: 'digcomp',
+  green: 'green',
+  language: 'skill-language-groups',
+  research: 'research',
+  transversal: 'skill-transversal-groups',
+  all: 'member-skills',
+} as const;
+export type EscoCollection = keyof typeof ESCO_COLLECTION_SCHEMES;
+export const ESCO_COLLECTIONS = Object.keys(ESCO_COLLECTION_SCHEMES) as EscoCollection[];
+
+/** Languages ESCO is published in (v1.2.1), as its packages name them. */
+export const ESCO_LANGUAGES = [
+  ...['ar', 'bg', 'cs', 'da', 'de', 'el', 'en', 'es', 'et', 'fi', 'fr', 'ga', 'hr', 'hu'],
+  ...['is', 'it', 'lt', 'lv', 'mt', 'nl', 'no', 'pl', 'pt', 'ro', 'sk', 'sl', 'sv', 'uk'],
+] as const;
+
+/** DDL `competence_frameworks.scope`: the part of a larger source that is loaded. */
+export const competenceFrameworkScope = z.strictObject({
+  collections: z.array(z.string()).min(1),
+  /** English always included. */
+  languages: z.array(z.string()).min(1),
+});
+export type CompetenceFrameworkScope = z.infer<typeof competenceFrameworkScope>;
+
+/** Frameworks whose competences an ESCO collection repeats, in whole or for the most part. */
+const ESCO_OVERLAPS: Readonly<Record<string, EscoCollection>> = {
+  digcomp: 'digcomp',
+  researchcomp: 'research',
+};
+
+/**
+ * Pairs of enabled frameworks that offer nearly the same competences: ESCO and
+ * another one whose collection is loaded (ADR-0019). By key, each with the other.
+ */
+export function overlappingFrameworks(
+  frameworks: readonly { key: string; enabled: boolean; scope: CompetenceFrameworkScope | null }[],
+): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  const enabled = frameworks.filter((f) => f.enabled);
+  const collections = enabled.find((f) => f.key === ESCO_FRAMEWORK_KEY)?.scope?.collections ?? [];
+  const same = enabled
+    .filter((f) => {
+      const collection = ESCO_OVERLAPS[f.key];
+      return collection && (collections.includes(collection) || collections.includes('all'));
+    })
+    .map((f) => f.key);
+  if (same.length === 0) return out;
+  out.set(ESCO_FRAMEWORK_KEY, same);
+  for (const key of same) out.set(key, [ESCO_FRAMEWORK_KEY]);
+  return out;
+}
+
+// ---------------------------------------------------------------------------
 // Framework files (`apps/api/db/frameworks/<key>.json`, or an alliance's own)
 // ---------------------------------------------------------------------------
 
@@ -119,6 +188,13 @@ export const competenceFrameworkFileHeader = z.strictObject({
 });
 export type CompetenceFrameworkFileHeader = z.infer<typeof competenceFrameworkFileHeader>;
 
+/** Alternative names per language: matched by the term search, never shown. */
+export const competenceAltLabels = z.record(
+  z.string().regex(LANGUAGE_TAG_PATTERN),
+  z.array(z.string().min(1).max(500)).max(500),
+);
+export type CompetenceAltLabels = z.infer<typeof competenceAltLabels>;
+
 const fileTerm = z
   .strictObject({
     code: competenceCode,
@@ -132,6 +208,8 @@ const fileTerm = z
     label: localizedLabel,
     /** The official definition, one or two sentences. */
     description: localizedLabel.nullable().optional(),
+    /** Other names of the term, for the term search only. */
+    alt_labels: competenceAltLabels.nullable().optional(),
     /**
      * Present on a term this version retires: the codes that take over from it.
      * The term is imported as obsolete (as a term absent from the file is) and
@@ -155,6 +233,7 @@ export interface CompetenceFileTerm {
   uri: string | null;
   label: Record<string, string>;
   description: Record<string, string> | null;
+  alt_labels: CompetenceAltLabels | null;
   /** Empty unless this version retires the term. */
   replaced_by: string[];
   /** Position in the file. */
@@ -163,6 +242,8 @@ export interface CompetenceFileTerm {
 
 export interface CompetenceFrameworkFile {
   framework: CompetenceFrameworkFileHeader;
+  /** What was loaded of a source larger than the framework (ESCO); absent for a file. */
+  scope?: CompetenceFrameworkScope | null;
   terms: CompetenceFileTerm[];
 }
 
@@ -275,6 +356,7 @@ export const competenceFrameworkFile = z
       uri: t.uri ?? null,
       label: t.label,
       description: t.description ?? null,
+      alt_labels: t.alt_labels ?? null,
       replaced_by: t.replaced_by ?? [],
       sort_order: i,
     })),
@@ -298,6 +380,12 @@ export interface CompetenceIndexFramework {
   key: string;
   enabled: boolean;
   terms: readonly CompetenceIndexTerm[];
+  /**
+   * False when `terms` does not hold every term (the browser and a framework that is
+   * searched, such as ESCO): a reference to an absent term is then accepted as
+   * written and the server decides. Complete when absent.
+   */
+  complete?: boolean;
 }
 
 export interface CompetenceReferenceError {
@@ -311,6 +399,7 @@ export interface CompetenceReferenceError {
 export type CompetenceReferencesResult =
   { ok: true; value: string[] } | { ok: false; errors: CompetenceReferenceError[] };
 
+const isUri = (text: string): boolean => competenceUri.safeParse(text).success;
 const UNKNOWN: ErrorCode = 'oecp.content.unknown_competence';
 const NOT_ASSIGNABLE: ErrorCode = 'oecp.content.competence_not_assignable';
 const OBSOLETE: ErrorCode = 'oecp.content.obsolete_competence';
@@ -330,6 +419,10 @@ const DISABLED: ErrorCode = 'oecp.content.competence_framework_disabled';
  * - an obsolete term → `oecp.content.obsolete_competence`, unless it is in
  *   `existing` (a tag the course already has is kept). Without `existing` (the
  *   browser does not know the course) obsolete terms are not reported.
+ *
+ * With an enabled framework whose terms are not all given (`complete: false`), a
+ * reference to a term of it that is absent, or a URI no given term has, is accepted
+ * as written.
  */
 export function checkCompetenceReferences(
   input: readonly string[],
@@ -351,6 +444,9 @@ export function checkCompetenceReferences(
     }
   }
   const loaded = new Set(frameworks.map((f) => f.key));
+  const incomplete = new Set(
+    frameworks.filter((f) => f.enabled && f.complete === false).map((f) => f.key),
+  );
   const kept = existing ? new Set(existing) : null;
   const errors: CompetenceReferenceError[] = [];
   const value = new Set<string>();
@@ -360,6 +456,11 @@ export function checkCompetenceReferences(
     const ref = parsed ? text : byUri.get(text);
     const found = ref === undefined ? undefined : byRef.get(ref);
     if (!found || ref === undefined) {
+      if (parsed ? incomplete.has(parsed.framework) : incomplete.size > 0 && isUri(text)) {
+        if (!rank.has(text)) rank.set(text, rank.size);
+        value.add(text);
+        return;
+      }
       const disabled =
         parsed !== null &&
         loaded.has(parsed.framework) &&
@@ -449,12 +550,27 @@ export const publicCompetenceFramework = z.strictObject({
   term_count: z.int().min(0),
   /**
    * Active terms in display order (areas before their competences). Not listed
-   * (empty, with `term_count` above zero) for a framework of more than 200
-   * terms, whose terms are searched instead.
+   * (empty, with `term_count` above zero) for ESCO and for any framework of more
+   * than 200 terms, whose terms are searched instead (`GET /competences`).
    */
   terms: z.array(publicCompetenceTerm),
 });
 export type PublicCompetenceFramework = z.infer<typeof publicCompetenceFramework>;
+
+/** A term found by `GET /api/public/v1/competences`. */
+export const publicCompetenceSearchItem = publicCompetenceTerm.extend({
+  /** Framework key; the filter value is `<framework>:<code>`. */
+  framework: z.string(),
+  /** `obsolete` only for a term asked for by `ref`. */
+  status: competenceTermStatus,
+});
+export type PublicCompetenceSearchItem = z.infer<typeof publicCompetenceSearchItem>;
+
+/** `GET /api/public/v1/competences`: best match first, or in the order of `ref`. */
+export const competenceSearchResponse = z.strictObject({
+  items: z.array(publicCompetenceSearchItem),
+});
+export type CompetenceSearchResponse = z.infer<typeof competenceSearchResponse>;
 
 /** Facet count of a term: for an area, the courses tagged with any of its competences. */
 export const competenceFacetCount = z.strictObject({
@@ -488,7 +604,7 @@ export type AdminCompetenceTerm = z.infer<typeof adminCompetenceTerm>;
  * A loaded framework in the admin reference. Disabled frameworks are listed too
  * (the form skips them), so that the browser check answers as the server does.
  * `terms` holds the terms of frameworks small enough to be listed; a larger
- * framework will be searched instead.
+ * framework is searched instead (`searched`).
  */
 export const adminCompetenceFrameworkReference = z.strictObject({
   key: z.string(),
@@ -496,17 +612,25 @@ export const adminCompetenceFrameworkReference = z.strictObject({
   title: localizedLabel,
   enabled: z.boolean(),
   sort_order: z.int(),
+  /**
+   * Whether `terms` is empty because the framework is searched instead of listed
+   * (ESCO, or more than 200 terms).
+   */
+  searched: z.boolean(),
   terms: z.array(adminCompetenceTerm),
 });
 export type AdminCompetenceFrameworkReference = z.infer<typeof adminCompetenceFrameworkReference>;
 
 /** {@link adminCompetenceFrameworkReference} list → what {@link checkCompetenceReferences} takes. */
 export function competenceIndex(
-  frameworks: readonly Pick<AdminCompetenceFrameworkReference, 'key' | 'enabled' | 'terms'>[],
+  frameworks: readonly (Pick<AdminCompetenceFrameworkReference, 'key' | 'enabled' | 'terms'> & {
+    searched?: boolean;
+  })[],
 ): CompetenceIndexFramework[] {
   return frameworks.map((f) => ({
     key: f.key,
     enabled: f.enabled,
+    ...(f.searched ? { complete: false } : {}),
     terms: f.terms.map((t) => ({
       code: t.code,
       uri: t.uri,
@@ -538,10 +662,17 @@ export const competenceImportReport = z.strictObject({
   created: z.int().min(0),
   updated: z.int().min(0),
   unchanged: z.int().min(0),
-  /** Terms this import made obsolete. */
+  /**
+   * Terms this import made obsolete. A long list is cut when it is stored (terms
+   * that courses use are always kept): see `obsoleted_total`.
+   */
   obsoleted: z.array(reportTerm),
-  /** Codes of obsolete terms that came back. */
+  /** Codes of obsolete terms that came back; cut likewise. */
   reactivated: z.array(z.string()),
+  /** Present when `obsoleted` was cut: how many there were. */
+  obsoleted_total: z.int().min(0).optional(),
+  /** Present when `reactivated` was cut: how many there were. */
+  reactivated_total: z.int().min(0).optional(),
 });
 export type CompetenceImportReport = z.infer<typeof competenceImportReport>;
 
@@ -576,6 +707,8 @@ export const adminCompetenceFramework = z.strictObject({
   show_as_tag: z.boolean(),
   sort_order: z.int(),
   imported_at: z.iso.datetime({ offset: true }),
+  /** ESCO: the collections and languages loaded; null for a framework loaded whole. */
+  scope: competenceFrameworkScope.nullable(),
   /** Active terms, and how many of them courses can be tagged with. */
   terms: z.strictObject({
     active: z.int().min(0),

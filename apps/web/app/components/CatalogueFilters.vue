@@ -8,9 +8,11 @@
 // "Course features" group of single checkboxes for booleans (`attr_<key>=true`).
 // Competence frameworks (ADR-0019) that are `filterable` add one group each with
 // the framework's hierarchy (`competence=<framework>:<code>`), and their
-// attribution closes the panel.
+// attribution closes the panel. A framework too large to be listed (ESCO) shows the
+// terms most used in the results under a search box that finds any other.
 import type {
   AttributeDefinition,
+  CompetenceSearchTerm,
   FacetValue,
   Label,
   ListFilter,
@@ -26,8 +28,14 @@ const props = defineProps<{
   reference?: MaybeReference;
   /** id of the catalogue `<form>` the controls belong to. */
   formId: string;
+  /** Selected terms of the frameworks that `/reference` does not list (ESCO). */
+  competenceTerms?: readonly CompetenceSearchTerm[];
 }>();
-const emit = defineEmits<{ apply: [] }>();
+const emit = defineEmits<{
+  apply: [];
+  /** A term found with the search box, `<framework>:<code>`: add it to the filters. */
+  addCompetence: [reference: string];
+}>();
 const { t, locale } = useI18n();
 const labels = useCatalogueLabels(() => props.reference);
 
@@ -148,6 +156,8 @@ const groups = computed<Group[]>(() => {
 interface CompetenceGroup {
   key: string;
   legend: string;
+  /** Its terms are searched: `nodes` are the most used and the selected ones. */
+  searched: boolean;
   nodes: CompetenceNode[];
 }
 
@@ -158,14 +168,16 @@ const competenceGroups = computed<CompetenceGroup[]>(() =>
     .map((f) => ({
       key: f.key,
       legend: labelText(f.title, locale.value) ?? f.key,
+      searched: isSearchedFramework(f),
       nodes: competenceFilterTree(
         f,
         props.facets?.competences ? (props.facets.competences[f.key] ?? []) : undefined,
         props.state.competences,
         locale.value,
+        props.competenceTerms,
       ),
     }))
-    .filter((g) => g.nodes.length > 0),
+    .filter((g) => g.searched || g.nodes.length > 0),
 );
 
 /** Frameworks whose terms appear in the portal (filters or tags): they must be credited. */
@@ -264,6 +276,18 @@ const optionId = (key: string, value: string) =>
           :data-framework="group.key"
         >
           <legend>{{ group.legend }}</legend>
+          <template v-if="group.searched">
+            <CompetenceSearchBox
+              :id="`filter-competence-search-${group.key}`"
+              :framework="group.key"
+              :label="t('filters.competenceSearch')"
+              :chosen="props.state.competences"
+              @choose="(term) => emit('addCompetence', `${term.framework}:${term.code}`)"
+            />
+            <p v-if="group.nodes.length" class="filters__hint filters__hint--group">
+              {{ t('filters.competenceMostUsed') }}
+            </p>
+          </template>
           <CompetenceFilterTree :nodes="group.nodes" :form-id="props.formId" />
         </fieldset>
 
@@ -367,6 +391,10 @@ const optionId = (key: string, value: string) =>
   float: left;
   width: 100%;
   margin-bottom: 0.4rem;
+}
+/* Below the floated legend, like the lists. */
+.filters__group .competence-search {
+  clear: both;
 }
 .filters__hint--group {
   clear: both;

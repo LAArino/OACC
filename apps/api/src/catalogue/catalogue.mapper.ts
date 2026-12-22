@@ -129,11 +129,10 @@ function toFacets(rows: SearchResultRows): CourseSearchFacets {
   const competences: CourseSearchFacets['competences'] = {};
   for (const framework of rows.frameworks) {
     if (!framework.filterable) continue;
-    const labels = new Map(framework.terms.map((t) => [t.code, t.label]));
     competences[framework.key] = get(`comp:${framework.key}`).map((f) => ({
       value: f.value,
       count: f.count,
-      label: labels.get(f.value) ?? { en: f.value },
+      label: f.label ?? { en: f.value },
     }));
   }
   return {

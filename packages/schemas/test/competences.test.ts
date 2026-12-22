@@ -4,10 +4,13 @@ import {
   type CompetenceIndexFramework,
   checkCompetenceReferences,
   competenceFrameworkFile,
+  competenceIndex,
+  competenceSearchQuery,
   course,
   courseSearchQuery,
   groupCompetenceFilters,
   normalizeCourseSearch,
+  overlappingFrameworks,
   parseCompetenceRef,
   splitCompetenceCell,
 } from '../src/index.js';
@@ -45,6 +48,7 @@ describe('competenceFrameworkFile', () => {
       uri: null,
       label: { en: '1.1' },
       description: null,
+      alt_labels: null,
       replaced_by: [],
       sort_order: 0,
     });
@@ -212,6 +216,89 @@ describe('checkCompetenceReferences', () => {
       [1, 'oecp.content.competence_framework_disabled', 'https://example.org/off/y'],
       [2, 'oecp.content.competence_framework_disabled', 'off:zz'],
     ]);
+  });
+});
+
+describe('checkCompetenceReferences with a framework that is searched (ESCO)', () => {
+  const esco = (over: Partial<CompetenceIndexFramework> = {}): CompetenceIndexFramework => ({
+    key: 'esco',
+    enabled: true,
+    complete: false,
+    terms: [],
+    ...over,
+  });
+  const listed: CompetenceIndexFramework = {
+    key: 'gc',
+    enabled: true,
+    terms: [{ code: '1.1', uri: null, assignable: true, status: 'active' }],
+  };
+  const URI = 'http://data.europa.eu/esco/skill/000f1d3d-220f-4789-9c0a-cc742521fb02';
+
+  it('accepts as written what it cannot check, and still checks the listed ones', () => {
+    expect(checkCompetenceReferences(['esco:any', URI, 'gc:1.1', URI], [esco(), listed])).toEqual({
+      ok: true,
+      value: ['gc:1.1', 'esco:any', URI],
+    });
+    const bad = checkCompetenceReferences(['gc:9', 'nope:1', 'free text'], [esco(), listed]);
+    expect(bad.ok ? [] : bad.errors.map((e) => e.index)).toEqual([0, 1, 2]);
+  });
+
+  it('refuses it when the framework is disabled, or complete without the term', () => {
+    for (const f of [esco({ enabled: false }), esco({ complete: true })]) {
+      expect(checkCompetenceReferences(['esco:any'], [f]).ok).toBe(false);
+      expect(checkCompetenceReferences([URI], [f]).ok).toBe(false);
+    }
+  });
+
+  it('comes from the admin reference: only a searched framework is incomplete', () => {
+    const index = competenceIndex([
+      { key: 'esco', enabled: true, searched: true, terms: [] },
+      { key: 'gc', enabled: true, searched: false, terms: [] },
+    ]);
+    expect(index.map((f) => f.complete)).toEqual([false, undefined]);
+  });
+});
+
+describe('overlappingFrameworks', () => {
+  const fw = (key: string, enabled = true, collections?: string[]) => ({
+    key,
+    enabled,
+    scope: collections ? { collections, languages: ['en'] } : null,
+  });
+
+  it('pairs ESCO with the enabled frameworks its collections repeat', () => {
+    const list = [fw('digcomp'), fw('researchcomp'), fw('greencomp')];
+    expect([...overlappingFrameworks([...list, fw('esco', true, ['all'])])]).toEqual([
+      ['esco', ['digcomp', 'researchcomp']],
+      ['digcomp', ['esco']],
+      ['researchcomp', ['esco']],
+    ]);
+    expect([...overlappingFrameworks([...list, fw('esco', true, ['research'])]).keys()]).toEqual([
+      'esco',
+      'researchcomp',
+    ]);
+  });
+
+  it('finds none without ESCO, with either one off, or with other collections', () => {
+    expect(overlappingFrameworks([fw('digcomp')]).size).toBe(0);
+    expect(overlappingFrameworks([fw('digcomp'), fw('esco', false, ['all'])]).size).toBe(0);
+    expect(overlappingFrameworks([fw('digcomp', false), fw('esco', true, ['all'])]).size).toBe(0);
+    expect(overlappingFrameworks([fw('digcomp'), fw('esco', true, ['green'])]).size).toBe(0);
+  });
+});
+
+describe('term search query', () => {
+  it('takes q or ref, not both nor neither', () => {
+    expect(competenceSearchQuery.parse({ q: ' data ' })).toMatchObject({
+      q: 'data',
+      ref: [],
+      assignable: false,
+      limit: 10,
+    });
+    expect(competenceSearchQuery.parse({ ref: 'esco:S1.8' }).ref).toEqual(['esco:S1.8']);
+    for (const q of [{}, { q: 'data', ref: 'esco:S1' }, { q: 'a' }, { ref: 'esco' }]) {
+      expect(competenceSearchQuery.safeParse(q).success).toBe(false);
+    }
   });
 });
 

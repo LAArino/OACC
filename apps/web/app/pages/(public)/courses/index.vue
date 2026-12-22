@@ -29,11 +29,20 @@ const state = computed(() =>
 );
 const apiKey = computed(() => queryString(toApiQuery(state.value)));
 
-const { data, error, status } = await useAsyncData(
-  'catalogue-search',
-  () => api.search(state.value),
-  { watch: [apiKey] },
+// Names of the selected terms that `/reference` does not list (ESCO), for the chips and
+// the filters; without them (a failure) the code is shown.
+const unlisted = computed(() =>
+  unlistedCompetences(state.value, reference.value?.competence_frameworks),
 );
+const [{ data, error, status }, { data: competenceTerms }] = await Promise.all([
+  useAsyncData('catalogue-search', () => api.search(state.value), { watch: [apiKey] }),
+  useAsyncData(
+    'catalogue-competence-terms',
+    async () =>
+      unlisted.value.length ? await api.competenceTerms(unlisted.value).catch(() => []) : [],
+    { watch: [() => unlisted.value.join(' ')], default: () => [] },
+  ),
+]);
 
 // First render without results: answer with an error page (503 while the
 // catalogue API is unavailable). Later failures keep the page and show a notice.
@@ -101,10 +110,12 @@ watch(status, (now) => {
   }
 });
 
-function apply() {
+/** Applies the form; `competence` is a term to add to its filters. */
+function apply(competence?: string) {
   const form = document.getElementById(FORM_ID);
   if (!(form instanceof HTMLFormElement)) return;
-  const next = stateFromFormData(new FormData(form));
+  const fields = stateFromFormData(new FormData(form));
+  const next = competence ? withCompetence(fields, competence) : fields;
   announcement.value = '';
   return router.push({ path: listPath.value, query: toRouteQuery(next) });
 }
@@ -123,7 +134,7 @@ const retry = () => refreshNuxtData('catalogue-search');
       role="search"
       method="get"
       :action="listPath"
-      @submit.prevent="apply"
+      @submit.prevent="apply()"
     >
       <CourseSearchBox
         id="q"
@@ -143,7 +154,9 @@ const retry = () => refreshNuxtData('catalogue-search');
         :facets="data?.facets"
         :reference="reference"
         :form-id="FORM_ID"
-        @apply="apply"
+        :competence-terms="competenceTerms"
+        @apply="apply()"
+        @add-competence="apply"
       />
 
       <section
@@ -180,6 +193,7 @@ const retry = () => refreshNuxtData('catalogue-search');
           :state="state"
           :reference="reference"
           :list-path="listPath"
+          :competence-terms="competenceTerms"
           @navigate="onNavigateLink"
         />
 

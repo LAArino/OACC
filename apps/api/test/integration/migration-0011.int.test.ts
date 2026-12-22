@@ -35,7 +35,7 @@ describe.runIf(describeWithDatabase === 'run')('migration 0011_competence_framew
   };
 
   beforeAll(async () => {
-    tdb = await createTestDatabase();
+    tdb = await createTestDatabase({ migrations: 11 });
     ids = await seedCompetenceFramework(tdb.db);
     await tdb.db.transaction().execute(async (trx) => {
       await trx

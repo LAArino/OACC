@@ -74,6 +74,9 @@ const framework = (
   filterable: true,
   show_as_tag: true,
   sort_order: 0,
+  scope: null,
+  searched: false,
+  term_count: 0,
   terms: [
     term('00000000-0000-4000-8000-000000000001', '1', { kind: 'area', assignable: false }),
     term('00000000-0000-4000-8000-000000000002', '1.1', {
@@ -285,6 +288,17 @@ describe('CourseSearchSql', () => {
       const kind = compile(p.facetQuery('kind'));
       expect(squash(kind.sql)).toContain('course_competences cc');
       expect(() => p.facetQuery('comp:off')).toThrow();
+    });
+
+    it('gives the terms most used, and those selected, of a framework that is searched', () => {
+      const listed = compile(plan({}, FRAMEWORKS).facetQuery('comp:gc'));
+      expect(squash(listed.sql)).not.toContain('row_number()');
+      const p = plan({ competence: ['gc:1.1'] }, [{ ...FRAMEWORKS[0]!, searched: true }]);
+      const facet = compile(p.facetQuery('comp:gc'));
+      expect(squash(facet.sql)).toContain('row_number() OVER (PARTITION BY t2.assignable');
+      expect(squash(facet.sql)).toContain('q.assignable AND q.place <=');
+      expect(facet.parameters).toContain(20);
+      expect(facet.parameters).toContainEqual(['00000000-0000-4000-8000-000000000002']);
     });
   });
 

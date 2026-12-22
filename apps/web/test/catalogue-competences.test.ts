@@ -4,6 +4,7 @@
 // course page and attribution.
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 import CatalogueFilters from '../app/components/CatalogueFilters.vue';
 import CompetenceAttribution from '../app/components/CompetenceAttribution.vue';
 import CourseCard from '../app/components/CourseCard.vue';
@@ -154,6 +155,129 @@ describe('competence filters', () => {
     expect(details.findAll('li').map((li) => li.attributes('data-framework'))).toEqual([
       'greencomp',
     ]);
+  });
+});
+
+describe('a framework that is searched (ESCO)', () => {
+  const HASKELL = 'esco:000f1d3d-220f-4789-9c0a-cc742521fb02';
+  const esco: CompetenceFramework = {
+    ...frameworks[0]!,
+    key: 'esco',
+    title: { en: 'ESCO' },
+    filterable: true,
+    term_count: 13_000,
+    terms: [],
+  };
+  const withEsco = { ...reference, competence_frameworks: [...frameworks, esco] };
+  const item = (code: string, label: string, kind = 'skill') => ({
+    framework: 'esco',
+    code,
+    kind,
+    assignable: kind !== 'group',
+    parents: [],
+    uri: null,
+    label: { en: label },
+    description: null,
+    status: 'active',
+  });
+  const escoFacets = {
+    ...facets,
+    competences: {
+      ...facets.competences,
+      esco: [{ value: 'teams', count: 3, label: { en: 'work in teams' } }],
+    },
+  };
+  const serve = (terms: unknown[]) => {
+    api.handler = fixtureHandler({
+      '/api/public/v1/competences': async () => ({ items: terms }),
+      '/api/public/v1/reference': async () => structuredClone(withEsco),
+      '/api/public/v1/courses': async () => ({
+        ...structuredClone(fixtures.search),
+        facets: structuredClone(escoFacets),
+      }),
+    }) as Handler;
+  };
+  const searches = () => api.calls.filter((c) => c.url === '/api/public/v1/competences');
+  async function type(w: { find: (s: string) => ReturnType<typeof w.find> }, text: string) {
+    const input = w.find('#filter-competence-search-esco');
+    await input.setValue(text);
+    await new Promise((r) => setTimeout(r, 300));
+    await nextTick();
+    return input;
+  }
+
+  it('shows the search box over the most used terms, and the selected one with its name', async () => {
+    const w = await mountFilters({
+      reference: withEsco,
+      facets: escoFacets,
+      state: parseSearchState({ competence: HASKELL }),
+      competenceTerms: [item(HASKELL.slice(5), 'Haskell', 'knowledge')],
+    });
+    const group = w.find('fieldset[data-framework="esco"]');
+    expect(group.find('input[role="combobox"]').attributes('name')).toBeUndefined();
+    expect(group.findAll('.competence-tree label').map((l) => l.text())).toEqual([
+      'work in teams (3), 3 courses',
+      'Haskell (0), no courses',
+    ]);
+    expect(await axeViolations(w.html())).toEqual([]);
+  });
+
+  it('keeps the box when no course in the results has a term of it', async () => {
+    const w = await mountFilters({ reference: withEsco });
+    expect(w.find('fieldset[data-framework="esco"] input[role="combobox"]').exists()).toBe(true);
+  });
+
+  it('searches the framework and emits the term chosen with the keyboard', async () => {
+    serve([item('teams', 'work in teams'), item('S1.8', 'working with others', 'group')]);
+    const w = await mountFilters({
+      reference: withEsco,
+      facets: escoFacets,
+      state: parseSearchState({ competence: 'esco:teams' }),
+    });
+    const input = await type(w, 'work');
+    expect(searches()[0]!.options!.query).toEqual({ q: 'work', framework: 'esco', limit: 20 });
+    const box = w.find('fieldset[data-framework="esco"] .competence-search');
+    // The one already chosen is not offered.
+    expect(box.findAll('[role="option"]').map((o) => o.text())).toEqual([
+      'working with othersGroup',
+    ]);
+    expect(input.attributes('aria-expanded')).toBe('true');
+    await input.trigger('keydown', { key: 'ArrowDown' });
+    expect(input.attributes('aria-activedescendant')).toBe(
+      'filter-competence-search-esco-option-0',
+    );
+    await input.trigger('keydown', { key: 'Enter' });
+    expect(w.emitted('addCompetence')).toEqual([['esco:S1.8']]);
+    expect((input.element as HTMLInputElement).value).toBe('');
+    expect(box.find('[role="status"]').text()).toBe('working with others added');
+  });
+
+  it('says when nothing matches and when the search fails', async () => {
+    serve([]);
+    const w = await mountFilters({ reference: withEsco });
+    await type(w, 'zzz');
+    expect(w.find('[data-testid="competence-search-message"]').text()).toBe(
+      'No competence matches this text.',
+    );
+    api.handler = async () => {
+      throw new Error('network');
+    };
+    await type(w, 'zzzz');
+    expect(w.find('[data-testid="competence-search-message"]').text()).toContain('not available');
+  });
+
+  it('names the selected terms on the page: chip and filter', async () => {
+    serve([item(HASKELL.slice(5), 'Haskell', 'knowledge')]);
+    const w = await mountSuspended(CataloguePage, {
+      route: `/en/courses?competence=${HASKELL}`,
+    });
+    await vi.waitFor(() =>
+      expect(w.find('a.chip').attributes('aria-label')).toBe('Remove filter ESCO: Haskell'),
+    );
+    expect(searches()[0]!.options!.query).toEqual({ ref: [HASKELL] });
+    expect(w.find(`input[name="competence"][value="${HASKELL}"]`).element).toMatchObject({
+      checked: true,
+    });
   });
 });
 

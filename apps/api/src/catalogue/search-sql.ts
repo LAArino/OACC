@@ -11,9 +11,14 @@
  * word similarity on the unaccented lower-case title (typo tolerance). Ranking is
  * `ts_rank_cd` + 0.3 × title trigram similarity, the best text of a course wins.
  */
-import type { AttributeDefinition, NormalizedCourseSearch } from '@oecp/schemas';
+import {
+  type AttributeDefinition,
+  COMPETENCE_FACET_TOP_TERMS,
+  type LocalizedLabel,
+  type NormalizedCourseSearch,
+} from '@oecp/schemas';
 import { type RawBuilder, sql } from 'kysely';
-import type { LoadedCompetenceFramework } from '../competences/competence-frameworks.js';
+import type { CompetenceSearchFramework } from '../competences/competence-frameworks.js';
 
 /** Text search configurations of migrations 0001/0004 (`oecp_ts_config`). */
 export const TS_CONFIGS = [
@@ -153,7 +158,7 @@ export class CourseSearchSql {
   readonly attributeFilters: readonly { definition: AttributeDefinition; values: string[] }[];
 
   /** Enabled competence frameworks by key (disabled ones are ignored). */
-  private readonly frameworks: ReadonlyMap<string, LoadedCompetenceFramework>;
+  private readonly frameworks: ReadonlyMap<string, CompetenceSearchFramework>;
   /**
    * `competence` filters of enabled frameworks (filterable or not): the ids of the
    * ACTIVE terms the codes resolve to; none resolved means nothing matches.
@@ -165,7 +170,8 @@ export class CourseSearchSql {
     /** `YYYY-MM-DD`; offerings with `end_date >= today` are upcoming. */
     readonly today: string,
     definitions: readonly AttributeDefinition[] = [],
-    frameworks: readonly LoadedCompetenceFramework[] = [],
+    /** With at least the terms the `competence` filters name. */
+    frameworks: readonly CompetenceSearchFramework[] = [],
   ) {
     this.frameworks = new Map(frameworks.filter((f) => f.enabled).map((f) => [f.key, f]));
     this.competenceFilters = Object.entries(search.competences ?? {}).flatMap(([key, codes]) => {
@@ -311,8 +317,13 @@ export class CourseSearchSql {
       LIMIT ${s.pageSize} OFFSET ${(s.page - 1) * s.pageSize}`;
   }
 
-  /** `{value, count}` rows of one facet, most frequent first. */
-  facetQuery(facet: FacetKey): RawBuilder<{ value: string; count: string }> {
+  /**
+   * `{value, count}` rows of one facet, most frequent first; the terms of a competence
+   * framework also with their `label` and, when they are listed whole, in term order.
+   */
+  facetQuery(
+    facet: FacetKey,
+  ): RawBuilder<{ value: string; count: string; label?: LocalizedLabel }> {
     const from = sql`FROM courses c JOIN organizations org ON org.id = c.organization_id`;
     const order = sql`ORDER BY count DESC, value ASC`;
     if (facet.startsWith('attr:')) {
@@ -336,16 +347,37 @@ export class CourseSearchSql {
     }
     if (facet.startsWith('comp:')) {
       const key = facet.slice(5);
-      if (!this.frameworks.has(key)) throw new Error(`Unknown competence facet ${facet}`);
+      const framework = this.frameworks.get(key);
+      if (!framework) throw new Error(`Unknown competence facet ${facet}`);
       // A course counts under each term it is tagged with and under every active
       // ancestor of it; an obsolete tag has no entry of its own.
-      return sql`${this.with()}SELECT t2.code AS value, count(DISTINCT c.id) AS count ${from}
+      const selected = this.competenceFilters.find((f) => f.framework === key)?.termIds ?? [];
+      // Of a framework that is searched (ESCO), only the terms a course can have, and
+      // those selected: the groups of its hierarchy would always win, and leaving them
+      // out before counting spares most of the work.
+      const candidate = framework.searched
+        ? sql`AND (t2.assignable OR t2.id = ANY(${[...selected]}::uuid[]))`
+        : sql``;
+      const counts = sql`SELECT t2.id, count(DISTINCT c.id) AS count ${from}
         JOIN course_competences cc ON cc.course_id = c.id
         JOIN competence_terms t ON t.id = cc.term_id
         CROSS JOIN LATERAL unnest(array_append(t.ancestor_ids, t.id)) AS a(id)
-        JOIN competence_terms t2 ON t2.id = a.id AND t2.status = 'active'
+        JOIN competence_terms t2 ON t2.id = a.id AND t2.status = 'active' ${candidate}
         WHERE t.framework_key = ${key} AND ${this.courseConditions({ omit: facet })}
-        GROUP BY t2.id, t2.code, t2.sort_order ORDER BY t2.sort_order ASC, t2.code ASC`;
+        GROUP BY t2.id`;
+      if (!framework.searched) {
+        return sql`${this.with()}SELECT t2.code AS value, t2.label, n.count FROM (${counts}) n
+          JOIN competence_terms t2 ON t2.id = n.id ORDER BY t2.sort_order ASC, t2.code ASC`;
+      }
+      // The terms most used in these results, plus those selected.
+      return sql`${this.with()}SELECT q.value, q.label, q.count FROM (
+          SELECT t2.id, t2.code AS value, t2.label, t2.assignable, t2.sort_order, n.count,
+            row_number() OVER (PARTITION BY t2.assignable
+              ORDER BY n.count DESC, t2.sort_order, t2.code) AS place
+          FROM (${counts}) n JOIN competence_terms t2 ON t2.id = n.id) q
+        WHERE (q.assignable AND q.place <= ${COMPETENCE_FACET_TOP_TERMS})
+          OR q.id = ANY(${[...selected]}::uuid[])
+        ORDER BY q.count DESC, q.sort_order ASC, q.value ASC`;
     }
     switch (facet) {
       case 'partner':

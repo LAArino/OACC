@@ -105,6 +105,17 @@ precedence = "override"
 SPDX-FileCopyrightText = "2016 European Union"
 SPDX-License-Identifier = "LicenseRef-EC-reuse"
 
+# ESCO (ADR-0019) is not in the repository: `import-esco` reads the official CSV
+# package, which the operator downloads. The tests use a few rows of the package
+# of version 1.2.0 (13 skills with the groups above them), reused under Commission
+# Decision 2011/833/EU. This project uses the ESCO classification of the European
+# Commission.
+[[annotations]]
+path = "apps/api/test/fixtures/esco/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2024 European Union"
+SPDX-License-Identifier = "LicenseRef-EC-reuse"
+
 # OpenAPI documents generated from the project's own code (pnpm openapi:generate);
 # JSON cannot carry an SPDX header.
 [[annotations]]

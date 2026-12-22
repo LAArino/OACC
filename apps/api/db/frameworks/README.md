@@ -19,6 +19,10 @@ migration.
 | [`entrecomp.json`](entrecomp.json) | EntreComp, the Entrepreneurship Competence Framework | 2016 | Transcribed once from the official PDF: [`entrecomp.md`](entrecomp.md) | Reuse notice of the European Commission (`LicenseRef-EC-reuse`) |
 | [`lifecomp.json`](lifecomp.json) | LifeComp, the European Framework for Personal, Social and Learning to Learn Key Competence | 2020 | Transcribed once from the official PDF: [`lifecomp.md`](lifecomp.md) | CC BY 4.0 |
 
+ESCO is not here, and never will be: `import-esco` reads the official CSV package,
+which the operator downloads
+([guide](../../../../docs/guides/competence-frameworks.md#example-3-esco-imported-from-the-official-package)).
+
 The names and descriptions in these files belong to their publishers and are
 reused under the licence stated; `REUSE.toml` records the copyright and the
 licence of each file. The page of each transcribed file says what was taken

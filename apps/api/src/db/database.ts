@@ -8,7 +8,9 @@ import type {
   AdminRole,
   AttributeOption,
   AttributeValueType,
+  CompetenceAltLabels,
   CompetenceAttribution,
+  CompetenceFrameworkScope,
   CompetenceImportReport,
   CompetenceTermKind,
   CompetenceTermStatus,
@@ -213,7 +215,8 @@ export interface CompetenceFrameworksTable {
   /** SPDX identifier or `LicenseRef-…`. */
   licence: string;
   attribution: Json<CompetenceAttribution>;
-  scope: Json<Record<string, unknown>> | null;
+  /** ESCO: the collections and languages loaded (`import-esco`). */
+  scope: Json<CompetenceFrameworkScope> | null;
   enabled: Generated<boolean>;
   filterable: Generated<boolean>;
   show_as_tag: Generated<boolean>;
@@ -233,6 +236,10 @@ export interface CompetenceTermsTable {
   assignable: boolean;
   label: Json<LocalizedLabel>;
   description: Json<LocalizedLabel> | null;
+  /** Other names, `{lang: [text]}`; for the term search only. */
+  alt_labels: Json<CompetenceAltLabels> | null;
+  /** Generated: every name in every language, folded, one per line. */
+  search_text: ColumnType<string, never, never>;
   status: Generated<CompetenceTermStatus>;
   since_version: string;
   obsolete_since_version: string | null;

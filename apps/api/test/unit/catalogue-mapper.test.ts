@@ -608,6 +608,9 @@ describe('competences', () => {
     filterable: true,
     show_as_tag: true,
     sort_order: 0,
+    scope: null,
+    searched: false,
+    term_count: 2,
     terms: [term('t1', '1.1'), term('t2', '1.2')],
     ...over,
   });
@@ -624,7 +627,7 @@ describe('competences', () => {
 
   it('answers facets only for filterable frameworks, with the term labels, never undefined', () => {
     const facets = new Map(rows.facets);
-    facets.set('comp:a', [{ value: '1.2', count: 4 }]);
+    facets.set('comp:a', [{ value: '1.2', count: 4, label: { en: 'Term 1.2' } }]);
     const body = courseSearchResponse.parse(
       toSearchResponse(
         {

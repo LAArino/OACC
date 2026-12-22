@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: EUPL-1.2
 /** Query contracts of the anonymous APIs (spec §7 and §9). */
 import { z } from 'zod';
-import { COMPETENCE_REFERENCE_PATTERN, parseCompetenceRef } from './competences.js';
+import {
+  COMPETENCE_FRAMEWORK_KEY_PATTERN,
+  COMPETENCE_REFERENCE_PATTERN,
+  parseCompetenceRef,
+} from './competences.js';
 import { courseKind, courseLevel } from './enums.js';
 import { OEAPI_V5_LEVELS, OEAPI_V5_MODES_OF_DELIVERY } from './oeapi-v5.js';
 import { deliveryModeCode, primaryLanguage, slug } from './primitives.js';
@@ -172,6 +176,32 @@ export const suggestQuery = z.object({
   lang: primaryLanguage.optional(),
 });
 export type SuggestQuery = z.infer<typeof suggestQuery>;
+
+/** Maximum number of `GET /api/public/v1/competences` items for a text. */
+export const COMPETENCE_SEARCH_LIMIT = 20;
+
+/**
+ * `GET /api/public/v1/competences`: the active terms of the enabled frameworks
+ * whose name, or another name, has every word of `q`; or the terms named by `ref`.
+ */
+export const competenceSearchQuery = z
+  .object({
+    q: z.string().trim().min(2).max(100).optional(),
+    /** `<framework>:<code>`, repeatable: resolves references instead of searching. */
+    ref: list(z.string().trim().regex(COMPETENCE_REFERENCE_PATTERN)),
+    /** Only this framework. */
+    framework: z.string().regex(COMPETENCE_FRAMEWORK_KEY_PATTERN).optional(),
+    /** Only terms a course can be tagged with (leaves out areas and groups). */
+    assignable: booleanFlag.default(false),
+    limit: z.coerce.number().int().min(1).max(COMPETENCE_SEARCH_LIMIT).default(10),
+    /** Language whose names rank first; every loaded language is matched. */
+    lang: primaryLanguage.optional(),
+  })
+  .refine((v) => (v.q === undefined) !== (v.ref.length === 0), {
+    message: 'Give either q or ref',
+    path: ['q'],
+  });
+export type CompetenceSearchQuery = z.infer<typeof competenceSearchQuery>;
 
 /** OEAPI v5 paging; `pageSize` is capped at 250 (spec §9). */
 export const oeapiPagingQuery = z.object({

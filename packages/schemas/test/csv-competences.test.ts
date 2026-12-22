@@ -171,6 +171,7 @@ describe('browser reference data', () => {
           title: { en: 'Test' },
           enabled: true,
           sort_order: 0,
+          searched: false,
           terms: [
             {
               code: '1.1',
@@ -213,6 +214,19 @@ describe('the generated template', () => {
     expect(parsed.header).toContain('competences');
     expect(parsed.rows[0]?.['template_version']).toBe('1.4');
     expect(parsed.rows[0]?.['competences']).toBe('testcomp:1.1|testcomp:1.2');
+  });
+
+  it('takes the example from a framework whose terms it has, not from a searched one', () => {
+    const esco: CompetenceIndexFramework = {
+      key: 'esco',
+      enabled: true,
+      complete: false,
+      terms: [],
+    };
+    expect(header([esco, ...FRAMEWORKS]).rows[0]?.['competences']).toBe(
+      'testcomp:1.1|testcomp:1.2',
+    );
+    expect(header([esco]).header).toContain('competences');
   });
 
   it('validates against its own frameworks', () => {

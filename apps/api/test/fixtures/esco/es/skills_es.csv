@@ -1,0 +1,116 @@
+conceptType,conceptUri,skillType,reuseLevel,preferredLabel,altLabels,hiddenLabels,status,modifiedDate,scopeNote,definition,inScheme,description
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/000f1d3d-220f-4789-9c0a-cc742521fb02,knowledge,sector-specific,Haskell,,,released,2023-11-30T16:13:21.77Z,,,"http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036,
+http://data.europa.eu/esco/concept-scheme/skills","Las técnicas y principios de desarrollo de software, como análisis, algoritmos, codificación, pruebas y compilación de paradigmas de programación en Haskell."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/08b04e53-ed25-41a2-9f90-0b9cd939ba3d,skill/competence,cross-sector,gestionar datos de investigación,,,released,2024-03-01T11:59:56.801Z,,,"http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036,
+http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/research,
+http://data.europa.eu/esco/concept-scheme/member-skills","Producir y analizar datos científicos procedentes de métodos de investigación cualitativos y cuantitativos. Almacenar y mantener los datos en bases de datos de investigación. Apoyar la reutilización de datos científicos y estar familiarizado con principios de gestión de datos abiertos.
+    "
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/0e78d9c9-7c3c-4c5c-82cb-205c16edbcb8,knowledge,occupation-specific,tecnologías verdes,,,released,2024-02-20T14:46:13.508Z,,,"http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036,
+http://data.europa.eu/esco/concept-scheme/green,
+http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills","La utilización de sistemas TIC de una manera ambientalmente responsable y sostenible, como la implementación de servidores y unidades centrales de procesamiento (CPU) energéticamente eficientes, la reducción de recursos y la eliminación correcta de los desechos electrónicos."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/21d2f96d-35f7-4e3f-9745-c533d2dd6e97,knowledge,cross-sector,programación informática,,"PowerShell
+DIBOL
+Z shell
+ActionScript
+Subversion
+Hack
+Rebol
+Caml
+bash
+C shell
+TACL
+Object Pascal
+Fantom
+cT
+INTERCAL
+Turing
+PL/I
+KnockoutJS
+Tcl
+Visual Basic .NET
+Lua
+BCPL
+AngularJS
+MSVC++
+HyperTalk
+GCC
+AppleScript
+LabVIEW
+Fortran
+occam
+Curl
+REXX
+OpenCV
+Korn-shell
+PostScript
+Emacs Lisp
+Seed7
+STL
+AWK
+OCaml
+Euphoria
+Io
+Squirrel-script
+COMAL
+Gosu
+AspectJ
+Dylan
+ColdFusion
+Ceylon
+X10
+Visual Basic
+Ada
+IDL
+ALGOL
+BizTalk",released,2023-07-10T12:55:19.608Z,,,"http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036,
+http://data.europa.eu/esco/concept-scheme/digcomp,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/skills","Las técnicas y principios de desarrollo de software, como análisis, algoritmos, codificación, ensayos y compilación de modelos de programación (por ejemplo, programación orientada a objetos, programación funcional) y de lenguajes de programación."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/2aaad52d-599e-4e77-a681-bbc236825821,skill/competence,transversal,evaluar el impacto ambiental de la conducta personal,,,released,2021-12-17T13:49:29.225Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/green,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/skill-transversal-groups","Adoptar una mentalidad centrada en la sostenibilidad en la vida diaria y reflexionar sobre la actitud ecológica propia y sobre el impacto ambiental de la conducta personal.
+  "
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/33a82b83-c838-4889-ae62-fae1317481eb,skill/competence,cross-sector,proteger datos personales y la privacidad,proteger los datos y la intimidad personales,,released,2024-01-08T15:30:30.192Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/digcomp,
+http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036,
+http://data.europa.eu/esco/concept-scheme/member-skills","Proteger los datos personales y la privacidad en entornos digitales. Comprender cómo utilizar y compartir información personalmente identificable, protegiéndose al mismo tiempo a sí mismo y a terceros frente a daños. Entender que los servicios digitales utilizan una «Política de privacidad» para informar sobre cómo se utilizan los datos personales."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/426ceaba-6867-481c-bb6b-aee3933da7d2,,,seguridad de las tecnologías de la información y de las comunicaciones,"seguridad de las TIC
+seguridad informática",,released,2024-01-12T13:41:29.128Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/digcomp,
+http://data.europa.eu/esco/concept-scheme/member-skills","Protección personal, protección de datos, protección de la identidad digital, medidas de seguridad, uso seguro y sostenible."
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/485cdafb-3c7f-4104-ab1c-773e6131a39a,skill/competence,cross-sector,realizar investigaciones académicas,"realizar investigaciones desde una perspectiva académica
+llevar a cabo investigaciones académicas
+efectuar investigaciones académicas
+investigar desde una perspectiva académica",,released,2024-02-09T17:29:14.494Z,,,"http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/skills",Planificar la investigación académica formulando la cuestión de la investigación y realizando investigaciones empíricas o literarias con el fin de investigar la verdad del interrogante investigado.
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/4c3ab565-747c-4db3-8c47-79e8d6f98cf4,skill/competence,transversal,adoptar vías para reducir el impacto negativo del consumo,,,released,2023-10-27T14:41:46.912Z,,,"http://data.europa.eu/esco/concept-scheme/skill-transversal-groups,
+http://data.europa.eu/esco/concept-scheme/green,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/skills","Aplicar principios, políticas y reglamentación centrados en la sostenibilidad ambiental, en especial en la reducción de los residuos, el consumo de energía y agua, la reutilización y el reciclado de productos, y la participación en la economía colaborativa.
+  "
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/60c78287-22eb-4103-9c8c-28deaa460da0,skill/competence,transversal,trabajar en equipos,"colaborar con los miembros del equipo
+trabajar en grupo",,released,2024-02-09T17:29:09.851Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/skill-transversal-groups,
+http://data.europa.eu/esco/concept-scheme/research",Trabajar con confianza dentro de un grupo en el que cada miembro cumpla con su parte al servicio de la totalidad.
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/73a9561d-112c-4d8a-9d5f-b2c11c5bbd5f,skill/competence,cross-sector,gestionar residuos,"tirar residuos
+eliminar de residuos
+administrar residuos",,released,2023-12-20T15:56:21.33Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/green","Gestionar o eliminar cantidades significativas de materiales residuales o materiales peligrosos, de conformidad con la legislación, respetando así las responsabilidades medioambientales y empresariales. Garantizar que se disponga de las licencias y los permisos necesarios y que se apliquen prácticas de gestión razonables, normas industriales o prácticas agrícolas comúnmente aceptadas.
+	"
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/c4ba12d1-4698-42fa-8abb-789462ea2586,skill/competence,occupation-specific,proteger el medio ambiente frente al impacto de las tecnologías digitales,"proteger el entorno frente al impacto de las tecnologías digitales
+proteger el medio ambiente ante el impacto de las tecnologías digitales",,released,2023-08-09T12:05:00.58Z,,,"http://data.europa.eu/esco/concept-scheme/6c930acd-c104-4ece-acf7-f44fd7333036,
+http://data.europa.eu/esco/concept-scheme/digcomp,
+http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/green,
+http://data.europa.eu/esco/concept-scheme/member-skills",Ser consciente del impacto medioambiental de las tecnologías digitales y su uso.
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/f5369f2f-e52b-43d8-8d31-79a6c11188d8,,,creación de contenidos digitales,"creación de contenidos con programas de tecnologías de la información y de las comunicaciones
+creación de contenidos con programas de TIC
+creación de contenidos con programas informáticos",,released,2023-11-03T13:38:37.476Z,,,"http://data.europa.eu/esco/concept-scheme/skills,
+http://data.europa.eu/esco/concept-scheme/member-skills,
+http://data.europa.eu/esco/concept-scheme/digcomp","Crear y editar contenido nuevo (desde procesamiento de texto hasta imágenes y video); integrar y reelaborar conocimientos y contenidos previos; producir expresiones creativas, salidas de medios y programación; tratar y aplicar derechos de propiedad intelectual y licencias."

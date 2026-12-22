@@ -44,6 +44,7 @@ function handlers() {
     seedAttributeDefinitions: vi
       .fn<CliHandlers['seedAttributeDefinitions']>()
       .mockResolvedValue(EXIT.OK),
+    importEsco: vi.fn<CliHandlers['importEsco']>().mockResolvedValue(EXIT.OK),
     importCompetenceFramework: vi
       .fn<CliHandlers['importCompetenceFramework']>()
       .mockResolvedValue(EXIT.OK),
@@ -146,6 +147,52 @@ describe('oecp command line', () => {
       file: resolve('x/a.json'),
       dryRun: true,
     });
+  });
+
+  it('parses import-esco: version without the v, English always, all alone', async () => {
+    const h = handlers();
+    const base = ['import-esco', '--dir', '/esco', '--esco-version'];
+    expect(
+      await runProgram(
+        [...base, 'v1.2.1', '--collections', 'digital, green', '--languages', 'es,DE'],
+        h,
+        capture().output,
+      ),
+    ).toBe(EXIT.OK);
+    expect(h.importEsco).toHaveBeenCalledWith({
+      dir: '/esco',
+      escoVersion: '1.2.1',
+      collections: ['digital', 'green'],
+      languages: ['en', 'es', 'de'],
+      dryRun: false,
+      confirmObsolete: false,
+    });
+    await runProgram(
+      [...base, '1.2.1', '--collections', 'digital,all', '--dry-run', '--confirm-obsolete'],
+      h,
+      capture().output,
+    );
+    expect(h.importEsco).toHaveBeenLastCalledWith({
+      dir: '/esco',
+      escoVersion: '1.2.1',
+      collections: ['all'],
+      languages: ['en'],
+      dryRun: true,
+      confirmObsolete: true,
+    });
+  });
+
+  it.each([
+    [['--esco-version', '1.2.1', '--collections', 'digital']],
+    [['--dir', '/esco', '--collections', 'digital']],
+    [['--dir', '/esco', '--esco-version', '1.2.1']],
+    [['--dir', '/esco', '--esco-version', 'latest', '--collections', 'digital']],
+    [['--dir', '/esco', '--esco-version', '1.2.1', '--collections', 'soft']],
+    [['--dir', '/esco', '--esco-version', '1.2.1', '--collections', 'green', '--languages', 'ca']],
+  ])('refuses import-esco %j', async (args) => {
+    const h = handlers();
+    expect(await runProgram(['import-esco', ...args], h, capture().output)).toBe(EXIT.USAGE);
+    expect(h.importEsco).not.toHaveBeenCalled();
   });
 
   it('parses import-competence-framework, resolving --file against the working directory', async () => {

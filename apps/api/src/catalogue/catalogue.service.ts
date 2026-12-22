@@ -2,6 +2,8 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  type CompetenceSearchQuery,
+  type CompetenceSearchResponse,
   type CourseSearchQuery,
   type CourseSearchResponse,
   normalizeCourseSearch,
@@ -55,6 +57,10 @@ export class CatalogueService {
   async suggest(query: SuggestQuery): Promise<SuggestResponse> {
     const locale = query.locale ?? query.lang ?? 'en';
     return { items: await this.repository.suggest(query.q, query.limit, locale) };
+  }
+
+  async competences(query: CompetenceSearchQuery): Promise<CompetenceSearchResponse> {
+    return { items: await this.repository.competences(query) };
   }
 
   async reference(): Promise<ReferenceResponse> {

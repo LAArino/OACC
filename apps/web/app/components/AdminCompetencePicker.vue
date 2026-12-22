@@ -6,7 +6,10 @@
 // checkbox) with each term's description as help. A tag the course has on an
 // OBSOLETE term is shown ticked with an "Obsolete" badge and can be removed; it can
 // be ticked again until the form is saved, because it is one of the course's
-// tags, but obsolete terms the course does not have are never offered.
+// tags, but obsolete terms the course does not have are never offered. A framework
+// too large to be listed (`searched`: ESCO) has a search box instead, and lists the
+// terms the parent hands over in `terms`: the course's own and those just found.
+import type { CompetenceSearchTerm } from '~/types/catalogue';
 import type { AdminCompetenceFrameworkReference, AdminCompetenceTerm } from '~/types/admin';
 
 const props = withDefaults(
@@ -34,7 +37,11 @@ const props = withDefaults(
     describedBy: undefined,
   },
 );
-const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>();
+const emit = defineEmits<{
+  'update:modelValue': [value: string[]];
+  /** A term found with the search box, already ticked: the parent adds it to `terms`. */
+  found: [term: CompetenceSearchTerm];
+}>();
 const { t, locale } = useI18n();
 
 interface Group {
@@ -112,6 +119,11 @@ function toggle(
   emit('update:modelValue', [...next]);
 }
 
+function add(term: CompetenceSearchTerm) {
+  emit('found', term);
+  emit('update:modelValue', [...new Set([...props.modelValue, `${term.framework}:${term.code}`])]);
+}
+
 const outerDescribedBy = computed(
   () =>
     [props.error ? `${props.id}-error` : '', props.describedBy ?? ''].filter(Boolean).join(' ') ||
@@ -143,8 +155,25 @@ const outerDescribedBy = computed(
         :id="`${props.id}-${section.framework.key}-error`"
         :message="section.messages.length ? section.messages.join(' ') : null"
       />
+      <CompetenceSearchBox
+        v-if="section.framework.searched"
+        :id="fid(section.framework, 'search')"
+        :framework="section.framework.key"
+        :label="t('admin.courses.competences.searchLabel')"
+        :hint="t('admin.courses.competences.searchHint')"
+        :chosen="props.modelValue"
+        :disabled="props.disabled"
+        assignable
+        @choose="add"
+      />
       <p v-if="!section.groups.length" class="admin-hint">
-        {{ t('admin.courses.competences.noTerms') }}
+        {{
+          t(
+            section.framework.searched
+              ? 'admin.courses.competences.noneChosen'
+              : 'admin.courses.competences.noTerms',
+          )
+        }}
       </p>
       <component
         :is="group.area ? 'fieldset' : 'div'"

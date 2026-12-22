@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const REPO = path.resolve(__dirname, '../../..');
+export const REPO = path.resolve(__dirname, '../../..');
 
 /** Public portal origin (Nuxt, /api/admin, /api/public). */
 export const PORTAL = (process.env.OECP_E2E_PORTAL ?? 'https://oecp.localhost').replace(/\/+$/, '');

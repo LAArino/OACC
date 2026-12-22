@@ -17,6 +17,7 @@ import {
   courseSearchQuery,
   MAX_ATTRIBUTE_FILTERS,
   maintenanceRunListQuery,
+  competenceSearchQuery,
   suggestQuery,
   syncRunDetailQuery,
   syncRunListQuery,
@@ -135,7 +136,7 @@ export const PUBLIC_OPERATIONS: readonly OperationSpec[] = [
 
 **Alliance attributes:** \`attr_<key>=<value>\` (repeatable, at most ${MAX_ATTRIBUTE_FILTERS} distinct keys) filters by an alliance attribute: values OR-ed within a key, keys AND-ed. Booleans take \`true\` or \`false\`; \`enum\`/\`multi_enum\` an option value. Keys without a definition are ignored; the filterable keys are listed by \`GET /reference\` (\`attribute_definitions[].filterable\`).
 
-**Competences:** \`competence=<framework>:<code>\` (repeatable, at most 50 values) filters by competence tag (ADR-0019): values OR-ed within a framework, frameworks AND-ed. A term that is not assignable (an area) matches the courses tagged with any of its competences, obsolete ones included. A framework that is not enabled is ignored; a code that is not an active term of an enabled framework matches nothing. The frameworks and their terms are listed by \`GET /reference\` (\`competence_frameworks\`); \`facets.competences\` has an entry for each filterable framework.
+**Competences:** \`competence=<framework>:<code>\` (repeatable, at most 50 values) filters by competence tag (ADR-0019): values OR-ed within a framework, frameworks AND-ed. A term that is not assignable (an area) matches the courses tagged with any of its competences, obsolete ones included. A framework that is not enabled is ignored; a code that is not an active term of an enabled framework matches nothing. The frameworks and their terms are listed by \`GET /reference\` (\`competence_frameworks\`), or searched with \`GET /competences\`; \`facets.competences\` has an entry for each filterable framework, limited to the 20 terms most used in the results, plus those selected, for a framework that is searched.
 
 **Ranking:** \`sort=relevance\` (default with \`q\`) ranks by \`ts_rank_cd\` plus title trigram similarity; without \`q\` the default is \`start_date\`.
 
@@ -223,6 +224,36 @@ Per-client rate limit at the edge: 20 requests/s (burst 40).`,
       },
     },
     errors: { 400: 'Missing or invalid `q`, invalid `limit`: `oecp.request.validation_failed`.' },
+  },
+  {
+    method: 'get',
+    path: '/competences',
+    operationId: 'publicSearchCompetences',
+    tag: 'Catalogue',
+    summary: 'Search the terms of the competence frameworks',
+    description:
+      'Terms of the enabled competence frameworks (ADR-0019), for a filter or a form: those of a framework that `GET /reference` does not list (ESCO, or more than 200 terms) are found only here. Give either `q` or `ref`. With `q`: the active terms whose name, or another name the framework gives them, has every word of the text, in any loaded language; when there is none, those with the most similar name. With `ref`: the terms named, in that order, obsolete ones too; a reference that names no term of an enabled framework is left out. Per-client rate limit at the edge: 10 requests/s (burst 20).',
+    query: {
+      schema: competenceSearchQuery,
+      descriptions: {
+        q: 'Text typed so far, 2–100 characters.',
+        ref: 'Term `<framework>:<code>` (repeatable, at most 50), to get its name.',
+        framework: 'Only this framework, by key; with `q`.',
+        assignable: 'Only terms a course can be tagged with (no areas or groups); with `q`.',
+        limit: 'Maximum number of terms; with `q`.',
+        lang: 'Language whose names rank first, primary subtag; with `q`.',
+      },
+    },
+    responses: {
+      200: {
+        description: 'Terms, best match first or in the order of `ref`.',
+        schema: 'CompetenceSearchResponse',
+        headers: ['Cache-Control', 'ETag'],
+      },
+    },
+    errors: {
+      400: 'Neither or both of `q` and `ref`, or an invalid parameter: `oecp.request.validation_failed`.',
+    },
   },
   {
     method: 'get',

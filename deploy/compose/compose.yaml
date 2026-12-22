@@ -494,7 +494,7 @@ services:
       traefik.http.routers.api.priority: "50"
       traefik.http.routers.api.service: api
       traefik.http.routers.api.middlewares: security-headers@file,security-headers-api@file
-      # Per-IP rate limits, spec §10: search 20 r/s, suggest, /oeapi/v5 and the API viewer 10 r/s, admin 30 r/s.
+      # Per-IP rate limits, spec §10: search 20 r/s, suggest, competence terms, /oeapi/v5 and the API viewer 10 r/s, admin 30 r/s.
       # Explicit priorities: Traefik otherwise ranks routers by rule length.
       traefik.http.routers.api-search.rule: Host(`${OECP_PORTAL_HOST}`) && Path(`/api/public/v1/courses`)
       traefik.http.routers.api-search.entrypoints: websecure
@@ -508,6 +508,12 @@ services:
       traefik.http.routers.api-suggest.priority: "100"
       traefik.http.routers.api-suggest.service: api
       traefik.http.routers.api-suggest.middlewares: ratelimit-suggest@file,security-headers@file,security-headers-api@file
+      traefik.http.routers.api-competences.rule: Host(`${OECP_PORTAL_HOST}`) && Path(`/api/public/v1/competences`)
+      traefik.http.routers.api-competences.entrypoints: websecure
+      traefik.http.routers.api-competences.tls: "true"
+      traefik.http.routers.api-competences.priority: "100"
+      traefik.http.routers.api-competences.service: api
+      traefik.http.routers.api-competences.middlewares: ratelimit-suggest@file,security-headers@file,security-headers-api@file
       traefik.http.routers.oeapi.rule: Host(`${OECP_PORTAL_HOST}`) && PathPrefix(`/oeapi/v5`)
       traefik.http.routers.oeapi.entrypoints: websecure
       traefik.http.routers.oeapi.tls: "true"

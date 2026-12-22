@@ -121,14 +121,21 @@ export async function acceptAsLocalAccount(
 
 const exec = promisify(execFile);
 
-/** `docker compose run --rm -T api node dist/cli.js …` in deploy/compose. */
+/**
+ * `docker compose run --rm -T api node dist/cli.js …` in deploy/compose, with the
+ * given `<host path>:<container path>[:ro]` mounts.
+ */
 export async function apiCli(
   args: string[],
+  volumes: string[] = [],
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   try {
     const { stdout, stderr } = await exec(
       'docker',
-      ['compose', 'run', '--rm', '-T', 'api', 'node', 'dist/cli.js', ...args],
+      [
+        ...['compose', 'run', '--rm', '-T', ...volumes.flatMap((v) => ['-v', v])],
+        ...['api', 'node', 'dist/cli.js', ...args],
+      ],
       { cwd: COMPOSE_DIR, timeout: 180000, maxBuffer: 4 * 1024 * 1024 },
     );
     return { code: 0, stdout, stderr };

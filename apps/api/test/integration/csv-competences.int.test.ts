@@ -240,4 +240,39 @@ describe.runIf(describeWithDatabase === 'run')('CSV competences column (PostgreS
     expect(column(rejected.body)).toEqual([[2, 'competences', 'oecp.content.obsolete_competence']]);
     expect(await tags('CMP-2')).toEqual(['testcomp:2.1']);
   });
+
+  it('checks on the server the references of a framework that is searched (ESCO)', async () => {
+    const setScope = (scope: { collections: string[]; languages: string[] } | null) =>
+      tdb.db
+        .updateTable('competence_frameworks')
+        .set({ scope })
+        .where('key', '=', 'testcomp')
+        .execute();
+    // The uploads of the tests above count towards the hourly limit of the organization.
+    await tdb.db
+      .updateTable('sync_runs')
+      .set({ created_at: new Date(Date.now() - 2 * 3_600_000) })
+      .execute();
+    await setScope({ collections: ['digital'], languages: ['en'] });
+    const reference = await http()
+      .get(`/api/admin/v1/reference?org=${ORG.urv}`)
+      .set('Authorization', token)
+      .expect(200);
+    // The browser does not get the terms, and is told so.
+    expect(reference.body.competence_frameworks[1]).toMatchObject({
+      key: 'testcomp',
+      searched: true,
+      terms: [],
+    });
+    const bad = await upload(
+      `${WITH}\n1.4,CMP-2,draft,5,0613,Two,testcomp:9.9\n1.4,CMP-3,draft,5,0613,Three,testcomp:1\n`,
+    ).expect(422);
+    expect(column(bad.body)).toEqual([
+      [2, 'competences', 'oecp.content.unknown_competence'],
+      [3, 'competences', 'oecp.content.competence_not_assignable'],
+    ]);
+    await upload(`${WITH}\n1.4,CMP-2,draft,5,0613,Two,testcomp:1.1|${TERM_URI}\n`).expect(201);
+    expect(await tags('CMP-2')).toEqual(['testcomp:1.1', 'testcomp:2.1']);
+    await setScope(null);
+  });
 });

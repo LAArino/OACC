@@ -29,6 +29,20 @@
     "suggestions": "No suggestions | 1 suggestion available, use the up and down arrow keys to review it | {n} suggestions available, use the up and down arrow keys to review them",
     "untitled": "Untitled course"
   },
+  "competenceSearch": {
+    "found": "No competences found | 1 competence found, use the up and down arrow keys to review it | {n} competences found, use the up and down arrow keys to review them",
+    "none": "No competence matches this text.",
+    "allChosen": "The competences that match this text are already chosen.",
+    "failed": "The search is not available at the moment. Try again later.",
+    "added": "{term} added"
+  },
+  "competenceKind": {
+    "area": "Area",
+    "competence": "Competence",
+    "skill": "Skill",
+    "knowledge": "Knowledge",
+    "group": "Group"
+  },
   "home": {
     "title": "Find a course",
     "allianceFallback": "the alliance",
@@ -87,7 +101,9 @@
     "features": "Course features",
     "attributionSummary": "About the competence frameworks",
     "attributionLicence": "Licence:",
-    "attributionSource": "Source"
+    "attributionSource": "Source",
+    "competenceSearch": "Search competences",
+    "competenceMostUsed": "Most used in these results:"
   },
   "chips": {
     "heading": "Active filters",
@@ -776,7 +792,10 @@
         "noTerms": "This framework has no competences to choose from.",
         "obsolete": "Obsolete",
         "obsoleteNote": "Obsolete in the current version of the framework: you can remove this tag, but it cannot be added again once saved.",
-        "none": "None"
+        "none": "None",
+        "searchLabel": "Search for a competence",
+        "searchHint": "Type part of its name, in any of the languages loaded, and choose it from the list.",
+        "noneChosen": "No competence chosen yet."
       },
       "attributeNotSet": "Not set",
       "pendingHeading": "Changes to save",
@@ -1274,11 +1293,11 @@
     "competenceFrameworks": {
       "title": "Competence frameworks",
       "intro": "Competence frameworks, such as GreenComp, are vocabularies that courses are tagged with, so that visitors can filter the catalogue by competence and see them on course cards. This page switches the loaded frameworks on and off, sets which ones are offered as a filter or shown as a tag, and sets their order.",
-      "introOperator": "Frameworks are loaded by the hosting operator with the command import-competence-framework, not here. Ask the operator when a framework or a new version is missing.",
+      "introOperator": "Frameworks are loaded by the hosting operator with the commands import-competence-framework and import-esco, not here. Ask the operator when a framework or a new version is missing.",
       "introDelay": "A change reaches the public portal within about five minutes.",
       "introAttributes": "Competence frameworks are not the alliance's course attributes (educational hub, SDGs…): those are flat lists defined in the alliance's attribute file, also loaded by the operator, and have no page here.",
       "loading": "Loading the competence frameworks\u2026",
-      "empty": "No competence framework is loaded yet. The hosting operator loads one with the command import-competence-framework.",
+      "empty": "No competence framework is loaded yet. The hosting operator loads one with the command import-competence-framework, or ESCO with import-esco.",
       "version": "Version",
       "importedAt": "imported {date}",
       "newerBadge": "Version {version} available",
@@ -1287,6 +1306,18 @@
       "terms": "Terms",
       "termCounts": "{active} active, {assignable} of them assignable",
       "termsObsolete": "{n} obsolete",
+      "scope": "Loaded part",
+      "scopeValue": "Collections: {collections}. Languages: {languages}.",
+      "collections": {
+        "digital": "digital skills",
+        "digcomp": "DigComp",
+        "green": "green skills",
+        "language": "languages",
+        "research": "research skills",
+        "transversal": "transversal skills",
+        "all": "all skills and competences"
+      },
+      "overlap": "{framework} and {others} are both enabled and cover much of the same competences: visitors may see similar options twice and courses may be tagged in one and not in the other. Consider keeping only one enabled.",
       "coverage": "Coverage",
       "coverageValue": "{tagged} of {published} published courses tagged ({percent} %)",
       "coverageHint": "A filter with few tagged courses misleads visitors: tag more courses before offering it as a filter.",
@@ -1319,8 +1350,10 @@
         "updated": "{n} updated",
         "unchanged": "{n} unchanged",
         "obsoleted": "Terms made obsolete",
+        "moreObsoleted": "and {n} more that no course uses",
         "noneObsoleted": "No term was made obsolete.",
-        "reactivated": "Terms that came back: {codes}."
+        "reactivated": "Terms that came back: {codes}.",
+        "reactivatedMany": "{n} terms came back."
       },
       "obsoleteInUse": {
         "heading": "Obsolete terms still in use",

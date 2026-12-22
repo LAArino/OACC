@@ -138,6 +138,7 @@ export function competenceFramework(
     title: { en: 'GreenComp' },
     enabled: true,
     sort_order: 0,
+    searched: false,
     terms: [
       area('1', 'Embodying sustainability values'),
       term('1.1', 'Valuing sustainability', {

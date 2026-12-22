@@ -388,6 +388,72 @@ describe('planFrameworkImport', () => {
       expect(result.ok).toBe(false);
     });
 
+    describe('with a scope (ESCO collections)', () => {
+      const scoped = (version: string, terms: FileTerm[], ...collections: string[]) => ({
+        ...file(version, terms),
+        scope: { collections, languages: ['en'] },
+      });
+      const digital = scoped('1.0', [area('1'), comp('1.1', '1')], 'digital');
+      const both = scoped(
+        '1.0',
+        [
+          area('1'),
+          comp('1.1', '1', { parent: undefined, parents: ['1', '1.2'] }),
+          comp('1.2', '1'),
+        ],
+        'digital',
+        'green',
+      );
+      const from = (f: typeof digital, patch: Partial<CurrentTerm>[] = []) => ({
+        ...state('1.0', stored(f, patch)),
+        scope: f.scope,
+      });
+
+      it('adds and re-links terms within a version when the collections change', () => {
+        const plan = ok(planFrameworkImport(both, from(digital), NONE, noConfirm));
+        expect(actions(plan)).toEqual({ '1': 'unchanged', '1.1': 'update', '1.2': 'create' });
+        expect(plan.ancestors.get('1.1')).toEqual(['1', '1.2']);
+      });
+
+      it('retires what a smaller scope leaves out, and asks when courses use it', () => {
+        const refused = planFrameworkImport(digital, from(both), new Map([['1.2', 3]]), noConfirm);
+        expect(refused.ok).toBe(false);
+        const plan = ok(planFrameworkImport(digital, from(both), new Map([['1.2', 3]]), confirm));
+        expect(plan.report.obsoleted).toMatchObject([{ code: '1.2', courses: 3 }]);
+      });
+
+      it('brings back within the version a term that a smaller scope had retired', () => {
+        const narrowed = {
+          ...from(both, [{}, {}, { status: 'obsolete', obsolete_since_version: '1.0' }]),
+          scope: digital.scope,
+        };
+        const plan = ok(planFrameworkImport(both, narrowed, NONE, noConfirm));
+        expect(plan.report.reactivated).toEqual(['1.2']);
+      });
+
+      it('still refuses, within a version, new terms in the same scope and a changed kind', () => {
+        const same = { ...both, scope: digital.scope };
+        expect(planFrameworkImport(same, from(digital), NONE, confirm).ok).toBe(false);
+        const kind = scoped(
+          '1.0',
+          [area('1'), comp('1.1', '1', { kind: 'skill' }), comp('1.2', '1')],
+          'digital',
+          'green',
+        );
+        expect(planFrameworkImport(kind, from(digital), NONE, confirm).ok).toBe(false);
+      });
+
+      it('sees other names as a change of the term', () => {
+        const named = scoped(
+          '1.0',
+          [area('1'), comp('1.1', '1', { alt_labels: { en: ['Other'] } })],
+          'digital',
+        );
+        const plan = ok(planFrameworkImport(named, from(digital), NONE, noConfirm));
+        expect(actions(plan)).toEqual({ '1': 'unchanged', '1.1': 'update' });
+      });
+    });
+
     it('refuses a new term that takes the URI of an absent term of the same framework', () => {
       const v1 = file('1.0', [area('1'), comp('1.1', '1', { uri: 'https://example.org/u' })]);
       const v2 = file('1.1', [area('1'), comp('1.9', '1', { uri: 'https://example.org/u' })]);

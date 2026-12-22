@@ -10,7 +10,12 @@ carries the following statement:
 
     Reproduction is authorised provided the source is acknowledged.
 
-The statement applies the reuse policy of the European Commission, laid down
+The tests of this repository also use a few entries of the ESCO classification
+(version 1.2.0, © European Union, 2024), whose terms of use refer to the same
+Decision and ask for this statement: "This service uses the ESCO classification
+of the European Commission."
+
+The statement of EntreComp applies the reuse policy of the European Commission, laid down
 in Commission Decision 2011/833/EU of 12 December 2011 on the reuse of
 Commission documents (Official Journal of the European Union L 330,
 14.12.2011, p. 39; https://eur-lex.europa.eu/eli/dec/2011/833/oj). The text

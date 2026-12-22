@@ -6,12 +6,13 @@
 // (enabled, offered as filter, shown as tag) and the display order, saved at once
 // with `PATCH …/competence-frameworks/{key}` (only the changed member; the response
 // replaces the row, so the switches the API implies show). Also the report of the
-// last import and the obsolete terms courses still use, for the alliance to review.
-import { sortCompetenceFrameworks } from '@oecp/schemas';
+// last import and the obsolete terms courses still use, for the alliance to review,
+// and a warning when ESCO and a framework it repeats are both enabled.
+import { overlappingFrameworks, sortCompetenceFrameworks } from '@oecp/schemas';
 import type { AdminCompetenceFramework, AdminCompetenceFrameworkPatch } from '~/types/admin';
 
 definePageMeta({ layout: 'admin' });
-const { t, locale } = useI18n();
+const { t, te, locale } = useI18n();
 const localePath = useLocalePath();
 const auth = useAuth();
 const api = useAdminAllianceApi();
@@ -130,6 +131,22 @@ const percent = (item: AdminCompetenceFramework): number | null => {
 };
 const newerShipped = (item: AdminCompetenceFramework) =>
   item.shipped_version !== null && item.shipped_version !== item.version;
+const overlaps = computed(() => overlappingFrameworks(items.value ?? []));
+/** Names of the enabled frameworks that repeat this one; empty when there is none. */
+const overlapNames = (item: AdminCompetenceFramework) =>
+  (overlaps.value.get(item.key) ?? [])
+    .map((key) => items.value?.find((row) => row.key === key))
+    .filter((row) => row !== undefined)
+    .map(text)
+    .join(', ');
+const collectionNames = (item: AdminCompetenceFramework) =>
+  (item.scope?.collections ?? [])
+    .map((c) =>
+      te(`admin.competenceFrameworks.collections.${c}`)
+        ? t(`admin.competenceFrameworks.collections.${c}`)
+        : c,
+    )
+    .join(', ');
 const safeUrl = (url: string | null | undefined) => safeHttpUrl(url);
 const courseLink = (id: string) => localePath(`/admin/courses/${id}`);
 const codes = (list: readonly string[]) => list.join(', ');
@@ -229,6 +246,17 @@ const codes = (list: readonly string[]) => list.join(', ');
                       }}</template
                     >
                   </dd>
+                  <template v-if="item.scope">
+                    <dt>{{ t('admin.competenceFrameworks.scope') }}</dt>
+                    <dd>
+                      {{
+                        t('admin.competenceFrameworks.scopeValue', {
+                          collections: collectionNames(item),
+                          languages: codes(item.scope.languages),
+                        })
+                      }}
+                    </dd>
+                  </template>
                   <dt>{{ t('admin.competenceFrameworks.coverage') }}</dt>
                   <dd>
                     <template v-if="percent(item) === null">—</template>
@@ -246,6 +274,15 @@ const codes = (list: readonly string[]) => list.join(', ');
                     }}</span>
                   </dd>
                 </dl>
+
+                <p v-if="overlapNames(item)" class="notice" data-testid="framework-overlap">
+                  {{
+                    t('admin.competenceFrameworks.overlap', {
+                      framework: text(item),
+                      others: overlapNames(item),
+                    })
+                  }}
+                </p>
 
                 <fieldset
                   class="admin-fieldset admin-framework__controls"
@@ -395,14 +432,27 @@ const codes = (list: readonly string[]) => list.join(', ');
                           }})</span
                         >
                       </li>
+                      <li v-if="item.last_import_report.obsoleted_total">
+                        {{
+                          t('admin.competenceFrameworks.lastImport.moreObsoleted', {
+                            n:
+                              item.last_import_report.obsoleted_total -
+                              item.last_import_report.obsoleted.length,
+                          })
+                        }}
+                      </li>
                     </ul>
                   </template>
                   <p v-else>{{ t('admin.competenceFrameworks.lastImport.noneObsoleted') }}</p>
                   <p v-if="item.last_import_report.reactivated.length">
                     {{
-                      t('admin.competenceFrameworks.lastImport.reactivated', {
-                        codes: codes(item.last_import_report.reactivated),
-                      })
+                      item.last_import_report.reactivated_total
+                        ? t('admin.competenceFrameworks.lastImport.reactivatedMany', {
+                            n: item.last_import_report.reactivated_total,
+                          })
+                        : t('admin.competenceFrameworks.lastImport.reactivated', {
+                            codes: codes(item.last_import_report.reactivated),
+                          })
                     }}
                   </p>
                 </details>

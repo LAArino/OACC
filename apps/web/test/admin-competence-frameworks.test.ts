@@ -81,6 +81,7 @@ function framework(overrides: Partial<AdminCompetenceFramework> = {}): AdminComp
     show_as_tag: false,
     sort_order: 10,
     imported_at: '2026-12-01T09:00:00.000Z',
+    scope: null,
     terms: { active: 16, assignable: 12, obsolete: 0 },
     coverage: { tagged_courses: 1, published_courses: 3 },
     shipped_version: '1.0',
@@ -529,6 +530,65 @@ describe('competence frameworks page', () => {
       'Last import: version 1.0 (first import)',
     );
     expect(await axeViolations(w.html())).toEqual([]);
+  });
+});
+
+describe('ESCO', () => {
+  const esco = (over: Partial<AdminCompetenceFramework> = {}) =>
+    framework({
+      key: 'esco',
+      title: { en: 'ESCO' },
+      version: '1.2.1',
+      shipped_version: null,
+      enabled: true,
+      sort_order: 30,
+      scope: { collections: ['digcomp', 'digital'], languages: ['en', 'es'] },
+      ...over,
+    });
+  const warning = (w: Wrapper, key: string) =>
+    row(w, key).find('[data-testid="framework-overlap"]');
+
+  it('shows the part that is loaded and warns on both frameworks when they overlap', async () => {
+    serve({ [LIST]: ok({ items: [framework(), other(), esco()] }) });
+    const w = await mountPage();
+    expect(facts(w, 'esco')['Loaded part']).toBe(
+      'Collections: DigComp, digital skills. Languages: en, es.',
+    );
+    expect(facts(w, 'digcomp')).not.toHaveProperty('Loaded part');
+    expect(warning(w, 'esco').text()).toContain('ESCO and DigComp are both enabled');
+    expect(warning(w, 'digcomp').text()).toContain('DigComp and ESCO are both enabled');
+    expect(warning(w, 'greencomp').exists()).toBe(false);
+    expect(await axeViolations(w.html())).toEqual([]);
+  });
+
+  it('does not warn when one is off or the collection is not loaded', async () => {
+    for (const item of [
+      esco({ enabled: false }),
+      esco({ scope: { collections: ['digital'], languages: ['en'] } }),
+    ]) {
+      serve({ [LIST]: ok({ items: [other(), item] }) });
+      const w = await mountPage();
+      expect(w.find('[data-testid="framework-overlap"]').exists()).toBe(false);
+    }
+  });
+
+  it('says how many more terms a long import report leaves out', async () => {
+    const report = {
+      key: 'esco',
+      version: '1.2.1',
+      previous_version: '1.2.1',
+      created: 0,
+      updated: 0,
+      unchanged: 5,
+      obsoleted: [{ code: 'S1', label: { en: 'One' }, replaced_by: [], courses: 1 }],
+      obsoleted_total: 700,
+      reactivated: ['S2'],
+      reactivated_total: 90,
+    };
+    serve({ [LIST]: ok({ items: [esco({ last_import_report: report })] }) });
+    const w = await mountPage();
+    expect(row(w, 'esco').text()).toContain('and 699 more that no course uses');
+    expect(row(w, 'esco').text()).toContain('90 terms came back.');
   });
 });
 

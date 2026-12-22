@@ -6,6 +6,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   AttributeDefinition,
+  CompetenceSearchQuery,
   CourseAttributes,
   CourseKind,
   LocalizedLabel,
@@ -14,10 +15,15 @@ import type {
 import { sql } from 'kysely';
 import { loadAttributeDefinitions } from '../attributes/attribute-definitions.js';
 import {
+  type CompetenceSearchFramework,
+  type CompetenceTermRow,
   type CourseCompetenceRow,
   type LoadedCompetenceFramework,
   loadCompetenceFrameworks,
   loadCourseCompetences,
+  loadSearchFrameworks,
+  resolveCompetenceTerms,
+  searchCompetenceTerms,
 } from '../competences/competence-frameworks.js';
 import { type Db, KYSELY } from '../db/db.module.js';
 import { CourseSearchSql, type FacetKey } from './search-sql.js';
@@ -88,10 +94,10 @@ export interface SearchResultRows {
   ids: string[];
   total: number;
   /** Fixed facets, `attr:<key>` and `comp:<key>` facets of filterable definitions and frameworks. */
-  facets: Map<FacetKey, { value: string; count: number }[]>;
+  facets: Map<FacetKey, { value: string; count: number; label?: LocalizedLabel }[]>;
   definitions: AttributeDefinition[];
-  /** Enabled competence frameworks (labels of facet terms). */
-  frameworks: LoadedCompetenceFramework[];
+  /** Enabled competence frameworks; the facets of the filterable ones are given. */
+  frameworks: Pick<CompetenceSearchFramework, 'key' | 'filterable'>[];
   /** Tags of the page's courses in frameworks with `show_as_tag`, by course id. */
   competences: Map<string, CourseCompetenceRow[]>;
   courses: CardCourseRow[];
@@ -230,7 +236,7 @@ export class CatalogueRepository {
   async search(search: NormalizedCourseSearch, today: string): Promise<SearchResultRows> {
     const [definitions, frameworks] = await Promise.all([
       loadAttributeDefinitions(this.db),
-      loadCompetenceFrameworks(this.db, { enabledOnly: true }),
+      loadSearchFrameworks(this.db, search.competences),
     ]);
     const plan = new CourseSearchSql(search, today, definitions, frameworks);
     const facetKeys = plan.facetKeys();
@@ -243,7 +249,11 @@ export class CatalogueRepository {
     const facets = new Map(
       facetKeys.map((key, i) => [
         key,
-        (facetRows[i]?.rows ?? []).map((r) => ({ value: r.value, count: Number(r.count) })),
+        (facetRows[i]?.rows ?? []).map((r) => ({
+          value: r.value,
+          count: Number(r.count),
+          ...(r.label ? { label: r.label } : {}),
+        })),
       ]),
     );
     const total = Number(count.rows[0]?.total ?? 0);
@@ -386,6 +396,18 @@ export class CatalogueRepository {
       return query.execute(trx);
     });
     return rows.map(({ score: _score, ...row }) => row);
+  }
+
+  /** Terms of the enabled frameworks: those `ref` names, or the best matches of `q`. */
+  competences(query: CompetenceSearchQuery): Promise<CompetenceTermRow[]> {
+    if (query.q === undefined) return resolveCompetenceTerms(this.db, query.ref);
+    return searchCompetenceTerms(this.db, {
+      q: query.q,
+      framework: query.framework,
+      assignable: query.assignable,
+      limit: query.limit,
+      lang: query.lang ?? 'en',
+    });
   }
 
   async reference(): Promise<ReferenceRows> {

@@ -32,6 +32,129 @@
     }
   ],
   "paths": {
+    "/api/public/v1/competences": {
+      "get": {
+        "operationId": "publicSearchCompetences",
+        "tags": [
+          "Catalogue"
+        ],
+        "summary": "Search the terms of the competence frameworks",
+        "description": "Terms of the enabled competence frameworks (ADR-0019), for a filter or a form: those of a framework that `GET /reference` does not list (ESCO, or more than 200 terms) are found only here. Give either `q` or `ref`. With `q`: the active terms whose name, or another name the framework gives them, has every word of the text, in any loaded language; when there is none, those with the most similar name. With `ref`: the terms named, in that order, obsolete ones too; a reference that names no term of an enabled framework is left out. Per-client rate limit at the edge: 10 requests/s (burst 20).",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Text typed so far, 2–100 characters.",
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": false,
+            "description": "Term `<framework>:<code>` (repeatable, at most 50), to get its name.",
+            "schema": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^([a-z][a-z0-9_]{1,39}):([A-Za-z0-9][A-Za-z0-9._-]{0,99})$"
+              }
+            },
+            "style": "form",
+            "explode": true
+          },
+          {
+            "name": "framework",
+            "in": "query",
+            "required": false,
+            "description": "Only this framework, by key; with `q`.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{1,39}$"
+            }
+          },
+          {
+            "name": "assignable",
+            "in": "query",
+            "required": false,
+            "description": "Only terms a course can be tagged with (no areas or groups); with `q`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of terms; with `q`.",
+            "schema": {
+              "default": 10,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Language whose names rank first, primary subtag; with `q`.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z]{2,3}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IfNoneMatch"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Terms, best match first or in the order of `ref`.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompetenceSearchResponse"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "description": "Neither or both of `q` and `ref`, or an invalid parameter: `oecp.request.validation_failed`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/api/public/v1/courses": {
       "get": {
         "operationId": "publicSearchCourses",
@@ -39,7 +162,7 @@
           "Catalogue"
         ],
         "summary": "Search courses",
-        "description": "Published, non-deleted courses with facet counts (spec §7.1). Repeated parameters (`partner=a&partner=b`) are OR-ed within a filter and AND-ed across filters; facets are disjunctive (each ignores its own filter).\n\n**Alliance attributes:** `attr_<key>=<value>` (repeatable, at most 20 distinct keys) filters by an alliance attribute: values OR-ed within a key, keys AND-ed. Booleans take `true` or `false`; `enum`/`multi_enum` an option value. Keys without a definition are ignored; the filterable keys are listed by `GET /reference` (`attribute_definitions[].filterable`).\n\n**Competences:** `competence=<framework>:<code>` (repeatable, at most 50 values) filters by competence tag (ADR-0019): values OR-ed within a framework, frameworks AND-ed. A term that is not assignable (an area) matches the courses tagged with any of its competences, obsolete ones included. A framework that is not enabled is ignored; a code that is not an active term of an enabled framework matches nothing. The frameworks and their terms are listed by `GET /reference` (`competence_frameworks`); `facets.competences` has an entry for each filterable framework.\n\n**Ranking:** `sort=relevance` (default with `q`) ranks by `ts_rank_cd` plus title trigram similarity; without `q` the default is `start_date`.\n\nPer-client rate limit at the edge: 20 requests/s (burst 40).",
+        "description": "Published, non-deleted courses with facet counts (spec §7.1). Repeated parameters (`partner=a&partner=b`) are OR-ed within a filter and AND-ed across filters; facets are disjunctive (each ignores its own filter).\n\n**Alliance attributes:** `attr_<key>=<value>` (repeatable, at most 20 distinct keys) filters by an alliance attribute: values OR-ed within a key, keys AND-ed. Booleans take `true` or `false`; `enum`/`multi_enum` an option value. Keys without a definition are ignored; the filterable keys are listed by `GET /reference` (`attribute_definitions[].filterable`).\n\n**Competences:** `competence=<framework>:<code>` (repeatable, at most 50 values) filters by competence tag (ADR-0019): values OR-ed within a framework, frameworks AND-ed. A term that is not assignable (an area) matches the courses tagged with any of its competences, obsolete ones included. A framework that is not enabled is ignored; a code that is not an active term of an enabled framework matches nothing. The frameworks and their terms are listed by `GET /reference` (`competence_frameworks`), or searched with `GET /competences`; `facets.competences` has an entry for each filterable framework, limited to the 20 terms most used in the results, plus those selected, for a framework that is searched.\n\n**Ranking:** `sort=relevance` (default with `q`) ranks by `ts_rank_cd` plus title trigram similarity; without `q` the default is `start_date`.\n\nPer-client rate limit at the edge: 20 requests/s (burst 40).",
         "parameters": [
           {
             "name": "q",
@@ -653,6 +776,89 @@
           "boolean",
           "text"
         ]
+      },
+      "CompetenceSearchItem": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "area",
+              "competence",
+              "skill",
+              "knowledge",
+              "group"
+            ]
+          },
+          "assignable": {
+            "type": "boolean"
+          },
+          "parents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "uri": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalizedLabel"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LocalizedLabel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "framework": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "obsolete"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "assignable",
+          "parents",
+          "uri",
+          "label",
+          "description",
+          "framework",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "CompetenceSearchResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompetenceSearchItem"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
       },
       "CourseKind": {
         "type": "string",
@@ -1408,7 +1614,7 @@
           "terms"
         ],
         "additionalProperties": false,
-        "description": "An enabled competence framework with its attribution, which is to be shown wherever its terms are shown, and its active terms (none listed for a framework of more than 200 terms)."
+        "description": "An enabled competence framework with its attribution, which is to be shown wherever its terms are shown, and its active terms (none listed for ESCO or a framework of more than 200 terms: see `GET /competences`)."
       },
       "PublicCompetenceTerm": {
         "type": "object",

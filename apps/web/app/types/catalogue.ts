@@ -8,6 +8,7 @@ import type {
   PublicAcademicSession,
   PublicCompetence,
   PublicCompetenceFramework,
+  PublicCompetenceSearchItem,
   PublicCompetenceTerm,
   PublicCourseCard,
   PublicCourseDetail,
@@ -98,6 +99,8 @@ export interface CourseAttribute {
 export type CompetenceTag = PublicCompetence;
 export type CompetenceTerm = PublicCompetenceTerm;
 export type CompetenceFramework = PublicCompetenceFramework;
+/** A term found by `GET /competences`, with its framework. */
+export type CompetenceSearchTerm = PublicCompetenceSearchItem;
 
 interface CourseExtras {
   /** `course` | `bip` | `lecture_series` | `other`. */

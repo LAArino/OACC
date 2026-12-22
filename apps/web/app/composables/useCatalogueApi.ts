@@ -5,6 +5,7 @@
 import type {
   AttributeDefinition,
   CompetenceFramework,
+  CompetenceSearchTerm,
   CompetenceTag,
   CourseAttribute,
   CourseCard,
@@ -25,6 +26,7 @@ import { toApiQuery } from '../utils/catalogue';
 export const CATALOGUE_PATHS = {
   courses: '/api/public/v1/courses',
   suggest: '/api/public/v1/suggest',
+  competences: '/api/public/v1/competences',
   reference: '/api/public/v1/reference',
 } as const;
 
@@ -74,6 +76,16 @@ function normalizeCompetenceTags(raw: unknown): CompetenceTag[] {
 function normalizeCompetenceFacets(raw: unknown): Record<string, FacetValue[]> {
   return normalizeAttributeFacets(raw);
 }
+
+/** Terms of `/competences` with a framework and a code; anything else is dropped. */
+function normalizeCompetenceTerms(raw: unknown): CompetenceSearchTerm[] {
+  return array<CompetenceSearchTerm>(isRecord(raw) ? raw.items : undefined).filter(
+    (c) => isRecord(c) && typeof c.framework === 'string' && typeof c.code === 'string',
+  );
+}
+
+/** References `/competences` resolves in one request. */
+const REFS_PER_REQUEST = 50;
 
 /** Enabled frameworks of `/reference`; entries without a key are dropped. */
 function normalizeCompetenceFrameworks(raw: unknown): CompetenceFramework[] {
@@ -257,6 +269,34 @@ export function createCatalogueApi(fetcher: Fetcher, uiLanguage = 'en') {
         ...(signal ? { signal } : {}),
       });
       return array<SuggestResponse['items'][number]>(raw?.items);
+    },
+    /** Terms of a framework that match a text, best first (ADR-0019). */
+    async competences(
+      query: { q: string; framework: string; assignable?: boolean; limit?: number },
+      signal?: AbortSignal,
+    ): Promise<CompetenceSearchTerm[]> {
+      const raw = await fetcher<unknown>(CATALOGUE_PATHS.competences, {
+        query: {
+          q: query.q,
+          framework: query.framework,
+          ...(query.assignable ? { assignable: 'true' } : {}),
+          ...(query.limit ? { limit: query.limit } : {}),
+          ...(uiLanguage === 'en' ? {} : { lang: uiLanguage }),
+        },
+        ...(signal ? { signal } : {}),
+      });
+      return normalizeCompetenceTerms(raw);
+    },
+    /** The terms `<framework>:<code>` references name; those of no enabled framework are missing. */
+    async competenceTerms(refs: readonly string[]): Promise<CompetenceSearchTerm[]> {
+      const parts: string[][] = [];
+      for (let i = 0; i < refs.length; i += REFS_PER_REQUEST) {
+        parts.push(refs.slice(i, i + REFS_PER_REQUEST));
+      }
+      const found = await Promise.all(
+        parts.map((ref) => fetcher<unknown>(CATALOGUE_PATHS.competences, { query: { ref } })),
+      );
+      return found.flatMap(normalizeCompetenceTerms);
     },
     async reference(extra: { timeout?: number } = {}) {
       const raw = await fetcher<unknown>(CATALOGUE_PATHS.reference, {

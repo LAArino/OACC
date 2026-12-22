@@ -350,3 +350,77 @@ describe('server errors', () => {
     expect(await axeViolations(w.html())).toEqual([]);
   });
 });
+
+describe('a framework that is searched (ESCO)', () => {
+  const SEARCH = 'GET /api/public/v1/competences';
+  const esco = competenceFramework({
+    key: 'esco',
+    title: { en: 'ESCO' },
+    searched: true,
+    terms: [],
+  });
+  const term = (code: string, label: string) => ({
+    framework: 'esco',
+    code,
+    kind: 'skill',
+    assignable: true,
+    parents: [],
+    uri: null,
+    label: { en: label },
+    description: { en: `About ${label}.` },
+    status: 'active',
+  });
+  const own = { ...courseTag('teams', 'work in teams'), framework: 'esco' };
+  const labels = (w: Wrapper) =>
+    w
+      .findAll('fieldset[data-framework="esco"] .admin-competences__term label')
+      .map((l) => l.text());
+  const open = async (items: object[], tags: object[] = [own]) => {
+    serve({ [SEARCH]: ok({ items }), [PUT]: ok(course()) });
+    const w = await mountEditor({
+      reference: reference({ competence_frameworks: [esco] }),
+      course: course({ competences: tags as never }),
+    });
+    await goTo(w, 'Competences');
+    return w;
+  };
+
+  it('lists the tags of the course under a search box, with their descriptions', async () => {
+    const w = await open([term('teams', 'work in teams')]);
+    expect(labels(w)).toEqual(['work in teams']);
+    expect(box(w, 'teams', 'esco').element.checked).toBe(true);
+    expect(w.find('fieldset[data-framework="esco"]').text()).toContain('About work in teams.');
+    expect(w.find('#course-competences-esco-search').attributes('role')).toBe('combobox');
+    expect(await axeViolations(w.html())).toEqual([]);
+  });
+
+  it('adds the term chosen in the search, ticked and named in the review, and sends it', async () => {
+    const w = await open([term('waste', 'manage waste')]);
+    const input = w.find('#course-competences-esco-search');
+    await input.setValue('waste');
+    await new Promise((r) => setTimeout(r, 300));
+    await flushPromises();
+    await w.find('#course-competences-esco-search-option-0').trigger('click');
+    expect(labels(w)).toContain('manage waste');
+    expect(box(w, 'waste', 'esco').element.checked).toBe(true);
+    await goTo(w, 'Review');
+    expect(w.text()).toContain('ESCO: work in teams, manage waste');
+    await save(w);
+    expect(callsTo(PUT)[0]!.body).toMatchObject({ competences: ['esco:teams', 'esco:waste'] });
+  });
+
+  it('keeps the names of the tags when the search is not available', async () => {
+    serve({ [SEARCH]: () => ({ status: 503, body: {} }) });
+    const w = await mountEditor({
+      reference: reference({ competence_frameworks: [esco] }),
+      course: course({ competences: [own] as never }),
+    });
+    await goTo(w, 'Competences');
+    expect(labels(w)).toEqual(['work in teams']);
+  });
+
+  it('says that nothing is chosen yet', async () => {
+    const w = await open([], []);
+    expect(w.find('fieldset[data-framework="esco"]').text()).toContain('No competence chosen yet.');
+  });
+});

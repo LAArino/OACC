@@ -33,6 +33,7 @@ import { offeringKey, type WriteContext } from '../ports/canonical-writer.js';
 import type { FinishRun, RunCounters, SyncRunRow } from '../sync-runs.repository.js';
 import { SyncRunsRepository } from '../sync-runs.repository.js';
 import { CSV_SYSTEM_ACTOR } from './csv.constants.js';
+import { loadCompetenceIndex } from '../../competences/competence-frameworks.js';
 import { loadCsvReferenceLists } from './csv-reference-data.js';
 import {
   CsvAdapter,
@@ -511,11 +512,16 @@ export class CsvIngestionService {
   }
 
   private async referenceData(organizationId: string): Promise<CsvReferenceData> {
-    const [lists, attributeDefinitions] = await Promise.all([
+    const [lists, attributeDefinitions, competenceFrameworks] = await Promise.all([
       loadCsvReferenceLists(this.db, organizationId),
       loadAttributeDefinitions(this.db),
+      loadCompetenceIndex(this.db),
     ]);
-    return csvReferenceDataFromAdminCsvReference(lists, attributeDefinitions);
+    return {
+      ...csvReferenceDataFromAdminCsvReference(lists, attributeDefinitions),
+      // With the terms the browser does not get (ESCO).
+      competenceFrameworks,
+    };
   }
 
   /** Current values of the uploaded courses, for columns absent from the header. */

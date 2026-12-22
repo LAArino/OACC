@@ -3747,6 +3747,37 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "collections": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "languages": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "collections",
+                  "languages"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "terms": {
             "type": "object",
             "properties": {
@@ -3868,6 +3899,16 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "obsoleted_total": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "reactivated_total": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [
@@ -3971,6 +4012,7 @@
           "show_as_tag",
           "sort_order",
           "imported_at",
+          "scope",
           "terms",
           "coverage",
           "shipped_version",
@@ -4581,6 +4623,9 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "searched": {
+                  "type": "boolean"
+                },
                 "terms": {
                   "type": "array",
                   "items": {
@@ -4655,6 +4700,7 @@
                 "title",
                 "enabled",
                 "sort_order",
+                "searched",
                 "terms"
               ],
               "additionalProperties": false
@@ -5531,6 +5577,9 @@
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
+                "searched": {
+                  "type": "boolean"
+                },
                 "terms": {
                   "type": "array",
                   "items": {
@@ -5605,6 +5654,7 @@
                 "title",
                 "enabled",
                 "sort_order",
+                "searched",
                 "terms"
               ],
               "additionalProperties": false

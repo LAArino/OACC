@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: EUPL-1.2
 /**
- * Planning of `import-competence-framework` (ADR-0019): a pure function from the
+ * Planning of `import-competence-framework` and `import-esco` (ADR-0019): a pure function from the
  * parsed framework file and the state of the database to the refusals, or to the
  * operations to apply and the import report. No I/O, so every rule is unit-tested
  * without a database; the command applies the plan in one transaction.
  */
 import type {
+  CompetenceAltLabels,
   CompetenceFileTerm,
   CompetenceFrameworkFile,
+  CompetenceFrameworkScope,
   CompetenceImportReport,
   CompetenceTermKind,
   CompetenceTermStatus,
@@ -22,6 +24,8 @@ export interface CurrentTerm {
   assignable: boolean;
   label: LocalizedLabel;
   description: LocalizedLabel | null;
+  /** Absent means none. */
+  alt_labels?: CompetenceAltLabels | null;
   status: CompetenceTermStatus;
   obsolete_since_version: string | null;
   replaced_by: string[];
@@ -33,6 +37,8 @@ export interface CurrentTerm {
 export interface CurrentFrameworkState {
   /** Version loaded now; null when the framework is not in the database. */
   version: string | null;
+  /** Part of a larger source that is loaded (ESCO); null or absent for a file. */
+  scope?: CompetenceFrameworkScope | null;
   terms: readonly CurrentTerm[];
   /** URI → `<framework>:<code>` of the terms of OTHER frameworks that have one. */
   foreignUris: ReadonlyMap<string, string>;
@@ -189,29 +195,37 @@ export function planFrameworkImport(
     }
   }
 
-  // (b) Within one version only texts and order may change.
+  // (b) Within one version only texts and order may change. Loading another part of a
+  // larger source (ESCO collections) also adds, removes and re-links terms, but what
+  // the version says about a term stays the same.
+  const scopeChanged =
+    file.scope != null &&
+    current.scope != null &&
+    !sameSet(file.scope.collections, current.scope.collections);
   if (current.version !== null && current.version === version) {
     const changes: string[] = [];
     for (const t of file.terms) {
       const cur = currentByCode.get(t.code);
       if (!cur) {
-        changes.push(`term ${t.code} is added`);
+        if (!scopeChanged) changes.push(`term ${t.code} is added`);
         continue;
       }
       const what: string[] = [];
       if (cur.kind !== t.kind) what.push('kind');
       if (cur.assignable !== t.assignable) what.push('assignable');
       if (cur.uri !== t.uri) what.push('uri');
-      if (!sameSet(cur.parents, t.parents)) what.push('parents');
+      if (!scopeChanged && !sameSet(cur.parents, t.parents)) what.push('parents');
       const retiredNow = t.replaced_by.length > 0;
       if (!sameList(cur.replaced_by, t.replaced_by) && (retiredNow || cur.status === 'active')) {
         what.push('replaced_by');
       }
-      if (cur.status === 'obsolete' && !retiredNow) what.push('status (reactivated)');
+      if (!scopeChanged && cur.status === 'obsolete' && !retiredNow) {
+        what.push('status (reactivated)');
+      }
       if (what.length > 0) changes.push(`term ${t.code}: ${what.join(', ')} changed`);
     }
     for (const cur of current.terms) {
-      if (cur.status === 'active' && !fileByCode.has(cur.code)) {
+      if (!scopeChanged && cur.status === 'active' && !fileByCode.has(cur.code)) {
         changes.push(`term ${cur.code} is removed`);
       }
     }
@@ -261,6 +275,7 @@ export function planFrameworkImport(
     const fieldsChanged =
       !sameJson(cur.label, t.label) ||
       !sameJson(cur.description, t.description) ||
+      !sameJson(cur.alt_labels ?? null, t.alt_labels) ||
       cur.kind !== t.kind ||
       cur.assignable !== t.assignable ||
       cur.uri !== t.uri ||

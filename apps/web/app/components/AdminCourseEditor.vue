@@ -11,7 +11,13 @@
 // optional IT Handbook texts ("More texts") follow DL 21; the Review step shows
 // the course's completeness against the publication rule as last saved, and the
 // course image card [DL 27] (saved by its own buttons, once the course exists).
-import type { AdminAttributeValue, AdminCourse, AdminCourseReference } from '~/types/admin';
+import type {
+  AdminAttributeValue,
+  AdminCompetenceTerm,
+  AdminCourse,
+  AdminCourseReference,
+} from '~/types/admin';
+import type { CompetenceSearchTerm } from '~/types/catalogue';
 import type { CourseStep } from '~/utils/adminCourseForm';
 
 const props = defineProps<{
@@ -27,6 +33,59 @@ const emit = defineEmits<{
 }>();
 const { t, te, locale } = useI18n();
 const coursesApi = useAdminCoursesApi();
+const catalogueApi = useCatalogueApi();
+
+/**
+ * Terms of the frameworks the reference does not list (ESCO), per framework: those the
+ * course has or its source sent, and those found with the search box.
+ */
+const foundTerms = ref<Record<string, AdminCompetenceTerm[]>>({});
+/** The reference with those terms in place, so that every label comes from one source. */
+const fullReference = computed<AdminCourseReference>(() => ({
+  ...props.reference,
+  competence_frameworks: props.reference.competence_frameworks.map((f) =>
+    f.searched ? { ...f, terms: foundTerms.value[f.key] ?? [] } : f,
+  ),
+}));
+
+/** Adds terms, or replaces those with the same code. */
+function addTerms(terms: readonly (AdminCompetenceTerm & { framework: string })[]) {
+  const next = { ...foundTerms.value };
+  for (const { framework, ...term } of terms) {
+    const list = next[framework] ?? [];
+    const at = list.findIndex((x) => x.code === term.code);
+    next[framework] = at < 0 ? [...list, term] : list.with(at, term);
+  }
+  foundTerms.value = next;
+}
+const addFoundTerm = (term: CompetenceSearchTerm) => addTerms([term]);
+
+/** Names of the terms the course and its source have, of the frameworks that are searched. */
+async function loadCourseTerms(course: AdminCourse) {
+  const searched = new Set(
+    props.reference.competence_frameworks.filter((f) => f.enabled && f.searched).map((f) => f.key),
+  );
+  if (!searched.size) return;
+  const isSearched = (ref: string) => searched.has(ref.slice(0, ref.indexOf(':')));
+  // The course's own tags come with their names: shown at once, whatever happens next.
+  addTerms(
+    course.competences
+      .filter((c) => searched.has(c.framework))
+      .map((c) => ({ ...c, kind: 'skill', assignable: true, parents: [], description: null })),
+  );
+  const refs = [
+    ...new Set([
+      ...competenceRefs(course.competences),
+      ...competenceRefs(courseSourceValue(course, 'competences', props.reference)),
+    ]),
+  ].filter(isSearched);
+  if (!refs.length) return;
+  try {
+    addTerms(await catalogueApi.competenceTerms(refs));
+  } catch {
+    // Descriptions, and the names of what only the source has, are missing: codes are shown.
+  }
+}
 
 const PREFIX = 'course';
 const creating = computed(() => props.course === null);
@@ -35,7 +94,7 @@ const overridesMode = computed(() => !creating.value && props.reference.form_mod
 const steps = computed(() => courseSteps(props.reference));
 const lastStep = computed(() => steps.value.length - 1);
 const stepName = computed<CourseStep>(() => steps.value[step.value] ?? 'basics');
-const frameworks = computed(() => enabledCompetenceFrameworks(props.reference));
+const frameworks = computed(() => enabledCompetenceFrameworks(fullReference.value));
 
 const form = ref<CourseForm>(emptyCourseForm());
 /** Form as loaded, to tell changed overrides from untouched ones. */
@@ -57,6 +116,7 @@ const moreOpen = ref<Set<string>>(new Set());
 
 function load() {
   const course = props.course;
+  if (course) void loadCourseTerms(course);
   form.value = course ? courseFormFromCourse(course, props.reference) : emptyCourseForm();
   initial = JSON.parse(JSON.stringify(form.value)) as typeof initial;
   const keys = course ? Object.keys(course.overrides) : [];
@@ -129,7 +189,10 @@ const unitOptions = computed(() => [
     .map((u) => ({ value: u.ext_id as string, label: adminLabel(u.name, locale.value) })),
 ]);
 const languageOptions = computed(() =>
-  props.reference.languages.map((l) => ({ tag: l.tag, label: adminLabel(l.label, locale.value) })),
+  props.reference.languages.map((l) => ({
+    tag: l.tag,
+    label: adminLabel(l.label, locale.value),
+  })),
 );
 const definitions = computed(() => sortedDefinitions(props.reference.attribute_definitions));
 const textLanguages = computed(() => {
@@ -306,7 +369,7 @@ function sourceText(key: string): string {
   const course = props.course;
   if (!course) return '';
   const value = courseSourceValue(course, key, props.reference);
-  return courseValueText(key, value, props.reference, t, locale.value);
+  return courseValueText(key, value, fullReference.value, t, locale.value);
 }
 
 /** Turning an override off shows the source value again. */
@@ -1117,6 +1180,7 @@ const missingLabel = (key: string) =>
             :error="err('/competences')"
             :disabled="disabled"
             :described-by="describedBy"
+            @found="addFoundTerm"
           />
         </AdminOverrideField>
       </section>
@@ -1176,7 +1240,7 @@ const missingLabel = (key: string) =>
               {{
                 t('admin.courses.pendingSet', {
                   field: overrideLabel(String(key)),
-                  value: courseValueText(String(key), value, props.reference, t, locale),
+                  value: courseValueText(String(key), value, fullReference, t, locale),
                 })
               }}
             </li>
@@ -1257,7 +1321,7 @@ const missingLabel = (key: string) =>
             <dd>{{ attributesText(reviewInput.attributes, props.reference, t, locale) }}</dd>
             <template v-if="frameworks.length">
               <dt>{{ t('admin.courses.fields.competences') }}</dt>
-              <dd>{{ competencesText(reviewInput.competences, props.reference, t, locale) }}</dd>
+              <dd>{{ competencesText(reviewInput.competences, fullReference, t, locale) }}</dd>
             </template>
           </dl>
           <fieldset

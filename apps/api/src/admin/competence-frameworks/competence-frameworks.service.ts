@@ -133,6 +133,7 @@ export class CompetenceFrameworksAdminService {
         show_as_tag: f.show_as_tag,
         sort_order: f.sort_order,
         imported_at: new Date(f.imported_at).toISOString(),
+        scope: f.scope,
         terms: termCounts.get(f.key) ?? { active: 0, assignable: 0, obsolete: 0 },
         coverage: { tagged_courses: tagged.get(f.key) ?? 0, published_courses: published },
         shipped_version: await this.shippedVersion(f.key),

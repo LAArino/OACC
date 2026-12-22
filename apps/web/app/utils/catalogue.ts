@@ -5,6 +5,7 @@
 import type {
   AttributeDefinition,
   CompetenceFramework,
+  CompetenceSearchTerm,
   CompetenceTag,
   CourseAttribute,
   FacetValue,
@@ -253,10 +254,33 @@ export function restrictCompetences(
     const at = ref.indexOf(':');
     const framework = frameworks.find((f) => f.key === ref.slice(0, at));
     if (!framework) return false;
-    const unlisted = !framework.terms.length && framework.term_count > 0;
-    return unlisted || framework.terms.some((t) => t.code === ref.slice(at + 1));
+    return (
+      isSearchedFramework(framework) || framework.terms.some((t) => t.code === ref.slice(at + 1))
+    );
   });
   return { ...state, competences };
+}
+
+/** A framework whose terms are searched, not listed: ESCO, or one of more than 200 terms. */
+export function isSearchedFramework(
+  framework: Pick<CompetenceFramework, 'terms' | 'term_count'>,
+): boolean {
+  return !framework.terms.length && framework.term_count > 0;
+}
+
+/** The selected references whose names `/reference` does not have ({@link isSearchedFramework}). */
+export function unlistedCompetences(
+  state: SearchState,
+  frameworks: readonly CompetenceFramework[] | null | undefined,
+): string[] {
+  const searched = new Set((frameworks ?? []).filter(isSearchedFramework).map((f) => f.key));
+  return state.competences.filter((ref) => searched.has(ref.slice(0, ref.indexOf(':')))).sort();
+}
+
+/** The state with one more competence reference; back to page 1. */
+export function withCompetence(state: SearchState, reference: string): SearchState {
+  if (state.competences.includes(reference)) return state;
+  return { ...state, competences: [...state.competences, reference], page: 1 };
 }
 
 export function withPage(state: SearchState, page: number): SearchState {
@@ -597,13 +621,15 @@ export interface CompetenceNode {
  * level node. With facets (`facet` defined) a term shows when it has a count or
  * is selected (count 0 when only selected) and a broader term shows when it or
  * a narrower one does; without facets every term shows, without counts. A
- * framework whose terms are not listed shows its facet entries as a flat list.
+ * framework whose terms are not listed (ESCO) shows its facet entries as a flat list,
+ * most used first, and the selected terms the facet does not have, named by `terms`.
  */
 export function competenceFilterTree(
   framework: Pick<CompetenceFramework, 'key' | 'terms'>,
   facet: readonly FacetValue[] | undefined,
   selected: readonly string[],
   locale: string,
+  terms: readonly CompetenceSearchTerm[] = [],
 ): CompetenceNode[] {
   const counts = facet ? new Map(facet.map((f) => [f.value, f.count])) : null;
   const isSelected = (code: string) => selected.includes(`${framework.key}:${code}`);
@@ -622,10 +648,17 @@ export function competenceFilterTree(
     };
   };
   if (!framework.terms.length) {
-    if (!facet) return [];
-    return facet
-      .map((f) => node(f.value, labelText(f.label, locale) ?? f.value, []))
-      .filter((n): n is CompetenceNode => n !== null);
+    const prefix = `${framework.key}:`;
+    const missing = selected
+      .filter((ref) => ref.startsWith(prefix))
+      .map((ref) => ref.slice(prefix.length))
+      .filter((code) => !facet?.some((f) => f.value === code));
+    const nameOf = (code: string) =>
+      labelText(terms.find((t) => t.framework === framework.key && t.code === code)?.label, locale);
+    return [
+      ...(facet ?? []).map((f) => node(f.value, labelText(f.label, locale) ?? f.value, [])),
+      ...missing.map((code) => node(code, nameOf(code) ?? code, [])),
+    ].filter((n): n is CompetenceNode => n !== null);
   }
   const codes = new Set(framework.terms.map((t) => t.code));
   const parentOf = (t: CompetenceFramework['terms'][number]) =>
@@ -647,15 +680,22 @@ export function competenceFilterTree(
     .filter((n): n is CompetenceNode => n !== null);
 }
 
-/** Label of a competence reference (`<framework>:<code>`) from `/reference`; undefined when unknown. */
+/**
+ * Label of a competence reference (`<framework>:<code>`) from `/reference`, or from
+ * `terms` for a framework that is searched; undefined when unknown.
+ */
 export function competenceLabel(
   frameworks: readonly CompetenceFramework[] | null | undefined,
   reference: string,
   locale: string,
+  terms: readonly CompetenceSearchTerm[] = [],
 ): { framework: string | undefined; term: string | undefined } {
   const at = reference.indexOf(':');
   const framework = frameworks?.find((f) => f.key === reference.slice(0, at));
-  const term = framework?.terms.find((t) => t.code === reference.slice(at + 1));
+  const code = reference.slice(at + 1);
+  const term =
+    framework?.terms.find((t) => t.code === code) ??
+    terms.find((t) => t.framework === framework?.key && t.code === code);
   return {
     framework: framework ? labelText(framework.title, locale) : undefined,
     term: term ? labelText(term.label, locale) : undefined,

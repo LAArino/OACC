@@ -1,0 +1,167 @@
+conceptType,conceptUri,preferredLabel,altLabels,hiddenLabels,status,modifiedDate,scopeNote,inScheme,description,code
+SkillGroup,http://data.europa.eu/esco/isced-f/06,information and communication technologies (icts),,,released,2021-08-30T14:57:56.832Z,,"http://data.europa.eu/esco/concept-scheme/isced-f
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills",,06
+SkillGroup,http://data.europa.eu/esco/isced-f/061,information and communication technologies (icts),,,released,2021-08-30T14:53:01.939Z,,"http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/isced-f",,061
+SkillGroup,http://data.europa.eu/esco/isced-f/0613,software and applications development and analysis,,,released,2023-07-11T10:47:11.805Z,,"http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/isced-f","Software and applications development and analysis is the study of the design and development of computer systems and computing environments.
+Programmes and qualifications with the following main content are classified here:
+Computer programming
+Computer science
+Computer systems analysis
+Computer systems design
+Informatics
+Operating systems
+Programming languages development
+Software development
+Software programming
+
+=== Exclusions
+Computer engineering (hardware) is excluded from this detailed field and included in detailed field 0714 'Electronics and automation'.
+Programmes and qualifications in using computer applications are excluded from this detailed field and included in detailed field 0611 'Computer use'. Database and network design and administration is excluded from this detailed field and included in detailed field 0612 'Database and network design and administration'.",0613
+SkillGroup,http://data.europa.eu/esco/isced-f/07,"engineering, manufacturing and construction",,,released,2022-01-13T15:06:40.148Z,,"http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/isced-f",,07
+SkillGroup,http://data.europa.eu/esco/isced-f/071,engineering and engineering trades,,,released,2024-05-02T16:07:41.997Z,,"http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/isced-f
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy",,071
+SkillGroup,http://data.europa.eu/esco/isced-f/0712,environmental protection technology,,,released,2023-07-05T08:23:25.85Z,,"http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/isced-f
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy","Environmental protection technology is the study of processes in order to minimise discharge and waste and avoid pollution. It includes programmes dealing with control of water, air, soil etc.
+Programmes and qualifications with the following main content are classified here:
+Air pollution control
+Ecological technology
+Energy efficiency
+Environmental engineering
+Industrial discharge control
+Noise pollution control
+Recycling
+Water pollution control
+
+=== Exclusions
+Programmes and qualifications dealing with hygienic standards in food, water etc. are excluded from this detailed field and included in detailed field 1021 'Community sanitation'.
+Construction related to waste and water management is excluded from this detailed field and included in detailed field 0732 'Building and civil engineering'.",0712
+SkillGroup,http://data.europa.eu/esco/skill/036afa6e-cdde-4b38-a53a-8e7910a840e1,collaborating in teams and networks,"working with others
+acting with others to achieve aims",,released,2021-09-14T07:57:53.667Z,,"http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/skill-transversal-groups
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy",Support or develop a group to work towards a common goal in a way which shows understanding and respect of others’ roles and competencies.,T4.3
+SkillGroup,http://data.europa.eu/esco/skill/03e0b95b-67d1-457a-b3f7-06c407cf6bec,handling and moving,handling goods or animals,,released,,"Excludes:
+- Specific skills involving interaction with people","http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills","Sorting, arranging, moving, transforming, fabricating and cleaning goods and materials by hand or using handheld tools and equipment. Tending plants, crops and animals.",S6
+SkillGroup,http://data.europa.eu/esco/skill/048812ba-45ff-4801-b04f-b20c03432809,protecting and enforcing,,,released,,,"http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills","Responding to public and personal safety and security needs and ensuring compliance to rules, standards, guidelines or laws.",S3.3
+SkillGroup,http://data.europa.eu/esco/skill/04a13491-b58c-4d33-8b59-8fad0d55fe9e,transversal skills and competences,,,released,,,"http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills",,T
+SkillGroup,http://data.europa.eu/esco/skill/0a2d70ee-d435-4965-9e96-702b2fb65740,information skills,working with information,,released,,,"http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy","Collecting, storing, monitoring, and using information; Conducting studies, investigations and tests; maintaining records; managing, evaluating, processing, analysing and monitoring information and projecting outcomes.",S2
+SkillGroup,http://data.europa.eu/esco/skill/15dfca7a-5dde-4199-bad3-c00600387258,handling and disposing of waste and hazardous materials,handling waste and hazardous materials,,released,,,"http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy","Collecting, storing and disposing of unwanted materials or hazardous, according to established waste management procedures.",S6.13
+SkillGroup,http://data.europa.eu/esco/skill/185c56ee-098f-46a1-af87-56337085da6f,protecting ict devices,,,released,2021-09-24T16:34:47.664Z,"Examples:
+- Remove computer virus or malware form a computer 
+- Implement a firewall 
+- Use back-up and recovery tools","http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy","Making use of tools and methods to protect and maximize security of ICT devices and information by controlling access, such as by requiring passwords, digital signatures, and biometric identification, and by protecting systems through the use of software.",S5.2.2
+SkillGroup,http://data.europa.eu/esco/skill/243eb885-07c7-4b77-ab9c-827551d83dc4,working with computers,digital skills,,released,,"Excludes:
+- Systems analysis
+- Installing, maintaining and repairing computer hardware","http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills","Using computers and other digital tools to develop, install and maintain ICT software and infrastructure and to browse, search, filter, organise, store, retrieve, and analyse data, to collaborate and communicate with others, to create and edit new content.",S5
+SkillGroup,http://data.europa.eu/esco/skill/2b6e15f5-dfa0-4e7c-9687-5665b07e56a4,protecting privacy and personal data,,,released,2024-01-29T16:26:16.498Z,"Examples:
+- Protect personal data and privacy
+- Safeguard online privacy and identity 
+- Ensure the privacy of guests","http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills","Using and sharing identifiable information about individuals or enterprises in a manner that respects data protection principles, privacy and confidentiality.",S3.3.6
+SkillGroup,http://data.europa.eu/esco/skill/32c017fd-28ab-4051-bf68-74de952c2f77,managing information,,,released,2023-02-23T21:14:33.038Z,"Examples:
+- Manage digital archives
+- Oversee record management
+- Organise information","http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills","Setting up and managing manual or electronic systems for storing , selecting, organizing, retrieving, distributing and safeguarding information.",S2.3.0
+SkillGroup,http://data.europa.eu/esco/skill/335228d2-297d-4e0e-a6ee-bc6a8dc110d9,skills,skills,,released,,,"http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy",,S
+SkillGroup,http://data.europa.eu/esco/skill/4ef78abc-e983-4cc7-84a1-52532a0159dc,life skills and competences,active citizenship,,released,2021-08-30T09:47:58.442Z,,"http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skill-transversal-groups","Skills and competences relating to the ability to process and use knowledge and information which has transversal significance and facilitates active citizenship. They comprise the areas of health, environment, civic engagement, culture, finance and the application of general knowledge.",T6
+SkillGroup,http://data.europa.eu/esco/skill/552c4f35-a2d1-49c2-8fda-afe26695c44a,social and communication skills and competences,"interpersonal skills
+interpersonal abilities
+social interactions
+social skills
+social interaction","warm personality
+be outgoing
+customer service
+sociability
+excellent social skills
+ability to relate
+interact and present
+neat look
+respectful interaction with people
+friendliness
+polite manners
+interaction with people
+enjoy interacting with people
+well-groomed manners
+show respect and positive regard for others
+ability to interact
+contact ability
+friendly being
+pay attention to netiquette
+pleasant manners
+charismatic appearance
+relationship orientation
+ability to establish contact
+neat apperance
+sympathetic demeanour
+enjoy dealing with people
+support and cooperate
+socially competent
+perfect manners",released,2021-08-30T09:00:34.189Z,,"http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/skill-transversal-groups
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy","Skills and competences relating to the ability to interact positively and productively with others. This is demonstrated by communicating ideas effectively and empathetically, coordinating one’s own objectives and actions with those of others and acting in ways which are structured according to values, ensuring the well-being and progress of others, and offering leadership.",T4
+SkillGroup,http://data.europa.eu/esco/skill/75c1ab73-5b00-48a0-818e-93487ebdd7e1,setting up and protecting computer systems,installing and managing it safety,,released,,,"http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy","Setting up, protecting and resolving problems with computer systems, networks, or similar information systems.",S5.2
+SkillGroup,http://data.europa.eu/esco/skill/7eafec38-621a-4b6e-9298-bfe70ec0b253,conducting academic or market research,,,released,2023-07-13T15:16:35.756Z,"Examples:
+- Conduct public surveys
+- Conduct literature research
+
+Excludes:
+- Detect financial crime
+- Investigate road accidents","http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills","Conducting research studies, investigations or surveys to increase knowledge and understanding within the academic or business field.",S2.1.1
+SkillGroup,http://data.europa.eu/esco/skill/8064ae65-5d1b-44e1-9aaf-246a4285a9a6,complying with environmental protection laws and standards,,,released,2023-07-05T15:35:28.89Z,"Examples:
+- follow environmentally-sustainable work practices
+- implement environmental protection measures
+- protect biodiversity
+
+Excludes: 
+- ensure customs compliance","http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills","Ensuring compliance with regulations, standards, guidelines, laws or practices relating to the protection of the environment.",S3.3.2
+SkillGroup,http://data.europa.eu/esco/skill/80cf002a-6586-4db7-9c9a-88325a9a5e1b,applying environmental skills and competences,adopting environmentally-friendly practices,,released,2021-09-13T17:37:26.558Z,The skills and competences under this heading address the different modes and activities relevant for a greener working and living.,"http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/skill-transversal-groups",Reflect on the short and long-term impact of individual behaviours on the physical and social environment and adopt a sustainable work and lifestyle. Recognize the individual and collective responsibility for the protection and restoration of the local and global environment and inspire others. ,T6.2
+SkillGroup,http://data.europa.eu/esco/skill/98fb499f-9155-412d-a8a0-95ba97126fec,using digital tools for collaboration and productivity,,,released,2023-06-30T08:18:14.318Z,"Excludes:
+- Computer programming
+- Resolving computer problems
+
+Examples:
+- Use email software and services
+- Operate GPS systems
+- Use personal organisation software","http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills",Using ICT software and hardware to collaborate and communicate with others and to improve productivity.,S5.6.1
+SkillGroup,http://data.europa.eu/esco/skill/c46fcb45-5c14-4ffa-abed-5a43f104bb22,knowledge,knowledge,,released,,,"http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy",,K
+SkillGroup,http://data.europa.eu/esco/skill/c5b71c57-6f78-4c54-b332-ec75848f1095,"conducting studies, investigations and examinations",,,released,,,"http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills","Conducting studies, investigations, and examinations to increase knowledge and understanding, diagnose problems or identify needs and requirements.",S2.1
+SkillGroup,http://data.europa.eu/esco/skill/c73521be-c039-4e22-b037-3b01b3f6f9d9,assisting and caring,providing services,,released,,,"http://data.europa.eu/esco/concept-scheme/skills
+http://data.europa.eu/esco/concept-scheme/skills-hierarchy","Providing assistance, nurturing, care, service and support to people, and ensuring compliance to rules, standards, guidelines or laws.",S3
+SkillGroup,http://data.europa.eu/esco/skill/cacc62f3-2df4-4cc3-9d5d-0d014db56bd9,"using digital tools for collaboration, content creation and problem solving",using digital tools for collaboration and creativity,,released,,"Excludes:
+- Computer programming
+- Resolving computer problems","http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills","Using ICT software and hardware to collaborate and communicate with others, creating and editing new content (from word processing to images and video) and solving conceptual, technical and practical problems.",S5.6
+SkillGroup,http://data.europa.eu/esco/skill/dddd229b-61e1-480d-80d6-d9d9ee9b5f54,managing information,,,released,2022-06-07T12:34:37.336Z,"Examples:
+- Manage digital archives
+- Oversee record management
+- Organise information","http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills","Setting up and managing manual or electronic systems for storing , selecting, organizing, retrieving, distributing and safeguarding information.",S2.3
+SkillGroup,http://data.europa.eu/esco/skill/f8c676de-c871-424f-9a65-77059d07910a,handling and disposing of waste and hazardous materials,handling waste and hazardous materials,,released,,,"http://data.europa.eu/esco/concept-scheme/skills-hierarchy
+http://data.europa.eu/esco/concept-scheme/skills","Collecting, storing and disposing of unwanted materials or hazardous, according to established waste management procedures.",S6.13.0

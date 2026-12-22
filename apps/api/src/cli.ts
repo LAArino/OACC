@@ -4,6 +4,8 @@
  *   node dist/cli.js seed-organizations [--file <path>] [--dry-run]
  *   node dist/cli.js seed-attribute-definitions [--file <path>] [--dry-run]
  *   node dist/cli.js import-competence-framework --file <path> [--dry-run] [--confirm-obsolete]
+ *   node dist/cli.js import-esco --dir <dir> --esco-version <v> --collections <list> [--languages <list>]
+ *                                [--dry-run] [--confirm-obsolete]
  *   node dist/cli.js import-course-images --org <slug> --dir <dir> [--dry-run]
  *   node dist/cli.js bootstrap-alliance-admin --email <e> --org <slug> [--ttl-hours 24]
  *   printf %s "$SECRET" | node dist/cli.js store-secret --purpose surfeduhub
@@ -25,6 +27,7 @@ import {
 } from './cli/program.js';
 import { ImportCompetenceFrameworkCommand } from './cli/import-competence-framework.js';
 import { ImportCourseImagesCommand } from './cli/import-course-images.js';
+import { ImportEscoCommand } from './cli/import-esco.js';
 import { SeedAttributeDefinitionsCommand } from './cli/seed-attribute-definitions.js';
 import { SeedOrganizationsCommand } from './cli/seed-organizations.js';
 import { readStdin, StoreSecretCommand } from './cli/store-secret.js';
@@ -73,6 +76,7 @@ const handlers: CliHandlers = {
     withContext((app) => app.get(SeedAttributeDefinitionsCommand).run(options, output)),
   importCompetenceFramework: (options) =>
     withContext((app) => app.get(ImportCompetenceFrameworkCommand).run(options, output)),
+  importEsco: (options) => withContext((app) => app.get(ImportEscoCommand).run(options, output)),
   importCourseImages: (options) =>
     withContext((app) => app.get(ImportCourseImagesCommand).run(options, output)),
   bootstrapAllianceAdmin: (options) =>

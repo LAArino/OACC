@@ -14,6 +14,7 @@ import { BootstrapAllianceAdminCommand } from './bootstrap-alliance-admin.js';
 import { IdpMetadataRefreshCommand } from './idp-metadata-refresh.js';
 import { ImportCompetenceFrameworkCommand } from './import-competence-framework.js';
 import { ImportCourseImagesCommand } from './import-course-images.js';
+import { ImportEscoCommand } from './import-esco.js';
 import { SeedAttributeDefinitionsCommand } from './seed-attribute-definitions.js';
 import { SeedOrganizationsCommand } from './seed-organizations.js';
 import { StoreSecretCommand } from './store-secret.js';
@@ -44,6 +45,7 @@ const CliLoggerModule = LoggerModule.forRootAsync({
     SeedOrganizationsCommand,
     SeedAttributeDefinitionsCommand,
     ImportCompetenceFrameworkCommand,
+    ImportEscoCommand,
     ImportCourseImagesCommand,
     BootstrapAllianceAdminCommand,
     StoreSecretCommand,

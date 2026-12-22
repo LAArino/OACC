@@ -15,10 +15,7 @@ import {
 } from '@oecp/schemas';
 import { sql } from 'kysely';
 import { ProblemException } from '../../common/problem.js';
-import {
-  loadCompetenceFrameworks,
-  toCompetenceIndex,
-} from '../../competences/competence-frameworks.js';
+import { loadCompetenceIndex } from '../../competences/competence-frameworks.js';
 import { loadAttributeDefinitions } from '../../attributes/attribute-definitions.js';
 import { type Db, KYSELY } from '../../db/db.module.js';
 import {
@@ -88,8 +85,8 @@ export class UploadsService {
   }
 
   /** Loaded competence frameworks (the `competences` column of the `courses.csv` template). */
-  async competenceFrameworks(): Promise<CompetenceIndexFramework[]> {
-    return toCompetenceIndex(await loadCompetenceFrameworks(this.db));
+  competenceFrameworks(): Promise<CompetenceIndexFramework[]> {
+    return loadCompetenceIndex(this.db);
   }
 
   /**

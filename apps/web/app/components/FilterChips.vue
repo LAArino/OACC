@@ -5,12 +5,14 @@
 // state stays a shareable URL.
 // The links go to the list path, which the router would mark `aria-current="page"`
 // whatever the query: they override it (WCAG 1.3.1, 4.1.2).
-import type { ListFilter, SearchState } from '../types/catalogue';
+import type { CompetenceSearchTerm, ListFilter, SearchState } from '../types/catalogue';
 import type { MaybeReference } from '../composables/useCatalogueLabels';
 
 const props = defineProps<{
   state: SearchState;
   reference?: MaybeReference;
+  /** Selected terms of the frameworks that `/reference` does not list (ESCO). */
+  competenceTerms?: readonly CompetenceSearchTerm[];
   /** Path of the catalogue list in the current locale (e.g. `/en/courses`). */
   listPath: string;
 }>();
@@ -97,7 +99,12 @@ const chips = computed<Chip[]>(() => {
     }
   }
   for (const ref of s.competences) {
-    const names = competenceLabel(props.reference?.competence_frameworks, ref, locale.value);
+    const names = competenceLabel(
+      props.reference?.competence_frameworks,
+      ref,
+      locale.value,
+      props.competenceTerms,
+    );
     list.push({
       key: `competence:${ref}`,
       text: names.framework && names.term ? t('chips.competence', names) : ref,

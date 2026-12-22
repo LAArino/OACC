@@ -10,6 +10,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+ESCO, the European classification of skills, as a competence framework: imported from the Commission's package by collections and languages, and searched instead of listed ([ADR-0019](docs/adr/0019-competence-frameworks-as-versioned-vocabularies.md) phase 2, decision 32 (k)).
+
+### Upgrade notes
+
+- **Migration `0012_competence_search`** (additive: two columns, a function and an index on `competence_terms`; no existing data changes). Run `docker compose run --rm api pnpm db:migrate` as in every upgrade.
+- **Images must be rebuilt** (`api` and `web`), and Traefik takes one new router, `api-competences`, from the labels of `api` (`docker compose up -d` applies it). No new environment variable or secret, no `BREAKING` change.
+- **Nothing is loaded automatically**, and ESCO is not in the repository: the operator downloads the package and runs `import-esco` ([guide](docs/guides/competence-frameworks.md#example-3-esco-imported-from-the-official-package)).
+
+### Added
+
+- **`import-esco`:** loads the chosen collections (`digital`, `digcomp`, `green`, `language`, `research`, `transversal` or `all`) and languages of the official ESCO CSV package as the framework `esco`, with the transaction, trial run, report and safeguards of `import-competence-framework`. With the same ESCO version other collections may be loaded later. The groups of ESCO's hierarchy come with their skills, to filter by. Tested with the official packages of versions 1.2.0 and 1.2.1 (the latter repeats 21 skills, which are loaded once).
+- **Search of competence terms,** `GET /api/public/v1/competences`: by text (`q`, in every loaded language and in the alternative names, without accents or case) or by reference (`ref`), for the enabled frameworks. Traefik limits it to 10 requests per second and address.
+- **Search box in the course form and in the portal's filter** for ESCO and any framework of more than 200 terms. The filter lists the 20 terms most used in the results and those selected.
+- **Overlap warning** on the *Competence frameworks* page when ESCO and a framework that one of its collections repeats (DigComp, ResearchComp) are both enabled; the page also shows the collections and languages loaded, and `GET /api/admin/v1/competence-frameworks` has `scope`.
+- **Tests:** a small sample of the ESCO package (13 skills, English and Spanish, annotated in `REUSE.toml`), unit and integration tests of the import, the migration and the search, and the end-to-end test `07-esco`.
+
+### Changed
+
+- **Frameworks that are searched are not listed:** `GET /api/admin/v1/reference` and `…/organizations/{orgId}/reference` have `searched` for each framework, and no `terms` when it is true. The public reference already left out the terms of a framework of more than 200. In the browser, the CSV check accepts references to such a framework as written; the server checks them all.
+- **Large frameworks no longer slow requests down:** saving a course, an upload and the catalogue read only the terms they need.
+- **CSV template:** the example in `competences` comes from the first enabled framework whose terms are listed.
+- **Documentation:** the guide to loading a competence framework has ESCO as its third example; the web form, CSV, manuals, alliance and hosting operator guides, architecture, Compose README and specification describe it.
+
 ## [0.14.2] - 2026-12-17
 
 Security patch: the `api` image carries a corrected `semver`, and the platform overview PDF is the edition for release 0.14. No functional change.

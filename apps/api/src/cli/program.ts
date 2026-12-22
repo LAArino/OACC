@@ -3,6 +3,9 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   email as emailSchema,
+  ESCO_COLLECTIONS,
+  ESCO_LANGUAGES,
+  type EscoCollection,
   INVITATION_MAX_TTL_HOURS,
   isIdpAlias,
   slug as slugSchema,
@@ -51,6 +54,19 @@ export interface ImportCompetenceFrameworkOptions {
   confirmObsolete: boolean;
 }
 
+export interface ImportEscoOptions {
+  /** Absolute path of the folder with the unzipped CSV packages. */
+  dir: string;
+  /** `1.2.1`, without the `v`: the files do not say it. */
+  escoVersion: string;
+  collections: EscoCollection[];
+  /** English always included. */
+  languages: string[];
+  dryRun: boolean;
+  /** Allow terms that courses are tagged with to become obsolete. */
+  confirmObsolete: boolean;
+}
+
 export interface ImportCourseImagesOptions {
   /** Slug of the organization whose courses get the images. */
   org: string;
@@ -83,6 +99,7 @@ export interface CliHandlers {
   seedOrganizations(options: SeedOrganizationsOptions): Promise<ExitCode>;
   seedAttributeDefinitions(options: SeedAttributeDefinitionsOptions): Promise<ExitCode>;
   importCompetenceFramework(options: ImportCompetenceFrameworkOptions): Promise<ExitCode>;
+  importEsco(options: ImportEscoOptions): Promise<ExitCode>;
   importCourseImages(options: ImportCourseImagesOptions): Promise<ExitCode>;
   bootstrapAllianceAdmin(options: BootstrapAllianceAdminOptions): Promise<ExitCode>;
   storeSecret(options: StoreSecretOptions): Promise<ExitCode>;
@@ -119,6 +136,33 @@ function parsePurpose(value: string): string {
 function parseIdpAlias(value: string): string {
   if (!isIdpAlias(value)) throw new InvalidArgumentError('Expected a Keycloak IdP alias.');
   return value;
+}
+
+function parseEscoVersion(value: string): string {
+  const match = /^v?(\d+\.\d+\.\d+)$/.exec(value.trim());
+  if (!match) throw new InvalidArgumentError('Expected an ESCO version such as 1.2.1.');
+  return match[1] as string;
+}
+
+function parseNames(value: string, allowed: readonly string[], what: string): string[] {
+  const names = [...new Set(value.split(',').map((v) => v.trim().toLowerCase()))].filter(Boolean);
+  const unknown = names.filter((n) => !allowed.includes(n));
+  if (names.length === 0 || unknown.length > 0) {
+    throw new InvalidArgumentError(
+      `Expected ${what} separated by commas, of: ${allowed.join(', ')}.`,
+    );
+  }
+  return names;
+}
+
+function parseEscoCollections(value: string): EscoCollection[] {
+  const names = parseNames(value, ESCO_COLLECTIONS, 'collections') as EscoCollection[];
+  // `all` holds every other collection.
+  return names.includes('all') ? ['all'] : names;
+}
+
+function parseEscoLanguages(value: string): string[] {
+  return [...new Set(['en', ...parseNames(value, ESCO_LANGUAGES, 'languages')])];
 }
 
 function parseTtlHours(value: string): number {
@@ -197,6 +241,45 @@ export function buildProgram(
           confirmObsolete: opts.confirmObsolete,
         }),
       );
+    });
+
+  program
+    .command('import-esco')
+    .description(
+      'Load the skills of ESCO, by collections and languages, from the official CSV package ' +
+        '(download it from https://esco.ec.europa.eu/en/use-esco/download and unzip it) as the ' +
+        'competence framework "esco"; same rules and report as import-competence-framework, and ' +
+        'with the same version other collections may be loaded',
+    )
+    .requiredOption(
+      '--dir <path>',
+      'folder with the unzipped package, or with one folder per language',
+    )
+    .requiredOption(
+      '--esco-version <version>',
+      'version of the package, e.g. 1.2.1 (its files do not say it)',
+      parseEscoVersion,
+    )
+    .requiredOption(
+      '--collections <list>',
+      `collections to load, separated by commas: ${ESCO_COLLECTIONS.join(', ')}`,
+      parseEscoCollections,
+    )
+    .option(
+      '--languages <list>',
+      'languages to load, separated by commas; English is always included',
+      parseEscoLanguages,
+      ['en'],
+    )
+    .option('--dry-run', 'read the package and print the full report without writing', false)
+    .option(
+      '--confirm-obsolete',
+      'accept that terms courses are tagged with become obsolete (run with --dry-run first to ' +
+        'see which terms and courses)',
+      false,
+    )
+    .action(async (opts: ImportEscoOptions) => {
+      onResult(await handlers.importEsco({ ...opts, dir: resolve(opts.dir) }));
     });
 
   program

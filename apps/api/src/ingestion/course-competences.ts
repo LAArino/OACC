@@ -13,9 +13,8 @@ import {
 } from '@oecp/schemas';
 import type { Transaction } from 'kysely';
 import {
-  type LoadedCompetenceFramework,
-  loadCompetenceFrameworks,
-  toCompetenceIndex,
+  type LoadedCompetenceIndex,
+  loadCompetenceIndex,
 } from '../competences/competence-frameworks.js';
 import type { Database } from '../db/database.js';
 
@@ -39,17 +38,18 @@ export async function enabledCompetenceRefs(trx: Trx, courseId: string): Promise
 /**
  * Strict check of new input. `existing`: the tags the course already has in
  * enabled frameworks (empty for a new course), so an obsolete term it has is
- * kept. Errors carry `${pointer}/<index>`.
+ * kept. Errors carry `${pointer}/<index>`. `frameworks`: the whole index, when the
+ * caller checks many courses; otherwise only the terms of `input` are read.
  */
 export async function checkCourseCompetences(
   trx: Trx,
   input: readonly string[],
   existing: readonly string[],
   pointer: string,
-  frameworks?: readonly LoadedCompetenceFramework[],
+  frameworks?: readonly LoadedCompetenceIndex[],
 ): Promise<CompetenceCheck> {
-  const loaded = frameworks ?? (await loadCompetenceFrameworks(trx));
-  const result = checkCompetenceReferences(input, toCompetenceIndex(loaded), existing);
+  const loaded = frameworks ?? (await loadCompetenceIndex(trx, input));
+  const result = checkCompetenceReferences(input, loaded, existing);
   if (result.ok) return result;
   return {
     ok: false,
@@ -74,9 +74,9 @@ export async function replaceCompetenceLinks(
   courseId: string,
   refs: readonly string[],
   actor: string | null,
-  frameworks?: readonly LoadedCompetenceFramework[],
+  frameworks?: readonly LoadedCompetenceIndex[],
 ): Promise<void> {
-  const loaded = frameworks ?? (await loadCompetenceFrameworks(trx));
+  const loaded = frameworks ?? (await loadCompetenceIndex(trx, refs));
   const termIds = new Map<string, string>();
   for (const f of loaded) {
     if (!f.enabled) continue;

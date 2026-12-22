@@ -13,8 +13,10 @@ import { teachingUnits } from '../teaching-units.js';
  * the organization's non-deleted course codes. Shared by the server-side run
  * (`CsvIngestionService`) and `GET /api/admin/v1/reference`, so the browser
  * validator checks exactly what the server checks. The loaded competence
- * frameworks (enabled or not, terms included) come with it, for the
- * `competences` column (template 1.4). Teaching languages are not
+ * frameworks (enabled or not) come with it, for the `competences` column
+ * (template 1.4), without the terms of those that are searched (ESCO): the browser
+ * leaves such references to the server, which checks them all
+ * (`loadCompetenceIndex`). Teaching languages are not
  * restricted (`language_tags: null`): any well-formed BCP 47 tag passes.
  */
 export async function loadCsvReferenceLists(
